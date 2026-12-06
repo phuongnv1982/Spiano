@@ -376,6 +376,7 @@
     .lane { padding: 2px 10px 6px; }
     .lane { --lane-h: 54px; }
     .lane.preview { display: none; }
+    .lesson-screen.show-detail .lane.preview { display: block; }
     .lh { padding: 0 0 2px; }
     .blk .bs { font-size: 22px; }
     .pat-desc { font-size: 19px; }
@@ -649,6 +650,97 @@
   .coach-msg.compact .row .btn { min-height: 48px; font-size: 19px; padding: 0 16px; }
   .coach-msg.compact .cm-head .btn { min-height: 48px; padding: 0 14px; }
   .tag.trust.claude { background: transparent; border-color: var(--ok); color: var(--ok); }
+  /* Lý thuyết + ôn tập (Task 12) */
+  .theory-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px 12px; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--hand-l); border-radius: var(--radius); min-width: 0; }
+  .theory-card.compact { padding: 4px 8px 4px 14px; }
+  .th-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .th-one { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 20px; color: var(--text-dim); }
+  .th-one b { color: var(--text); }
+  .th-ico { flex: none; font-size: 22px; line-height: 1; }
+  .th-head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .th-head h3 { font-size: 22px; flex: 1; }
+  .th-topic + .th-topic { border-top: 1px solid var(--line); padding-top: 4px; }
+  .th-tbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px 6px; background: none; border: 0; border-radius: 10px; text-align: left; font-size: 21px; font-weight: 700; color: var(--text); cursor: pointer; touch-action: manipulation; }
+  .th-tbtn:active { background: var(--surface-2); }
+  .th-tbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .th-caret { flex: none; width: 0; height: 0; border-left: 10px solid var(--text-dim); border-top: 8px solid transparent; border-bottom: 8px solid transparent; transition: transform .15s; }
+  .th-tbtn[aria-expanded="true"] .th-caret { transform: rotate(90deg); }
+  .th-tips { margin: 0; padding: 0 4px 2px 34px; display: flex; flex-direction: column; gap: 6px; font-size: 20px; line-height: 1.4; }
+  .th-tips li::marker { color: var(--hand-l); }
+  .theory-card[data-theory-card="topic"] .th-tips { padding-left: 26px; font-size: 22px; gap: 10px; }
+  .th-ex { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 4px 0 4px 28px; }
+  .theory-card[data-theory-card="topic"] .th-ex { padding-left: 0; }
+  .th-exl { font-size: 20px; color: var(--text-dim); min-width: 0; }
+  .btn.on { border-color: var(--accent); background: var(--surface-3); }
+  .theory-card, .quiz { scroll-margin-top: 8px; }
+  .quiz { display: flex; flex-direction: column; gap: 12px; padding: 14px 20px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: var(--radius); min-width: 0; }
+  .quiz.skipped { padding: 6px 16px; }
+  .qz-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+  .qz-head h3 { font-size: 22px; min-width: 0; }
+  .qz-count { color: var(--text-dim); font-weight: 600; white-space: nowrap; }
+  .qz-q { font-size: 24px; font-weight: 700; line-height: 1.3; }
+  .qz-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .btn.qz-choice { justify-content: flex-start; text-align: left; min-height: 60px; padding: 8px 16px; font-size: 21px; font-weight: 600; white-space: normal; line-height: 1.25; }
+  .btn.qz-choice:disabled { opacity: 1; cursor: default; }
+  .btn.qz-choice.right { background: var(--ok); border-color: var(--ok); color: var(--ok-ink); }
+  .btn.qz-choice.wrong { background: transparent; border: 3px solid var(--bad); color: var(--text); }
+  .btn.qz-choice.rest { color: var(--text-dim); }
+  .qz-mark { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 20px; line-height: 1; }
+  .qz-choice.right .qz-mark { background: var(--ok-ink); color: var(--ok); }
+  .qz-choice.wrong .qz-mark { background: var(--bad); color: var(--bad-ink); }
+  .qz-ct { min-width: 0; overflow-wrap: anywhere; }
+  .qz-explain { font-size: 21px; line-height: 1.4; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); }
+  .qz-explain.ok b { color: var(--ok); }
+  .qz-explain.bad b { color: var(--bad); }
+  .qz-final { display: flex; align-items: baseline; gap: 8px 24px; flex-wrap: wrap; }
+  .qz-score { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .qz-msg { font-size: 22px; }
+  .qz-line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .qz-note { font-size: 20px; color: var(--text-dim); }
+  .theory { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .th-screen-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .th-screen-head .sub { margin-top: 4px; }
+  .th-sum { font-size: 22px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .th-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .th-item { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; min-height: 64px; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; color: var(--text); }
+  .th-item:active { background: var(--surface-2); }
+  .th-item .n { grid-row: 1 / span 2; font-weight: 800; color: var(--text-dim); font-size: 18px; }
+  .th-item .tt { display: flex; flex-direction: column; min-width: 0; }
+  .th-item .ti { font-size: 21px; font-weight: 700; line-height: 1.2; }
+  .th-item small { font-size: 20px; color: var(--text-dim); }
+  .quiz .btn.small, .theory-card .btn.small, .th-pill .btn.small, .btn.small.detail { font-size: 20px; }   /* M5 */
+  .qz-missed ul { margin: 4px 0 0; padding-left: 26px; display: flex; flex-direction: column; gap: 4px; font-size: 20px; line-height: 1.35; }
+  .th-item .st { grid-column: 2; font-size: 20px; color: var(--text-dim); }
+  .th-item.ok .st { color: var(--ok); }
+  .th-item.weak { border-color: var(--accent); }
+  .th-item.weak .st { color: var(--accent-strong); font-weight: 700; }
+  .th-quiz-slot { display: flex; flex-direction: column; gap: 10px; }
+  .home-th { border-color: var(--line); margin-top: 0; }
+  .th-num { display: grid !important; place-items: center; background: var(--surface-3); font-size: 22px; }
+  .th-weak { font-size: 22px; }
+  .th-weak .help { font-size: 18px; }
+  .setup-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .setup-head .sh-title { min-width: 0; flex: 0 1 auto; }   /* tên bài giữ một dòng; dòng lý thuyết lấy chỗ còn lại */
+  .th-pill { flex: 1 1 0; max-width: 46%; min-width: 220px; display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 4px 6px 4px 12px; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--hand-l); border-radius: var(--radius); }
+  /* M1: màn chuẩn bị thu gọn dần cho nút Bắt đầu thấy trọn trên bàn phím (ui.js fitSetup) */
+  .lesson-screen.tight { gap: 10px; }
+  .lesson-screen.tight .lane.preview { display: none; }
+  .lesson-screen.tight .setup-grid .field:has(> .switch) { flex-direction: row; align-items: center; gap: 12px; }
+  .lesson-screen.tighter .pd-text { display: none; }
+  .lesson-screen.tightest .pat-split .pi-text { display: none; }
+  .lesson-screen.tightest .setup-grid .field { gap: 4px; }
+  .lesson-screen.show-detail .lane.preview { display: block; }
+  .lesson-screen.show-detail .pd-text, .lesson-screen.show-detail .pat-split .pi-text { display: inline; }
+  .btn.detail { display: none; }
+  .lesson-screen.tight .btn.detail { display: inline-flex; }
+  .btn.detail[aria-expanded="true"] { border-color: var(--accent); background: var(--surface-3); }
+  @media (max-width: 1199px) { #btn-theory { display: none; } }
+  @media (max-height: 640px) {
+    .setup-grid .field:has(> .switch) { flex-direction: row; align-items: center; gap: 12px; }   /* Task 12: nút Bắt đầu không bị bàn phím che */
+    .qz-q { font-size: 22px; }
+    .btn.qz-choice { min-height: 52px; }
+    .qz-score { font-size: 34px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
     .btn:active { transform: none; }
@@ -663,6 +755,7 @@
     <div id="conn" class="conn" role="status"><span class="dot"></span><span class="name">Chưa kết nối đàn</span></div>
     <button id="btn-devmode" class="btn devtag" type="button" hidden>Chế độ thử</button>
     <button id="btn-connect" class="btn primary" type="button">Kết nối</button>
+    <button id="btn-theory" class="btn" type="button">Lý thuyết</button>
     <button id="btn-insights" class="btn" type="button">Tiến độ</button>
     <button id="btn-settings" class="btn" type="button">Cài đặt</button>
   </header>
@@ -1611,7 +1704,7 @@
     },
     ballad44: {
       title: 'Ballad 4/4', timeSig: '4/4',
-      desc: 'Tay trái bass phách 1, bậc 5 ở nửa sau phách 2, quãng 8 phách 3; tay phải chèn hợp âm phách 2 và 4.',
+      desc: 'Tay trái bass phách 1, bậc 5 nửa sau phách 2, quãng 8 phách 3; tay phải hợp âm phách 2 và 4.',
       steps: [S(0, 'L', 'root'), S(1, 'R', 'chord'), S(1.5, 'L', 'fifth'), S(2, 'L', 'octave'), S(3, 'R', 'chord')]
     },
     slowrock68: {
@@ -1938,6 +2031,583 @@
 })();
 
 </script>
+<script>/* theory.js */
+(function () {
+  'use strict';
+
+  // Task 12: lý thuyết ngắn cho từng bài + câu hỏi ôn tập. Dữ liệu thuần + máy trạng thái câu hỏi (không DOM).
+  // Ký hiệu trong văn bản: hợp âm viết "C = C–E–G (Đô–Mi–Sol)" để kiểm thử đối chiếu được với music.js.
+  // `fact` trong câu hỏi chỉ dành cho kiểm thử (giao diện không hiện).
+  var g = typeof globalThis !== 'undefined' ? globalThis : this;
+  var inNode = typeof require === 'function' && typeof module !== 'undefined';
+  var CU = inNode ? require('./curriculum.js') : g.PDH;
+
+  var MAX_TIP = 160;
+  var MAX_EXPLAIN = 200;
+  var REVIEW_PASS = 2 / 3;       // dưới mức này: gợi ý đọc lại ngay trong phần ôn tập vừa làm
+  var LESSON_QUIZ_SIZE = 3;
+  var WEAK_MISSES = 2;           // "Nên ôn lại" (Tiến độ, màn Lý thuyết, báo cáo): sai từ 2 câu ở lần ôn gần nhất
+
+  function Q(q, choices, explain, fact) {
+    var o = { q: q, choices: choices, answer: 0, explain: explain };
+    if (fact) o.fact = fact;
+    return o;
+  }
+
+  // Thứ tự = thứ tự gặp trong giáo trình (màn Lý thuyết liệt kê theo thứ tự này).
+  // Đáp án đúng luôn viết ở vị trí 0 trong dữ liệu; khi hỏi, lựa chọn được xáo theo seed.
+  var THEORY_TOPICS = [
+    {
+      id: 'ban-phim',
+      title: 'Bàn phím và tên nốt',
+      tips: [
+        'Bảy nốt nhạc Đô Rê Mi Fa Sol La Si, viết bằng chữ là C D E F G A B. Hết Si lại tới Đô, cao hơn.',
+        'Phím đen xếp thành từng nhóm 2 phím và 3 phím. Phím trắng ngay bên trái nhóm 2 phím đen luôn là Đô (C).',
+        'Từ một Đô lên Đô kế tiếp là một quãng tám, cách 12 nửa cung. Hai nốt cách quãng tám nghe rất giống nhau, hoà vào nhau, chỉ khác cao thấp.',
+        'Đô giữa (C4) là phím Đô thứ tư tính từ trái trên đàn 88 phím, ngay trước mặt bạn.',
+        'App chia tay ở Đô giữa: nốt thấp hơn C4 là tay trái, từ C4 trở lên là tay phải (đổi được trong Cài đặt).'
+      ],
+      example: { label: 'Bảy nốt từ Đô giữa: Đô Rê Mi Fa Sol La Si (C4 → B4)', notes: [60, 62, 64, 65, 67, 69, 71] },
+      quiz: [
+        Q('Phím trắng nằm ngay bên trái nhóm 2 phím đen là nốt gì?', ['Đô (C)', 'Fa (F)', 'Rê (D)', 'Si (B)'],
+          'Nhóm 2 phím đen nằm giữa Đô – Rê – Mi, nên phím trắng ngay trước nhóm đó là Đô. Trước nhóm 3 phím đen là Fa.'),
+        Q('Chữ G là nốt nào trong Đô Rê Mi?', ['Sol', 'La', 'Rê', 'Fa'],
+          'C D E F G A B ứng với Đô Rê Mi Fa Sol La Si, nên G là Sol.', { letter: ['G', 'Sol'] }),
+        Q('Từ Đô giữa (C4) lên C5 là bao xa?', ['Một quãng tám (12 nửa cung)', 'Một cung', 'Bảy nửa cung', 'Hai quãng tám'],
+          'Từ Đô lên Đô kế tiếp là một quãng tám, cách nhau 12 nửa cung.', { midi: [60, 72, 12] }),
+        Q('Trong app, nốt nào được tính là tay trái?', ['Nốt thấp hơn Đô giữa (C4)', 'Nốt từ C4 trở lên', 'Chỉ các phím đen', 'Nốt nào cũng được'],
+          'Mặc định app chia tay ở Đô giữa: dưới C4 là tay trái, từ C4 trở lên là tay phải. Đổi được trong Cài đặt.')
+      ]
+    },
+    {
+      id: 'cung-nua-cung',
+      title: 'Cung và nửa cung',
+      tips: [
+        'Nửa cung là khoảng cách giữa hai phím liền nhau, tính cả phím đen. Ví dụ Đô → Đô thăng (C → C#).',
+        '1 cung = 2 nửa cung. Đô → Rê là 1 cung, vì ở giữa còn phím đen C#.',
+        'Mi → Fa và Si → Đô chỉ cách nửa cung, vì giữa chúng không có phím đen.',
+        'Dấu thăng (#) nâng nốt lên nửa cung, dấu giáng (b) hạ xuống nửa cung. Phím đen giữa Đô và Rê vừa là C# vừa là Db.',
+        'Mẹo đếm: mỗi bước sang phím kế bên là nửa cung. Đô → Mi đi 4 bước (C#, D, D#, E) nên cách 4 nửa cung, tức 2 cung.'
+      ],
+      example: { label: 'Hai cặp chỉ cách nửa cung: Mi – Fa và Si – Đô', notes: [64, 65, 71, 72] },
+      quiz: [
+        Q('Từ Mi lên Fa cách bao nhiêu?', ['Nửa cung', '1 cung', '1 cung rưỡi', '2 cung'],
+          'Giữa Mi và Fa không có phím đen, hai phím nằm sát nhau nên chỉ cách nửa cung.', { interval: ['E', 'F'], semis: 1 }),
+        Q('Từ Đô lên Rê cách bao nhiêu?', ['1 cung', 'Nửa cung', '2 cung', '1 cung rưỡi'],
+          'Giữa Đô và Rê có phím đen C#: Đô → C# → Rê là 2 nửa cung, tức 1 cung.', { interval: ['C', 'D'], semis: 2 }),
+        Q('1 cung bằng bao nhiêu nửa cung?', ['2', '1', '3', '4'],
+          '1 cung = 2 nửa cung, tức hai bước sang phím liền kề (tính cả phím đen).'),
+        Q('Phím đen giữa Fa và Sol tên là gì?', ['Fa thăng (F#), cũng là Sol giáng (Gb)', 'Fa giáng (Fb)', 'Sol thăng (G#)', 'Mi thăng (E#)'],
+          'Dấu thăng nâng Fa lên nửa cung, dấu giáng hạ Sol xuống nửa cung: cả hai cùng chỉ phím đen ở giữa.', { interval: ['F', 'F#'], semis: 1 }),
+        Q('Từ Đô lên Mi cách bao nhiêu?', ['2 cung (4 nửa cung)', '1 cung (2 nửa cung)', '1 cung rưỡi (3 nửa cung)', 'Nửa cung'],
+          'Đô → Rê là 1 cung, Rê → Mi thêm 1 cung: tổng 2 cung, tức 4 nửa cung. Đó là quãng 3 trưởng trong hợp âm C.', { interval: ['C', 'E'], semis: 4 })
+      ]
+    },
+    {
+      id: 'hop-am-truong',
+      title: 'Hợp âm là gì? Hợp âm trưởng',
+      tips: [
+        'Hợp âm là ba nốt trở lên vang cùng lúc. Hợp âm cơ bản lấy một nốt, bỏ một nốt: Đô – Mi – Sol (bỏ Rê, Fa), gọi là chồng quãng ba.',
+        'Nốt dưới cùng khi xếp như vậy là nốt gốc, đặt tên cho hợp âm. Hợp âm C có gốc Đô.',
+        'Công thức hợp âm trưởng: từ gốc lên 4 nửa cung (quãng 3 trưởng), lên tiếp 3 nửa cung, tức cách gốc 7 nửa cung (quãng 5 đúng).',
+        'C = C–E–G (Đô–Mi–Sol), F = F–A–C (Fa–La–Đô), G = G–B–D (Sol–Si–Rê).',
+        'Trên bảng hợp âm, ký hiệu chỉ có chữ cái (có thể kèm ♯ hoặc ♭), không kèm m hay số, là hợp âm trưởng: C, F, Bb. Nghe sáng, vững, vui.'
+      ],
+      example: { label: 'C = Đô – Mi – Sol (C4 E4 G4)', notes: [60, 64, 67], chord: 'C' },
+      quiz: [
+        Q('Hợp âm F gồm những nốt nào?', ['F – A – C', 'F – Ab – C', 'F – A – D', 'F – B – D'],
+          'Từ Fa lên La là 4 nửa cung, từ La lên Đô là 3 nửa cung: đúng công thức hợp âm trưởng.', { chord: 'F' }),
+        Q('Hợp âm G gồm những nốt nào?', ['G – B – D', 'G – Bb – D', 'G – C – E', 'G – B – E'],
+          'Sol lên Si 4 nửa cung, Si lên Rê 3 nửa cung. Hạ Si xuống Si giáng thì thành Gm.', { chord: 'G' }),
+        Q('Công thức hợp âm trưởng, đếm nửa cung từ nốt gốc?', ['Gốc, lên 4, lên tiếp 3', 'Gốc, lên 3, lên tiếp 4', 'Gốc, lên 2, lên tiếp 2', 'Gốc, lên 5, lên tiếp 2'],
+          'Từ gốc lên 4 nửa cung là quãng 3 trưởng; lên tiếp 3 nửa cung, tức cách gốc 7 nửa cung, là quãng 5 đúng. Đảo lại 3 rồi 4 là hợp âm thứ.', { parts: [4, 3] }),
+        Q('Nốt gốc của hợp âm là nốt nào?', ['Nốt đặt tên cho hợp âm, như Đô của hợp âm C', 'Nốt cao nhất của hợp âm', 'Nốt nằm giữa hợp âm', 'Luôn là nốt Đô'],
+          'Nốt gốc đặt tên cho hợp âm. Ở thế gốc nó nằm thấp nhất; khi đảo thế nó có thể nằm trên.')
+      ]
+    },
+    {
+      id: 'hop-am-thu',
+      title: 'Hợp âm thứ',
+      tips: [
+        'Công thức hợp âm thứ: gốc, lên 3 nửa cung, lên tiếp 4 nửa cung — ngược thứ tự với hợp âm trưởng.',
+        'Am = A–C–E (La–Đô–Mi), Dm = D–F–A (Rê–Fa–La), Em = E–G–B (Mi–Sol–Si).',
+        'So với hợp âm trưởng cùng gốc, chỉ nốt giữa hạ nửa cung: C = C–E–G, còn Cm = C–Eb–G.',
+        'Chữ m nhỏ sau tên nghĩa là thứ (minor): Am đọc là La thứ. Không có m là trưởng.',
+        'Hợp âm thứ nghe buồn, dịu, sâu lắng hơn hợp âm trưởng.'
+      ],
+      example: { label: 'Am = La – Đô – Mi (A4 C5 E5)', notes: [69, 72, 76], chord: 'Am' },
+      quiz: [
+        Q('Hợp âm Dm gồm những nốt nào?', ['D – F – A', 'D – F# – A', 'D – G – B', 'D – F – Bb'],
+          'Rê lên Fa 3 nửa cung, Fa lên La 4 nửa cung: hợp âm thứ. Có F# thì thành D trưởng.', { chord: 'Dm' }),
+        Q('Hợp âm Em gồm những nốt nào?', ['E – G – B', 'E – G# – B', 'E – A – C', 'E – G – C'],
+          'Mi lên Sol 3 nửa cung, Sol lên Si 4 nửa cung. Còn E – G – C là hợp âm C ở thế đảo 1.', { chord: 'Em' }),
+        Q('Hợp âm C và Cm khác nhau ở nốt nào?', ['Nốt giữa: Mi thành Mi giáng (Eb)', 'Nốt gốc: Đô thành Si', 'Nốt trên cùng: Sol thành Sol thăng', 'Không khác, chỉ khác cách bấm'],
+          'Trưởng và thứ cùng gốc chỉ khác nốt giữa: hạ nốt 3 xuống nửa cung là trưởng thành thứ.', { pair: ['C', 'Cm'], diff: ['E', 'Eb'] }),
+        Q('Am đọc là gì?', ['La thứ', 'La trưởng', 'La giáng', 'La bảy'],
+          'Chữ m nhỏ là thứ (minor). A là La trưởng, Am là La thứ, A7 là La bảy.'),
+        Q('Trong hợp âm Am, từ La lên Đô cách mấy nửa cung?', ['3', '4', '2', '5'],
+          'La → La# → Si → Đô: 3 nửa cung. Quãng 3 thứ này làm nên màu buồn của hợp âm thứ.', { interval: ['A', 'C'], semis: 3 })
+      ]
+    },
+    {
+      id: 'giong-do-truong',
+      title: 'Giọng (tone) Đô trưởng',
+      tips: [
+        'Giọng Đô trưởng (còn gọi “tone Đô”, “cung Đô”) dùng 7 nốt C D E F G A B, toàn phím trắng. “Cung” ở đây là giọng, không phải khoảng cách.',
+        'Gam là các nốt của giọng xếp từ thấp lên. Gam trưởng nào cũng theo công thức cung – cung – nửa – cung – cung – cung – nửa (nửa = nửa cung).',
+        'Bắt đầu từ Đô, hai chỗ “nửa” rơi đúng vào Mi – Fa và Si – Đô, vốn sát nhau sẵn, nên không cần phím đen.',
+        'Dựng hợp âm trên từng nốt (lấy một bỏ một, chỉ dùng nốt trong gam): C Dm Em F G Am, và Bdim = B–D–F (hợp âm giảm, ít dùng).',
+        'Bậc là số thứ tự nốt trong gam. Bậc I, IV, V (C, F, G) là trụ cột; vi, ii, iii viết thường là hợp âm thứ (Am, Dm, Em), thêm màu buồn.'
+      ],
+      example: { label: 'Gam Đô trưởng: Đô Rê Mi Fa Sol La Si Đô', notes: [60, 62, 64, 65, 67, 69, 71, 72], scale: 'C' },
+      quiz: [
+        Q('Gam Đô trưởng có phím đen nào không?', ['Không, toàn phím trắng', 'Có một: F#', 'Có một: Bb', 'Có hai: F# và C#'],
+          'Công thức gam trưởng bắt đầu từ Đô rơi đúng vào hai cặp sát nhau Mi – Fa, Si – Đô, nên không cần phím đen.', { scale: 'C', accidentals: [] }),
+        Q('Công thức gam trưởng là gì?', ['cung – cung – nửa – cung – cung – cung – nửa', 'cung – nửa – cung – cung – nửa – cung – cung', 'cung – cung – cung – nửa – cung – cung – nửa', 'nửa – cung – cung – cung – nửa – cung – cung'],
+          'Hai chỗ nửa cung nằm ở bậc 3–4 và bậc 7–8. Trong Đô trưởng đó là Mi – Fa và Si – Đô.', { formula: [2, 2, 1, 2, 2, 2, 1] }),
+        Q('Hợp âm nào KHÔNG thuộc giọng Đô trưởng?', ['D (Rê trưởng)', 'Dm', 'F', 'Am'],
+          'D = D–F#–A cần F#, mà Đô trưởng không có F#. Trong giọng này ta dùng Dm = D–F–A.', { key: 'C', outside: ['D', 'Dm', 'F', 'Am'] }),
+        Q('Ba hợp âm trụ cột (bậc I, IV, V) của giọng Đô trưởng là gì?', ['C, F, G', 'C, Am, Em', 'Dm, Em, Am', 'C, D, E'],
+          'Dựng trên Đô (bậc I), Fa (bậc IV), Sol (bậc V) được C, F, G. Rất nhiều bài chỉ cần ba hợp âm này.', { key: 'C', degrees: ['I', 'IV', 'V'], chords: ['C', 'F', 'G'] }),
+        Q('Dựng hợp âm trên nốt La, chỉ dùng nốt của gam Đô trưởng, được hợp âm nào?', ['Am (La–Đô–Mi)', 'A (La–Đô#–Mi)', 'La – Đô – Mib', 'La – Si – Đô'],
+          'La – Đô – Mi đều là phím trắng trong gam. A trưởng cần Đô thăng nên không thuộc giọng này.', { key: 'C', degrees: ['vi'], chords: ['Am'] })
+      ]
+    },
+    {
+      id: 'the-dao',
+      title: 'Thế đảo',
+      tips: [
+        'Cùng ba nốt, đổi nốt nằm dưới cùng là đổi thế. Thế gốc: nốt gốc ở dưới cùng, C = C–E–G (Đô–Mi–Sol).',
+        'Đảo 1: nốt 3 (Mi của C) xuống dưới cùng: C/E = E–G–C (Mi–Sol–Đô). Đảo 2: nốt 5 (Sol) dưới cùng: C/G = G–C–E (Sol–Đô–Mi).',
+        'Gạch chéo ghi nốt bass: C/E vẫn là hợp âm C, chỉ có nốt thấp nhất là Mi.',
+        'Tay phải chọn thế gần nhất: từ C (C–E–G) sang F bấm C–F–A, giữ Đô, chỉ nhích hai ngón. Tay trái đánh bass Fa thì vẫn gọi là F, không phải F/C.',
+        'Dùng để bass đi mượt, đệm nghe êm: C → G/B → Am, bass đi xuống Đô – Si – La từng bậc.'
+      ],
+      example: { label: 'C/E = Mi – Sol – Đô (đảo 1, E4 G4 C5)', notes: [64, 67, 72], chord: 'C/E' },
+      quiz: [
+        Q('C/E nghĩa là gì?', ['Hợp âm C, nốt thấp nhất là Mi', 'Hợp âm C rồi tới hợp âm E', 'Chọn C hay E cũng được', 'Hợp âm Em'],
+          'Phần sau gạch chéo là nốt bass. C/E = Mi – Sol – Đô: vẫn đủ ba nốt của C, Mi nằm dưới cùng.', { bass: 'C/E', note: 'E' }),
+        Q('G/B gồm những nốt nào, từ thấp lên?', ['B – D – G', 'G – B – D', 'B – D – F#', 'B – E – G'],
+          'G (Sol–Si–Rê) đảo 1: Si xuống dưới cùng, thành Si – Rê – Sol. G – B – D đủ nốt nhưng là thế gốc.', { chord: 'G/B' }),
+        Q('Hợp âm C ở thế đảo 2 có nốt nào thấp nhất?', ['Sol (G)', 'Đô (C)', 'Mi (E)', 'Si (B)'],
+          'Đảo 2 đưa nốt 5 xuống dưới cùng. Nốt 5 của C là Sol, nên C/G = Sol – Đô – Mi.', { bass: 'C/G', note: 'G' }),
+        Q('Vì sao khi đệm hay dùng thế đảo?', ['Tay phải giữ nốt chung, đi ít hơn, nghe liền hơn', 'Vì thế đảo vang to hơn', 'Vì thế gốc là sai', 'Để đổi bài sang giọng khác'],
+          'Đổi thế để các ngón chỉ nhích ít giữa hai hợp âm; bass đi từng bậc nên nghe mượt hơn.'),
+        Q('Am/C gồm những nốt nào, từ thấp lên?', ['C – E – A', 'A – C – E', 'C – E – G', 'C – F – A'],
+          'Am = La – Đô – Mi. Đảo 1 đưa Đô xuống dưới cùng: Đô – Mi – La.', { chord: 'Am/C' })
+      ]
+    },
+    {
+      id: 'nhip-phach',
+      title: 'Nhịp, phách và đổi hợp âm',
+      tips: [
+        'Phách là nhịp đập đều của bài, như bước chân. BPM là số phách mỗi phút: 60 BPM là mỗi giây một phách.',
+        'Ô nhịp gom phách thành nhóm. Nhịp 4/4: mỗi ô 4 phách, mỗi phách một nốt đen; đếm 1-2-3-4, phách 1 mạnh nhất.',
+        'Hợp âm mới vào đúng phách của nó: thường là phách 1 của ô mới; ô có hai hợp âm thì hợp âm sau vào phách 3. Tiếng đếm nhịp giúp giữ phách đều.',
+        'Mẹo: tới phách 3–4, nhìn trước hợp âm kế tiếp và chuẩn bị tay.',
+        'Nốt chung giữa hai hợp âm thì giữ yên: C → Am chung Đô và Mi, chỉ cần nhích Sol lên La.'
+      ],
+      example: { label: 'Am/C = Đô – Mi – La: từ C chỉ nhích Sol lên La', notes: [60, 64, 69], chord: 'Am/C' },
+      quiz: [
+        Q('Nhịp 4/4 nghĩa là gì?', ['Mỗi ô nhịp có 4 phách, mỗi phách là một nốt đen', 'Mỗi ô có 4 hợp âm', 'Đánh 4 lần mỗi giây', 'Bài có 4 đoạn'],
+          'Số trên là số phách trong ô, số dưới cho biết phách là nốt đen. Đếm 1-2-3-4 rồi sang ô mới.'),
+        Q('Ở 60 BPM, mỗi phách dài bao lâu?', ['1 giây', 'Nửa giây', '2 giây', '60 giây'],
+          'BPM là số phách mỗi phút: 60 phách trong 60 giây, mỗi phách 1 giây. 120 BPM thì mỗi phách nửa giây.', { bpm: [60, 1] }),
+        Q('Mỗi ô nhịp 4/4 có một hợp âm. Đổi sang hợp âm của ô kế tiếp vào lúc nào?', ['Đúng phách 1 của ô nhịp mới', 'Phách 4 của ô cũ', 'Lúc nào cũng được, miễn đúng nốt', 'Phách 3 của ô mới'],
+          'Hợp âm của ô mới bắt đầu ở phách 1; chuẩn bị tay từ phách 3–4 của ô cũ. Ô có hai hợp âm (như “G7 C”) thì hợp âm sau vào phách 3.'),
+        Q('Từ C sang Am, giữ được những nốt chung nào?', ['Đô và Mi', 'Sol và La', 'Chỉ Đô', 'Không có nốt chung'],
+          'C = Đô–Mi–Sol, Am = La–Đô–Mi. Giữ Đô và Mi, chỉ nhích Sol lên La.', { common: ['C', 'Am'], notes: ['C', 'E'] }),
+        Q('Ô 4/4 “G7 C”: C vào phách nào?', ['Phách 3', 'Phách 2', 'Phách 4', 'Phách 1 của ô sau'],
+          'Ô 4/4 có hai hợp âm thì mỗi hợp âm hai phách: G7 ở phách 1–2, C vào phách 3.', { split: [2, 4, 1, 3] })
+      ]
+    },
+    {
+      id: 'vong-hop-am',
+      title: 'Vòng hợp âm phổ biến',
+      tips: [
+        'Vòng hợp âm là chuỗi hợp âm lặp lại suốt bài. Gọi bằng số bậc (I, IV, V…) để dùng được ở mọi giọng.',
+        'I – vi – IV – V: ở Đô trưởng là C Am F G, vòng quen thuộc của rất nhiều bài ballad.',
+        'I – V – vi – IV: ở Đô trưởng là C G Am F. Một Nhà và Ba Kể Con Nghe trong app dùng đúng vòng này.',
+        'Vì sao hay dùng: cả bốn hợp âm thuộc giọng, có trụ cột (C, F, G) lẫn màu buồn (Am), và G (bậc V) kéo về C rất tự nhiên.',
+        'Thuộc một vòng là đệm được nhiều bài: đổi giọng thì tên hợp âm đổi, thứ tự bậc giữ nguyên.'
+      ],
+      quiz: [
+        Q('Vòng I – V – vi – IV ở giọng Đô trưởng là gì?', ['C G Am F', 'C Am F G', 'C F G C', 'Am F C G'],
+          'Bậc I là C, V là G, vi là Am, IV là F. Một Nhà và Ba Kể Con Nghe trong app dùng vòng này.', { key: 'C', degrees: ['I', 'V', 'vi', 'IV'], chords: ['C', 'G', 'Am', 'F'] }),
+        Q('Ở giọng Đô trưởng, bậc vi là hợp âm nào?', ['Am', 'A', 'F', 'Em'],
+          'Bậc vi dựng trên La: La – Đô – Mi, toàn nốt trong gam, nên là Am. Số La Mã viết thường chỉ hợp âm thứ.', { key: 'C', degrees: ['vi'], chords: ['Am'] }),
+        Q('Vì sao nhiều bài khác nhau đệm được bằng cùng một vòng?', ['Bốn hợp âm ấy thuộc giọng, khớp với giai điệu dựng từ chính các nốt đó', 'Vì các bài đó cùng tốc độ', 'Vì các bài đó cùng nhịp 3/4', 'Vì vòng này không có hợp âm thứ'],
+          'Giai điệu đi trên nốt của gam; C, G, Am, F cũng chỉ dùng nốt của gam nên hợp với rất nhiều giai điệu.'),
+        Q('Vòng C Am F G viết theo bậc là gì?', ['I – vi – IV – V', 'I – V – vi – IV', 'I – IV – V – I', 'vi – IV – I – V'],
+          'C là bậc I, Am bậc vi, F bậc IV, G bậc V. Đổi giọng thì hợp âm đổi, các bậc giữ nguyên.', { key: 'C', degrees: ['I', 'vi', 'IV', 'V'], chords: ['C', 'Am', 'F', 'G'] })
+      ]
+    },
+    {
+      id: 'bass-tay-trai',
+      title: 'Bass tay trái',
+      tips: [
+        'Điệu block: tay trái đánh nốt gốc ở phách 1 và 3, dưới Đô giữa; tay phải bấm cả hợp âm đủ 4 phách.',
+        'Bass là nền: nghe bass là biết đang ở hợp âm nào. C thì bass Đô, Am thì bass La.',
+        'Hợp âm có gạch chéo thì bass là nốt sau gạch: G/B → tay trái đánh Si, tay phải vẫn bấm G.',
+        'Tay trái đánh quãng tám (cùng tên nốt, cách 12 nửa cung, ví dụ C2 và C3) cho bass dày, chắc hơn.',
+        'Ngón tay trái: ngón 5 (út) đánh nốt gốc thấp, ngón 1 (cái) đánh nốt cao hơn một quãng tám.'
+      ],
+      example: { label: 'Bass Đô quãng tám (C2, C3) tay trái + hợp âm C tay phải', notes: [36, 48, 60, 64, 67], chord: 'C' },
+      quiz: [
+        Q('Khi đệm hợp âm Am, tay trái thường đánh nốt nào?', ['La (A)', 'Đô (C)', 'Mi (E)', 'Sol (G)'],
+          'Tay trái đánh nốt gốc của hợp âm. Am có gốc La, nên bass là La.', { root: 'Am', note: 'A' }),
+        Q('Gặp G/B, tay trái đánh nốt nào?', ['Si (B)', 'Sol (G)', 'Rê (D)', 'Cả Sol và Si'],
+          'Nốt sau gạch chéo là nốt bass: tay trái đánh Si, tay phải vẫn bấm hợp âm G.', { bass: 'G/B', note: 'B' }),
+        Q('Hai nốt cách nhau một quãng tám là thế nào?', ['Cùng tên nốt, cách 12 nửa cung (như C3 và C4)', 'Hai nốt cách 8 nửa cung', 'Hai phím liền nhau', 'Hai nốt khác tên bất kỳ'],
+          'Quãng tám đi qua 8 tên nốt (Đô → Đô) nhưng là 12 nửa cung. Hai nốt nghe như một, chỉ khác cao thấp.', { midi: [48, 60, 12] }),
+        Q('Vai trò chính của bass trong đệm hát là gì?', ['Làm nền, cho biết đang ở hợp âm nào', 'Hát giai điệu thay người hát', 'Đánh nốt cao nhất của hợp âm', 'Làm bài nghe to hơn'],
+          'Bass đặt nền hoà âm: nghe bass là biết hợp âm. Nó cũng giữ nhịp cùng tay phải.'),
+        Q('Điệu block: tay trái đánh bass vào phách nào?', ['Phách 1 và 3', 'Phách 2 và 4', 'Cả 4 phách', 'Chỉ phách 4'],
+          'Điệu block: tay trái đánh nốt gốc ở phách 1 và 3, tay phải bấm hợp âm đủ 4 phách.', { pattern: 'block_beat', hand: 'L', counts: [1, 3] })
+      ]
+    },
+    {
+      id: 'dieu-4-4',
+      title: 'Điệu đệm 4/4: rải, ballad, bolero',
+      tips: [
+        'Điệu đệm là cách chia hợp âm theo phách: tay trái giữ bass, tay phải chèn hợp âm. Hợp âm không đổi, chỉ đổi lúc đánh.',
+        'Rải 8 nốt: tay trái rải đều 8 móc đơn mỗi ô, gốc – 5 – quãng 8 – 5 (với C: Đô – Sol – Đô cao – Sol); tay phải bấm hợp âm ở phách 1.',
+        'Ballad 4/4 (trong app): tay trái bass phách 1, nốt 5 nửa sau phách 2, quãng 8 phách 3; tay phải hợp âm phách 2 và 4. Êm, hợp bài chậm.',
+        'Bolero (trong app): bass phách 1, nốt 5 phách 3; tay phải chèn hợp âm phách 2, phách 4 và nửa sau phách 4.',
+        'Chọn điệu theo bài: chậm, êm → ballad hoặc rải; trữ tình, nhạc vàng → bolero; đều, chắc → block theo phách.'
+      ],
+      example: { label: 'Tay trái rải cho C: Đô – Sol – Đô cao (C2 G2 C3)', notes: [36, 43, 48] },
+      quiz: [
+        Q('Rải 8 nốt cho hợp âm C: tay trái đi gốc – 5 – 8 – 5 là những nốt nào?', ['Đô – Sol – Đô cao – Sol', 'Đô – Mi – Sol – Mi', 'Đô – Fa – Đô cao – Fa', 'Đô – Sol – Si – Sol'],
+          'Gốc là Đô, nốt 5 là Sol (cao hơn 7 nửa cung), nốt 8 là Đô cao hơn một quãng tám.', { interval: ['C', 'G'], semis: 7 }),
+        Q('Ballad 4/4 trong app: tay phải chèn hợp âm vào phách nào?', ['Phách 2 và 4', 'Phách 1 và 3', 'Cả 4 phách', 'Chỉ phách 1'],
+          'Tay trái: bass phách 1, nốt 5 nửa sau phách 2, quãng tám phách 3. Tay phải chèn hợp âm phách 2 và 4.', { pattern: 'ballad44', hand: 'R', counts: [2, 4] }),
+        Q('Đổi điệu đệm là đổi điều gì?', ['Cách chia hợp âm theo phách; hợp âm giữ nguyên', 'Đổi hợp âm của bài', 'Đổi giọng của bài', 'Đổi tên các nốt'],
+          'Cùng vòng C Am F G, đổi điệu chỉ đổi lúc nào tay trái, tay phải đánh — hợp âm không đổi.'),
+        Q('Bolero trong app: tay trái đánh nốt 5 vào phách nào?', ['Phách 3', 'Phách 2', 'Phách 4', 'Phách 1'],
+          'Bolero: bass gốc phách 1, nốt 5 phách 3; tay phải chèn hợp âm phách 2, phách 4 và nửa sau phách 4.', { pattern: 'bolero', hand: 'L', play: 'fifth', counts: [3] }),
+        Q('Rải 8 nốt: tay phải bấm hợp âm lúc nào?', ['Phách 1', 'Cả 4 phách', 'Phách 2 và 4', 'Không bấm, chỉ tay trái rải'],
+          'Rải 8 nốt: tay phải bấm hợp âm ở phách 1 rồi giữ; tay trái rải đều 8 móc đơn suốt ô.', { pattern: 'arp8', hand: 'R', counts: [1] })
+      ]
+    },
+    {
+      id: 'nhip-3-6',
+      title: 'Nhịp 3/4 và 6/8: valse, slow rock',
+      tips: [
+        'Nhịp 3/4: mỗi ô 3 phách, đếm 1-2-3, phách 1 mạnh. Valse đánh “bùm – chát – chát”: bass phách 1, hợp âm phách 2 và 3.',
+        'Nhịp 6/8: mỗi ô 6 móc đơn, đếm 1-2-3-4-5-6, nhấn 1 và 4. Nghe như 2 phách lớn, mỗi phách chia ba.',
+        'Slow rock 6/8: tay trái bass ở số đếm 1, nốt 5 ở số 4; tay phải bấm hợp âm ở 2, 3, 5, 6.',
+        'Trong app, BPM của 6/8 tính theo phách lớn: 50 BPM là 50 phách lớn mỗi phút, mỗi móc đơn 0,4 giây.',
+        'Happy Birthday trong app ở nhịp 3/4: bài hợp để thử điệu valse.'
+      ],
+      quiz: [
+        Q('Nhịp 6/8 đếm và nhấn thế nào?', ['Đếm 1 đến 6, nhấn 1 và 4', 'Đếm 1 đến 6, nhấn đều cả 6', 'Đếm 1 đến 8, nhấn 1 và 5', 'Đếm 1-2-3, nhấn 1'],
+          '6/8 có 6 móc đơn mỗi ô, gom thành hai nhóm ba: 1-2-3, 4-5-6. Vì vậy nhấn ở 1 và 4.'),
+        Q('Valse 3/4 “bùm – chát – chát” nghĩa là gì?', ['Bass phách 1, hợp âm phách 2 và 3', 'Hợp âm phách 1, bass phách 2 và 3', 'Bass cả 3 phách', 'Hợp âm phách 1 và 3'],
+          '“Bùm” là bass tay trái ở phách 1 mạnh, hai tiếng “chát” là hợp âm tay phải ở phách 2 và 3.', { pattern: 'waltz34', hand: 'R', counts: [2, 3] }),
+        Q('Slow rock 6/8: tay phải bấm hợp âm ở những số đếm nào?', ['2, 3, 5, 6', '1 và 4', '1, 3, 5', 'Cả 6 móc'],
+          'Số đếm 1 và 4 dành cho tay trái (bass rồi nốt 5); tay phải lấp các số còn lại: 2, 3, 5, 6.', { pattern: 'slowrock68', hand: 'R', counts: [2, 3, 5, 6] }),
+        Q('Một ô nhịp 3/4 có mấy phách?', ['3', '4', '6', '2'],
+          'Số trên của số chỉ nhịp là số phách trong ô: 3/4 có 3 phách, mỗi phách là một nốt đen.')
+      ]
+    },
+    {
+      id: 'giong-khac',
+      title: 'Giọng khác và dấu hoá',
+      tips: [
+        'Gam trưởng bắt đầu từ nốt khác mà giữ công thức cung – cung – nửa – cung – cung – cung – nửa sẽ cần phím đen. Các dấu đó ghi đầu bản nhạc: hoá biểu.',
+        'Sol trưởng (G) có 1 dấu thăng: F#. Hợp âm trong giọng: G Am Bm C D Em.',
+        'Fa trưởng (F) có 1 dấu giáng: Bb. Hợp âm trong giọng: F Gm Am Bb C Dm.',
+        'Rê trưởng (D) có 2 dấu thăng: F# và C#. Hợp âm trong giọng: D Em F#m G A Bm.',
+        'Mỗi giọng trưởng có một giọng thứ song song, cùng hoá biểu (cùng bảy nốt), bắt đầu từ bậc 6: Đô trưởng – La thứ, Sol trưởng – Mi thứ.'
+      ],
+      example: { label: 'Gam Sol trưởng: Sol La Si Đô Rê Mi Fa# Sol', notes: [67, 69, 71, 72, 74, 76, 78, 79], scale: 'G' },
+      quiz: [
+        Q('Giọng Sol trưởng có dấu hoá nào?', ['Một dấu thăng: F#', 'Một dấu giáng: Bb', 'Hai dấu thăng: F# và C#', 'Không có dấu hoá'],
+          'Gam từ Sol theo công thức: Sol La Si Đô Rê Mi Fa#. Bậc 7 phải thấp hơn Sol cao đúng nửa cung, nên Fa thành Fa#.', { scale: 'G', accidentals: ['F#'] }),
+        Q('Giọng Fa trưởng có dấu hoá nào?', ['Một dấu giáng: Bb', 'Một dấu thăng: F#', 'Một dấu giáng: Eb', 'Không có dấu hoá'],
+          'Fa lên La đã là 2 cung, nên bậc 4 phải chỉ cách La nửa cung: Si thành Si giáng (Bb).', { scale: 'F', accidentals: ['Bb'] }),
+        Q('Hợp âm Bb gồm những nốt nào?', ['Bb – D – F', 'B – D – F#', 'Bb – Db – F', 'Bb – D – G'],
+          'Si giáng lên Rê 4 nửa cung, Rê lên Fa 3 nửa cung: hợp âm trưởng. Còn B – D – F# là Bm.', { chord: 'Bb' }),
+        Q('Trong giọng Rê trưởng, dựng hợp âm trên nốt Si được hợp âm nào?', ['Bm', 'B', 'Bb', 'B7'],
+          'Si – Rê – Fa# đều thuộc gam Rê trưởng; Si lên Rê 3 nửa cung nên là hợp âm thứ.', { key: 'D', degrees: ['vi'], chords: ['Bm'] }),
+        Q('Giọng thứ song song (cùng hoá biểu) với Đô trưởng là giọng nào?', ['La thứ (Am)', 'Đô thứ (Cm)', 'Mi thứ (Em)', 'Rê thứ (Dm)'],
+          'La thứ là giọng thứ song song của Đô trưởng: cùng bảy phím trắng, bắt đầu từ La (bậc 6). Vì vậy C và Am hay đi cùng nhau.', { relative: ['C', 'A'] })
+      ]
+    },
+    {
+      id: 'hop-am-7',
+      title: 'Hợp âm 7',
+      tips: [
+        'Hợp âm 7 là hợp âm trưởng thêm một nốt cách gốc 10 nửa cung (quãng 7 thứ). G7 = G–B–D–F (Sol–Si–Rê–Fa).',
+        'G7 là hợp âm bậc V của Đô trưởng. Nốt Si và Fa của nó nghe căng, “muốn về” C, nên trước C hay gặp G7.',
+        'Tương tự: E7 về Am, A7 về Dm, B7 về Em, D7 về G, C7 về F. Hợp âm 7 hay kéo về hợp âm có gốc thấp hơn nó quãng 5.',
+        'Khi đệm bài hát có thể bỏ nốt 5 cho gọn tay (G7 bấm Sol – Si – Fa), nhưng nên giữ nốt 7.',
+        'Bài “Hợp âm 7” bấm đủ bốn nốt: B7 = B–D#–F#–A, D7 = D–F#–A–C, C7 = C–E–G–Bb. Mẹo: nốt 7 thấp hơn gốc ở quãng tám trên 1 cung.'
+      ],
+      example: { label: 'G7 = Sol – Si – Rê – Fa (G4 B4 D5 F5)', notes: [67, 71, 74, 77], chord: 'G7' },
+      quiz: [
+        Q('G7 gồm những nốt nào?', ['G – B – D – F', 'G – B – D – F#', 'G – Bb – D – F', 'G – B – D – E'],
+          'Lấy G (Sol–Si–Rê) rồi thêm Fa, cách Sol 10 nửa cung. G – B – D – F# là Gmaj7, màu khác hẳn.', { chord: 'G7' }),
+        Q('Trong giọng Đô trưởng, G7 thường dẫn về hợp âm nào?', ['C', 'Am', 'F', 'Dm'],
+          'G7 là bậc V7 của Đô trưởng: Si muốn lên Đô, Fa muốn xuống Mi, nên G7 kéo về C rất tự nhiên.', { interval: ['C', 'G'], semis: 7 }),
+        Q('E7 thường dẫn về hợp âm nào?', ['Am', 'C', 'E', 'G'],
+          'E7 là bậc V7 của La thứ: nốt Sol# muốn lên La. Bài Sợ Yêu trong app có đoạn E7 → Am.', { interval: ['A', 'E'], semis: 7 }),
+        Q('E7 gồm những nốt nào?', ['E – G# – B – D', 'E – G – B – D', 'E – G# – B – D#', 'E – A – B – D'],
+          'E7 là E trưởng (Mi–Sol#–Si) thêm Rê. Có Sol thăng vì từ Mi lên quãng 3 trưởng là 4 nửa cung.', { chord: 'E7' }),
+        Q('Muốn bấm hợp âm 7 gọn bằng 3 nốt khi đệm, nên bỏ nốt nào?', ['Nốt 5 (với G7 là Rê)', 'Nốt 7 (với G7 là Fa)', 'Nốt 3 (với G7 là Si)', 'Nốt gốc (với G7 là Sol)'],
+          'Nốt 5 ít tạo màu nhất. Nốt 3 và nốt 7 làm nên màu G7, còn nốt gốc giữ tên hợp âm.', { toneOf: ['G7', 'D', 7] })
+      ]
+    },
+    {
+      id: 'chon-tone',
+      title: 'Chọn tone hợp giọng hát',
+      tips: [
+        'Tone là giọng của bài. Bài quá cao hay quá thấp so với giọng bạn thì dịch tone (transpose).',
+        'Nút Tone − / + trong app dịch cả bài xuống hoặc lên từng nửa cung; mọi hợp âm đổi theo.',
+        'Vòng hợp âm giữ nguyên: C G Am F lên 2 nửa cung thành D A Bm G, vẫn là I – V – vi – IV.',
+        'Cách thử: hát câu cao nhất và câu thấp nhất của bài. Nốt cao phải gào, căng cổ thì hạ tone; nốt thấp bị mất tiếng, rè thì nâng tone.',
+        'Dịch tone có thể ra nhiều phím đen. Nếu hai tone đều vừa giọng, chọn tone ít phím đen hơn cho dễ bấm.'
+      ],
+      quiz: [
+        Q('Dịch C G Am F lên 2 nửa cung thì thành gì?', ['D A Bm G', 'D A B G', 'C# G# A#m F#', 'E B C#m A'],
+          'Mỗi hợp âm lên 1 cung: C → D, G → A, Am → Bm, F → G. Hợp âm thứ vẫn là thứ.', { transpose: ['C G Am F', 2] }),
+        Q('Bài cao quá, phải gắng sức ở điệp khúc. Nên làm gì?', ['Hạ tone vài nửa cung', 'Nâng tone', 'Tăng BPM', 'Đổi sang điệu valse'],
+          'Hạ tone làm mọi nốt của bài thấp xuống. Thử từng nửa cung tới khi nốt cao nhất hát thoải mái.'),
+        Q('Khi dịch tone, điều gì giữ nguyên?', ['Thứ tự bậc của vòng hợp âm (như I – V – vi – IV)', 'Tên các hợp âm', 'Nốt bass', 'Các phím đen phải bấm'],
+          'Cả bài trượt cùng một khoảng nên quan hệ giữa các hợp âm giữ nguyên; chỉ tên hợp âm đổi.'),
+        Q('Bấm nút Tone + một lần, bài được dịch lên bao nhiêu?', ['Nửa cung', '1 cung', 'Một quãng tám', 'Hai cung'],
+          'Mỗi lần bấm − hoặc + dịch cả bài đi nửa cung; bấm hai lần là 1 cung.')
+      ]
+    }
+  ];
+
+  // Bài → 1–2 chủ đề (chủ đề đầu mở sẵn ở màn trước khi bắt đầu; câu ôn tập lấy nhiều nhất từ chủ đề đầu).
+  var LESSON_THEORY = {
+    'c0-b1': ['ban-phim'],
+    'c1-b1': ['hop-am-truong', 'cung-nua-cung'],
+    'c1-b2': ['hop-am-thu', 'hop-am-truong'],
+    'c1-b3': ['giong-do-truong', 'cung-nua-cung'],
+    'c1-b4': ['the-dao'],
+    'c1-b5': ['the-dao', 'hop-am-thu'],
+    'c1-b6': ['the-dao', 'giong-do-truong'],
+    'c2-b1': ['nhip-phach', 'vong-hop-am'],
+    'c2-b2': ['vong-hop-am', 'nhip-phach'],
+    'c2-b3': ['nhip-phach', 'vong-hop-am'],
+    'c2-b4': ['nhip-phach', 'giong-do-truong'],
+    'c2-b5': ['nhip-phach', 'vong-hop-am'],
+    'c3-b1': ['bass-tay-trai', 'nhip-phach'],
+    'c3-b2': ['bass-tay-trai', 'nhip-phach'],
+    'c3-b3': ['bass-tay-trai', 'nhip-phach'],
+    'c3-b4': ['bass-tay-trai', 'nhip-phach'],
+    'c4-b1': ['dieu-4-4', 'bass-tay-trai'],
+    'c4-b2': ['dieu-4-4'],
+    'c4-b3': ['dieu-4-4'],
+    'c4-b4': ['nhip-3-6'],
+    'c4-b5': ['nhip-3-6'],
+    'c4-b6': ['dieu-4-4'],
+    'c5-b1': ['giong-khac'],
+    'c5-b2': ['hop-am-7'],
+    'c5-b3': ['giong-khac', 'bass-tay-trai'],
+    'c5-b4': ['giong-khac', 'dieu-4-4'],
+    'c5-b5': ['giong-khac', 'dieu-4-4'],
+    'c5-b6': ['hop-am-7', 'nhip-3-6'],
+    'c5-b7': ['hop-am-7', 'nhip-3-6'],
+    'c5-b8': ['hop-am-7', 'dieu-4-4']
+  };
+  var SONG_THEORY = ['chon-tone', 'vong-hop-am'];
+
+  var BY_ID = {};
+  THEORY_TOPICS.forEach(function (t) { BY_ID[t.id] = t; });
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function topicById(id) { return typeof id === 'string' && has(BY_ID, id) ? BY_ID[id] : null; }
+  function topicsForLesson(lessonId) {
+    var ids = typeof lessonId === 'string' && has(LESSON_THEORY, lessonId) ? LESSON_THEORY[lessonId] : [];
+    return ids.map(topicById).filter(Boolean);
+  }
+  function songTopics() { return SONG_THEORY.map(topicById).filter(Boolean); }
+
+  // Lỗi dữ liệu ([] là hợp lệ).
+  function validateTheory() {
+    var errs = [];
+    var seen = {};
+    var used = {};
+    function isStr(s) { return typeof s === 'string' && s.trim().length > 0; }
+    THEORY_TOPICS.forEach(function (t, ti) {
+      var where = 'Chủ đề ' + (t && t.id ? t.id : '#' + ti);
+      if (!t || !isStr(t.id) || !/^[a-z0-9-]{1,40}$/.test(t.id)) { errs.push(where + ': id sai'); return; }
+      if (seen[t.id]) errs.push(where + ': id trùng');
+      seen[t.id] = true;
+      if (!isStr(t.title) || t.title.length > 60) errs.push(where + ': tiêu đề rỗng hoặc dài quá 60');
+      if (!Array.isArray(t.tips) || t.tips.length < 2 || t.tips.length > 5) errs.push(where + ': cần 2–5 ý');
+      (t.tips || []).forEach(function (s, i) {
+        if (!isStr(s)) errs.push(where + ': ý ' + (i + 1) + ' rỗng');
+        else if (s.length > MAX_TIP) errs.push(where + ': ý ' + (i + 1) + ' dài ' + s.length + ' > ' + MAX_TIP);
+      });
+      if (t.example !== undefined) {
+        var ex = t.example;
+        if (!ex || !isStr(ex.label) || ex.label.length > 80) errs.push(where + ': ví dụ thiếu nhãn hoặc nhãn dài');
+        if (!ex || !Array.isArray(ex.notes) || !ex.notes.length || ex.notes.some(function (m) { return !(Number.isInteger(m) && m >= 21 && m <= 108); })) {
+          errs.push(where + ': nốt ví dụ phải là MIDI 21–108');
+        }
+      }
+      if (!Array.isArray(t.quiz) || t.quiz.length < 3 || t.quiz.length > 5) errs.push(where + ': cần 3–5 câu hỏi');
+      (t.quiz || []).forEach(function (q, i) {
+        var w = where + ', câu ' + (i + 1);
+        if (!q || !isStr(q.q)) { errs.push(w + ': thiếu câu hỏi'); return; }
+        if (q.q.length > MAX_TIP) errs.push(w + ': câu hỏi dài quá ' + MAX_TIP);
+        if (!Array.isArray(q.choices) || q.choices.length < 3 || q.choices.length > 4) errs.push(w + ': cần 3–4 lựa chọn');
+        else {
+          if (q.choices.some(function (c) { return !isStr(c) || c.length > 80; })) errs.push(w + ': lựa chọn rỗng hoặc dài quá 80');
+          var norm = q.choices.map(function (c) { return String(c).trim().toLowerCase(); });
+          if (norm.some(function (c, k) { return norm.indexOf(c) !== k; })) errs.push(w + ': lựa chọn trùng');
+          if (!(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length)) errs.push(w + ': đáp án ngoài phạm vi');
+        }
+        if (!isStr(q.explain)) errs.push(w + ': thiếu giải thích');
+        else if (q.explain.length > MAX_EXPLAIN) errs.push(w + ': giải thích dài ' + q.explain.length + ' > ' + MAX_EXPLAIN);
+      });
+    });
+    var lessons = (CU && CU.LESSONS) || [];
+    lessons.forEach(function (l) {
+      var ids = has(LESSON_THEORY, l.id) ? LESSON_THEORY[l.id] : null;
+      if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2) { errs.push('Bài ' + l.id + ': cần 1–2 chủ đề'); return; }
+      ids.forEach(function (id) { if (!seen[id]) errs.push('Bài ' + l.id + ': chủ đề không có ' + id); used[id] = true; });
+      if (ids[0] === ids[1]) errs.push('Bài ' + l.id + ': chủ đề trùng');
+    });
+    Object.keys(LESSON_THEORY).forEach(function (id) {
+      if (!lessons.some(function (l) { return l.id === id; })) errs.push('LESSON_THEORY có bài lạ ' + id);
+    });
+    if (!Array.isArray(SONG_THEORY) || !SONG_THEORY.length) errs.push('SONG_THEORY rỗng');
+    (SONG_THEORY || []).forEach(function (id) { if (!seen[id]) errs.push('SONG_THEORY: chủ đề không có ' + id); used[id] = true; });
+    THEORY_TOPICS.forEach(function (t) { if (t && t.id && !used[t.id]) errs.push('Chủ đề ' + t.id + ' không gắn với bài nào'); });
+    return errs;
+  }
+
+  // ---------- câu hỏi ôn tập: máy trạng thái thuần ----------
+  // Số giả ngẫu nhiên có seed (mulberry32): cùng seed → cùng thứ tự.
+  function rng(seed) {
+    var a = (Number(seed) >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffled(arr, rand) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var x = a[i]; a[i] = a[j]; a[j] = x;
+    }
+    return a;
+  }
+
+  // picks: [{ topic, index }] → trạng thái câu hỏi (lựa chọn đã xáo, đáp án theo vị trí mới).
+  function makeQuiz(picks, rand) {
+    var items = picks.map(function (p) {
+      var t = topicById(p.topic);
+      var src = t.quiz[p.index];
+      var order = shuffled(src.choices.map(function (c, k) { return k; }), rand);
+      return { topic: t.id, index: p.index, q: src.q, choices: order.map(function (k) { return src.choices[k]; }),
+        answer: order.indexOf(src.answer), explain: src.explain };
+    });
+    return { items: items, i: 0, answers: [], done: items.length === 0, skipped: false };
+  }
+
+  // 3 câu cho một bài: 1 chủ đề → 3 câu của nó; 2 chủ đề → 2 câu chủ đề đầu + 1 câu chủ đề sau. Xáo câu và lựa chọn theo seed.
+  function lessonQuiz(lessonId, seed, size) {
+    var n = size || LESSON_QUIZ_SIZE;
+    var topics = topicsForLesson(lessonId);
+    var rand = rng(seed);
+    var pools = topics.map(function (t) { return shuffled(t.quiz.map(function (q, k) { return { topic: t.id, index: k }; }), rand); });
+    var want = topics.length >= 2 ? [n - 1, 1] : [n];
+    var picks = [];
+    pools.forEach(function (pool, k) { picks = picks.concat(pool.splice(0, want[k] || 0)); });
+    // chủ đề nào thiếu câu thì lấy thêm từ chủ đề còn lại
+    pools.forEach(function (pool) { while (picks.length < n && pool.length) picks.push(pool.shift()); });
+    return makeQuiz(shuffled(picks, rand), rand);
+  }
+
+  // Mọi câu của một chủ đề (màn Lý thuyết), xáo theo seed.
+  function topicQuiz(topicId, seed) {
+    var t = topicById(topicId);
+    if (!t) return makeQuiz([], rng(seed));
+    var rand = rng(seed);
+    return makeQuiz(shuffled(t.quiz.map(function (q, k) { return { topic: t.id, index: k }; }), rand), rand);
+  }
+
+  function current(state) { return state && !state.done ? state.items[state.i] || null : null; }
+  function copyState(s) { return { items: s.items, i: s.i, answers: s.answers.slice(), done: s.done, skipped: s.skipped }; }
+
+  // Trả lời câu hiện tại (một lần mỗi câu). Trả về trạng thái mới; trạng thái cũ không đổi.
+  function answerQuiz(state, choice) {
+    var it = current(state);
+    if (!it || state.answers.length > state.i) return state;
+    if (!(Number.isInteger(choice) && choice >= 0 && choice < it.choices.length)) return state;
+    var s = copyState(state);
+    s.answers.push({ choice: choice, correct: choice === it.answer });
+    return s;
+  }
+  // Sang câu kế (chỉ khi câu hiện tại đã trả lời). Hết câu → done.
+  function nextQuiz(state) {
+    if (!state || state.done || state.answers.length <= state.i) return state;
+    var s = copyState(state);
+    s.i += 1;
+    if (s.i >= s.items.length) s.done = true;
+    return s;
+  }
+  function skipQuiz(state) {
+    if (!state || state.done) return state;
+    var s = copyState(state);
+    s.done = true; s.skipped = true;
+    return s;
+  }
+  // { correct, total, answered, skipped, perTopic: { id: { c, n } } } — perTopic chỉ tính câu đã trả lời.
+  function quizResult(state) {
+    var per = {};
+    var correct = 0;
+    (state ? state.answers : []).forEach(function (a, k) {
+      var it = state.items[k];
+      var p = per[it.topic] || (per[it.topic] = { c: 0, n: 0 });
+      p.n += 1;
+      if (a.correct) { p.c += 1; correct += 1; }
+    });
+    return { correct: correct, total: state ? state.items.length : 0, answered: state ? state.answers.length : 0,
+      skipped: !!(state && state.skipped), perTopic: per };
+  }
+
+  // Tóm tắt kết quả ôn tập đã lưu (Progress.theoryResults()) cho Tiến độ và báo cáo Claude.
+  // M2: một chủ đề "Nên ôn lại" khi kết quả lưu gần nhất sai từ 2 câu trở lên (số câu − số đúng ≥ 2).
+  function isWeakResult(pair) { return Array.isArray(pair) && pair.length === 2 && pair[1] - pair[0] >= WEAK_MISSES; }
+  function theorySummary(results) {
+    results = results && typeof results === 'object' ? results : {};
+    var reviewed = [];
+    var weak = [];
+    THEORY_TOPICS.forEach(function (t) {
+      var r = has(results, t.id) ? results[t.id] : null;
+      if (!r || !Array.isArray(r.last)) return;
+      reviewed.push(t.id);
+      if (isWeakResult(r.last)) weak.push(t.id);
+    });
+    return { reviewed: reviewed.length, total: THEORY_TOPICS.length, reviewedIds: reviewed, weak: weak,
+      weakTitles: weak.map(function (id) { return BY_ID[id].title; }) };
+  }
+
+  var api = {
+    THEORY_TOPICS: THEORY_TOPICS, LESSON_THEORY: LESSON_THEORY, SONG_THEORY: SONG_THEORY, REVIEW_PASS: REVIEW_PASS,
+    THEORY_MAX_TIP: MAX_TIP, THEORY_MAX_EXPLAIN: MAX_EXPLAIN,
+    validateTheory: validateTheory, topicById: topicById, topicsForLesson: topicsForLesson, songTopics: songTopics,
+    lessonQuiz: lessonQuiz, topicQuiz: topicQuiz, quizCurrent: current, answerQuiz: answerQuiz, nextQuiz: nextQuiz,
+    skipQuiz: skipQuiz, quizResult: quizResult, theorySummary: theorySummary, isWeakResult: isWeakResult
+  };
+  g.PDH = g.PDH || {};
+  Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
+  if (typeof module !== 'undefined') module.exports = api;
+})();
+
+</script>
 <script>/* progress.js */
 (function () {
   'use strict';
@@ -1949,6 +2619,8 @@
 
   // stats.js nạp trước progress.js trong trang (ORDER: ... scoring, stats, ...).
   var ST = (typeof require === 'function' && typeof module !== 'undefined') ? require('./stats.js') : g.PDH;
+  // theory.js nạp trước progress.js (ORDER: ... curriculum, theory, progress ...): id chủ đề hợp lệ
+  var TH = (typeof require === 'function' && typeof module !== 'undefined') ? require('./theory.js') : g.PDH;
 
   var KEY = 'pdh.progress.v1';
   var SCHEMA = 2;   // phiên bản cấu trúc dữ liệu lưu (2: chặng 5 có 8 bài, R28)
@@ -2025,6 +2697,44 @@
       if (id.length <= 80 && typeof h === 'string' && h.length <= 64) c.deletedClaude[id] = h;
     });
     return c;
+  }
+
+  // Task 12: kết quả ôn lý thuyết theo chủ đề { id: { last: [đúng, số câu], best: [đúng, số câu], times, at } }.
+  // Chuẩn hóa mềm (kể cả khi nhập): mục hỏng hoặc chủ đề không còn trong theory.js thì bỏ. Theo người học, không theo máy.
+  var MAX_QUIZ_N = 20;
+  function isTopic(id) { return okKey(id) && !!(TH && TH.topicById && TH.topicById(id)); }
+  function okPair(x) {
+    return Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= MAX_QUIZ_N && x[0] >= 0 && x[0] <= x[1];
+  }
+  function cleanTheoryEntry(e) {
+    if (!isObj(e) || !okPair(e.last) || !okPair(e.best)) return null;
+    if (!(Number.isInteger(e.times) && e.times >= 1)) return null;
+    return { last: [e.last[0], e.last[1]], best: [e.best[0], e.best[1]], times: Math.min(e.times, 1e6), at: isNum(e.at) && e.at >= 0 ? e.at : 0 };
+  }
+  function cleanTheory(raw) {
+    var out = {};
+    keysOf(raw).forEach(function (id) {
+      if (!isTopic(id)) return;
+      var e = cleanTheoryEntry(raw[id]);
+      if (e) out[id] = e;
+    });
+    return out;
+  }
+  function pairBetter(a, b) {      // a tốt hơn b? (tỉ lệ cao hơn; bằng nhau thì nhiều câu hơn)
+    var d = a[0] * b[1] - b[0] * a[1];
+    return d > 0 || (d === 0 && a[1] > b[1]);
+  }
+  // Gộp một chủ đề: số lần và điểm tốt nhất lấy lớn nhất; lần cuối lấy theo thời điểm mới hơn.
+  function mergeTheoryEntry(m, t) {
+    m = cleanTheoryEntry(m); t = cleanTheoryEntry(t);
+    if (!m || !t) return m || t || undefined;
+    var newer = t.at > m.at || (t.at === m.at && pairBetter(t.last, m.last)) ? t : m;
+    return { last: newer.last.slice(), best: (pairBetter(t.best, m.best) ? t.best : m.best).slice(), times: Math.max(m.times, t.times), at: newer.at };
+  }
+  function mergeTheory(a, b) {
+    var out = {};
+    [a, b].forEach(function (o) { keysOf(o).forEach(function (id) { var r = mergeTheoryEntry(out[id], o[id]); if (r) out[id] = r; }); });
+    return out;
   }
 
   function cleanSettings(raw) {
@@ -2132,6 +2842,8 @@
     out.stats = ST.normalizeStats(raw.stats);
     // huấn luyện: chuẩn hóa mềm
     out.coach = cleanCoach(raw.coach);
+    // ôn lý thuyết (Task 12): chuẩn hóa mềm
+    out.theory = cleanTheory(raw.theory);
 
     // F2: mốc đặt lại (ms) — để tab khác không đưa dữ liệu cũ quay lại
     ['statsResetAt', 'progressResetAt'].forEach(function (k) { if (isNum(raw[k]) && raw[k] > 0) out[k] = raw[k]; else delete out[k]; });
@@ -2171,7 +2883,7 @@
     return out;
   }
 
-  var KNOWN = ['v', 'stars', 'skipped', 'songs', 'songStars', 'songPrefs', 'lyrics', 'stats', 'coach', 'settings', 'statsResetAt', 'progressResetAt'];
+  var KNOWN = ['v', 'stars', 'skipped', 'songs', 'songStars', 'songPrefs', 'lyrics', 'stats', 'coach', 'theory', 'settings', 'statsResetAt', 'progressResetAt'];
   var MAX_UNKNOWN = 8192;
 
   // So sánh nội dung không phụ thuộc thứ tự khóa.
@@ -2227,6 +2939,7 @@
     out.lyrics = merge3Map(base.lyrics, mine.lyrics, theirs.lyrics);
     out.stats = merge3Whole(base.stats, mine.stats, theirs.stats, function (m, t) { return ST.importStats(m, t, {}); });
     out.coach = merge3Whole(base.coach, mine.coach, theirs.coach);
+    out.theory = merge3Map(base.theory, mine.theory, theirs.theory, mergeTheoryEntry);
     // khóa lạ
     var extra = {};
     [base, mine, theirs].forEach(function (o) { keysOf(o).forEach(function (k) { if (KNOWN.indexOf(k) < 0) extra[k] = true; }); });
@@ -2255,7 +2968,7 @@
     this.saveBlocked = false;
     this.lastSaveOk = true;          // lần ghi gần nhất có thành công không
     this.onSaveResult = null;        // (ok: boolean) => void, cho UI báo lỗi ghi
-    this._data = { stars: {}, skipped: {}, songs: [], songStars: {}, songPrefs: {}, lyrics: {}, stats: ST.createStats(), coach: emptyCoach() };
+    this._data = { stars: {}, skipped: {}, songs: [], songStars: {}, songPrefs: {}, lyrics: {}, stats: ST.createStats(), coach: emptyCoach(), theory: {} };
     this._statsDirty = false;
     this.settings = defaultSettings();
     this._load();
@@ -2513,6 +3226,8 @@
     n.coach = local;
     // F2: mốc đặt lại là của máy này
     ['statsResetAt', 'progressResetAt'].forEach(function (k) { if (isNum(d[k])) n[k] = d[k]; else delete n[k]; });
+    // ôn lý thuyết: gộp lớn nhất với máy này (nhập lại cùng bản không đổi gì)
+    n.theory = mergeTheory(cleanTheory(d.theory), n.theory);
     n.songs = n.songs.concat((Array.isArray(d.songs) ? d.songs : []).filter(function (x) { return !has(ids, x.id); }));
     ['songStars', 'songPrefs', 'lyrics'].forEach(function (k) {
       var merged = {};
@@ -2884,6 +3599,29 @@
   Progress.prototype.setCoachSyncHash = function (h) {
     if (typeof h !== 'string' || h.length > 64) return;
     this._coach().syncHash = h;
+    this._save();
+  };
+
+  // ---------- ôn lý thuyết (Task 12) ----------
+  // Bản sao { id: { last, best, times, at } }.
+  Progress.prototype.theoryResults = function () { return copy(cleanTheory(this._data.theory)); };
+  // perTopic: { id: { c: đúng, n: số câu } } (theory.quizResult(...).perTopic). Ghi một lần. Không đổi sao / mở khoá / thống kê.
+  Progress.prototype.recordTheory = function (perTopic) {
+    if (!isObj(perTopic)) return;
+    var cur = cleanTheory(this._data.theory);
+    var at = this.now();
+    var changed = false;
+    keysOf(perTopic).forEach(function (id) {
+      var x = perTopic[id];
+      if (!isTopic(id) || !isObj(x) || !okPair([x.c, x.n])) return;
+      var pair = [x.c, x.n];
+      var old = cur[id];
+      cur[id] = old ? { last: pair, best: pairBetter(pair, old.best) ? pair : old.best, times: old.times + 1, at: at }
+        : { last: pair, best: pair.slice(), times: 1, at: at };
+      changed = true;
+    });
+    if (!changed) return;
+    this._data.theory = cur;
     this._save();
   };
 
@@ -3322,6 +4060,7 @@
   var ST = inNode ? require('./stats.js') : g.PDH;
   var CU = inNode ? require('./curriculum.js') : g.PDH;
   var SG = inNode ? require('./song.js') : g.PDH;
+  var TH = inNode ? require('./theory.js') : g.PDH;
 
   var MAX_TEXT = 1800;
   var MAX_DATA = 6144;
@@ -3503,6 +4242,9 @@
       songs: songRows.slice(0, 20),
       sessions: sessions
     };
+    // Task 12: ôn lý thuyết (không thuộc phân tích điểm yếu)
+    var th = TH.theorySummary(safe(function () { return prog.theoryResults(); }, {}));
+    data.theory = { reviewed: th.reviewed, total: th.total, weak: th.weak.slice(0, 5) };
     var sess = null;
     if (isObj(opts.session)) {
       var se = opts.session;
@@ -3535,6 +4277,10 @@
     lines.push('Đang ở: Chặng ' + cur + ' · ' + (cs ? cs.title : '') + '. Sao: ' + stages.filter(function (s) { return s.id >= 1 && s.id <= 5; })
       .map(function (s) { return 'C' + s.id + ' ' + s.stars + '/' + s.max + (s.skipped ? ' bỏ qua nhờ kiểm tra nhanh' : s.done ? ' xong' : s.unlocked ? '' : ' khoá'); }).join(', ') + '.');
     lines.push('7 ngày qua: ' + a.daysActive7 + ' ngày tập · ' + a.totalMinutes7 + ' phút.');
+    var thLine = 'Lý thuyết: ' + (th.reviewed ? 'đã ôn ' + th.reviewed + '/' + th.total + ' chủ đề' +
+      (th.weak.length ? '; nên ôn lại (lần gần nhất sai từ 2 câu): ' + th.weakTitles.slice(0, 3).join('; ') + (th.weak.length > 3 ? '…' : '') : '; chưa chủ đề nào sai từ 2 câu')
+      : 'chưa ôn chủ đề nào (0/' + th.total + ')');
+    lines.push(cut(/…$/.test(thLine) ? thLine : thLine + '.', 200));
     var opt = [];
     if (sess) {
       opt.push({ p: 0, t: 'Lượt vừa tập: ' + sess.title + ' — ' + (sess.mode === 'tempo' ? 'Theo nhịp' : 'Chờ đánh đúng') +
@@ -5495,8 +6241,8 @@
 
   // ---------- D-S5: lịch sử trình duyệt bằng hash (an toàn khi trang được nhúng) ----------
   // Chỉ tên ASCII gồm chữ, số, gạch nối; không pushState, không query string. Màn cần tham số (bài tập) không mở từ hash.
-  var ROUTES = { home: 'trang-chu', lesson: 'bai-tap', song: 'bai-hat', insights: 'tien-do', settings: 'cai-dat' };
-  var ROUTE_SCREEN = { 'trang-chu': 'home', 'bai-tap': 'lesson', 'bai-hat': 'song', 'tien-do': 'insights', 'cai-dat': 'settings' };
+  var ROUTES = { home: 'trang-chu', lesson: 'bai-tap', song: 'bai-hat', insights: 'tien-do', settings: 'cai-dat', theory: 'ly-thuyet' };
+  var ROUTE_SCREEN = { 'trang-chu': 'home', 'bai-tap': 'lesson', 'bai-hat': 'song', 'tien-do': 'insights', 'cai-dat': 'settings', 'ly-thuyet': 'theory' };
   var routeExpect = null;
   function hashName() {
     try { var hsh = String(g.location && g.location.hash || '').replace(/^#/, ''); return /^[a-z0-9-]{1,20}$/.test(hsh) ? hsh : ''; } catch (e) { return ''; }
@@ -5570,6 +6316,7 @@
     // C-4: bàn phím màn hình không che nút ở c0-b1 khi chưa nối đàn (màn tự đặt lại khi vẽ)
     routeTo(name);
     if (refs.insightsBtn) refs.insightsBtn.hidden = name === 'insights';
+    if (refs.theoryBtn) refs.theoryBtn.hidden = name === 'theory';
     return inst;
   }
 
@@ -5687,6 +6434,18 @@
       h('span', { class: 't' }, ['Tiến độ', h('small', {}, sum7)]),
       h('span', { class: 'meta' }, '›')
     ]));
+    // Task 12: lối vào màn Lý thuyết
+    var thSum = null;
+    try { thSum = P.theorySummary(prog.theoryResults()); } catch (e) { thSum = null; }
+    if (thSum) {
+      rail.appendChild(h('button', { class: 'home-ins home-th', type: 'button', 'data-action': 'home-theory',
+        onclick: function () { showScreen('theory'); } }, [
+        h('span', { class: 'num th-num', 'aria-hidden': 'true' }, '💡'),
+        h('span', { class: 't' }, ['Lý thuyết', h('small', {}, 'Đã ôn ' + thSum.reviewed + '/' + thSum.total + ' chủ đề' +
+          (thSum.weak.length ? ' · nên ôn lại ' + thSum.weak.length : ''))]),
+        h('span', { class: 'meta' }, '›')
+      ]));
+    }
 
     var panel = h('div', { class: 'panel', 'data-stage-panel': sel });
     var st = stages.filter(function (s) { return s.id === sel; })[0];
@@ -5847,6 +6606,7 @@
     var hooks = null;          // bài đang tập (mountLesson)
     var view = 'list';
     var destroyed = false;
+    var songThOpen = false;    // thẻ lý thuyết của bài hát đang mở (giữ khi vẽ lại chi tiết)
     var connHint = null;
 
     function refreshConnHint() {
@@ -6093,6 +6853,8 @@
         renderDetail(id, { keepScroll: true });
       }
 
+      // Task 12: lý thuyết cho tập bài hát (một thẻ ngang trang, thu gọn sẵn; ngay dưới dải Tone / Tốc độ)
+      if (P.songTopics) root.appendChild(theoryCard(P.songTopics(), { compact: !songThOpen, name: 'song', onToggle: function (v) { songThOpen = v; } }).el);
       root.appendChild(h('div', { class: 'song-detail' }, [
         h('div', { class: 'side' }, [levels, about]),
         chartCol,
@@ -6300,16 +7062,27 @@
     var root = h('div', { class: 'stage-screen' });
     sec.appendChild(root);
     var hint = '';
+    // Task 12: lý thuyết "Bàn phím và tên nốt" trước khi nối đàn, ôn tập sau khi nối được
+    var topics = P.topicsForLesson ? P.topicsForLesson(l.id) : [];
+    var quiz = null;
+    var th = topics.length ? lessonTheory(topics, { open: false }, function (t) {
+      if (t) { lightExample(t.example.notes); return; }
+      app.keyboard.set([], 'target');
+      render();
+    }) : null;
+    var thCard = th ? th.card : null;
 
     function render() {
       root.textContent = '';
       var on = app.connection === 'connected';
       // C-4: bàn phím màn hình chỉ cần khi đã nối đàn (hoặc chế độ thử); ở 960×600 nó che nút Kết nối
-      app.setKeyboardVisible(on || !!app.progress.settings.devMode || passed);
-      root.appendChild(h('div', {}, [
+      // (trừ khi người học bấm "Xem trên phím" ở thẻ lý thuyết)
+      app.setKeyboardVisible(on || !!app.progress.settings.devMode || passed || !!(thCard && thCard.exampleOn));
+      var titleBox = h('div', {}, [
         h('div', { class: 'eyebrow' }, 'Chặng 0 · Bài 1'),
         h('h1', { class: 'hero' }, l.title)
-      ]));
+      ]);
+      root.appendChild(th && !passed ? th.head(titleBox) : titleBox);
       if (passed) {
         var nx = nextLessonAfter(l.id);
         root.appendChild(h('div', { class: 'callout ok', 'data-result': 'pass' }, [
@@ -6321,6 +7094,11 @@
           nx ? btn('Học tiếp: ' + nx.title, 'primary big', function () { showScreen('lesson', { lessonId: nx.id }); }) : null,
           btn('Trang chính', 'big', function () { showScreen('home'); })
         ]));
+        if (topics.length) {
+          if (!quiz) quiz = quizPanel({ name: 'lesson', build: function () { return P.lessonQuiz(l.id, quizSeed()); },
+            onTopic: function (id) { showScreen('theory', { topic: id }); } });
+          root.appendChild(quiz.el);
+        }
         return;
       }
       var devMode = app.progress.settings.devMode;
@@ -6343,6 +7121,7 @@
       }
       if (hint) root.appendChild(h('div', { class: 'callout' }, hint));
       root.appendChild(h('div', { class: 'row' }, [btn('Quay lại', '', function () { showScreen('home'); })]));
+      if (th) { root.appendChild(th.card.el); th.fit(); }
     }
     render();
 
@@ -6356,10 +7135,12 @@
         }
         passed = true;
         app.progress.record(l.id, 3);
+        if (thCard && thCard.exampleOn) { thCard.clearExample(); app.keyboard.set([], 'target'); }
         app.keyboard.set([ev.midi], 'good');
         render();
       },
-      onConnection: function () { render(); }
+      onConnection: function () { render(); },
+      get quiz() { return quiz; }
     };
   }
 
@@ -6531,7 +7312,7 @@
       resetCard.textContent = '';
       resetCard.appendChild(h('h3', {}, 'Xoá toàn bộ tiến độ'));
       if (stage === 'ask') {
-        resetCard.appendChild(h('p', {}, 'Mọi sao (cả sao bài hát) và chặng đã mở sẽ mất. Cài đặt, bài hát đã thêm và lời bài hát được giữ lại. Không hoàn tác được.'));
+        resetCard.appendChild(h('p', {}, 'Mọi sao (cả sao bài hát) và chặng đã mở sẽ mất. Cài đặt, bài hát đã thêm và lời bài hát được giữ lại. Kết quả ôn lý thuyết cũng được giữ. Không hoàn tác được.'));
         var statsBox = h('input', { type: 'checkbox', 'data-field': 'reset-stats' });
         resetCard.appendChild(h('label', { class: 'checkrow' }, [statsBox, h('span', {}, 'Xoá cả thống kê luyện tập')]));
         resetCard.appendChild(h('div', { class: 'row' }, [
@@ -6660,6 +7441,217 @@
   //   eyebrowFn(barIndex) (dòng trên cùng khi đang chơi, cập nhật theo ô), resultNote (thêm một dòng trên thẻ kết quả),
   //   statsId (khóa phiên trong thống kê; mặc định lesson.id, thêm ':doan' khi lesson.wholeSong === false).
   // Mọi lượt đều ghi thống kê luyện tập (Progress.recordJudgement / recordSession) trừ khi bật chế độ thử.
+  // ---------- Task 12: lý thuyết ngắn + ôn tập (chỉ hiển thị; không đụng chấm điểm, sao, mở khoá) ----------
+  // ♯ / ♭ cho chữ cái và tên Đô Rê Mi ("F#", "Fa#", "Mib"), "(#)" / "(b)" trơ; "C = C–E–G" không xuống dòng quanh dấu "=".
+  function prettyTheory(s) {
+    return String(s || '')
+      .replace(/([A-G]|Đô|Rê|Mi|Fa|Sol|La|Si)#/g, '$1♯')
+      .replace(/([A-G]|Đô|Rê|Mi|Fa|Sol|La|Si)b(?![A-Za-zÀ-ỹĐđ])/g, '$1♭')
+      .replace(/\(#\)/g, '(♯)').replace(/\(b\)/g, '(♭)')
+      .replace(/ = /g, '\u00a0=\u00a0');
+  }
+  function scrollToEl(el, block) {
+    try { el.scrollIntoView({ block: block || 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch (e) { /* bỏ qua */ }
+  }
+  // Sáng nốt ví dụ bằng màu phím cần bấm (không chấm điểm). Nới dải phím nếu nốt nằm ngoài.
+  function lightExample(notes) {
+    var kb = app.keyboard;
+    if (!kb || !notes || !notes.length) return;
+    app.setKeyboardVisible(true);
+    var lo = Math.min.apply(null, notes), hi = Math.max.apply(null, notes);
+    if (kb.setRange && (lo < kb.low || hi > kb.high)) { kb.setRange(Math.min(kb.low, lo - (lo % 12)), Math.max(kb.high, hi)); app.syncHeld(); }
+    ['targetL', 'targetR', 'softL', 'softR', 'good', 'wrong'].forEach(function (c) { kb.set([], c); });
+    kb.set(notes, 'target');
+    kb.setFingers(null);
+  }
+  function quizSeed() { return ((Date.now() % 2147483647) ^ Math.floor(Math.random() * 2147483647)) >>> 0; }
+  function scoreText(pair) { return pair[0] + '/' + pair[1]; }
+  // M2: "Nên ôn lại" khi sai từ 2 câu trở lên (theory.isWeakResult); trong phần ôn tập vừa làm vẫn gợi ý đọc lại khi dưới 2/3
+  function isWeakPair(pair) { return P.isWeakResult ? P.isWeakResult(pair) : pair[1] - pair[0] >= 2; }
+  function belowTwoThirds(pair) { return pair[0] / pair[1] < P.REVIEW_PASS - 1e-9; }
+
+  // Thẻ "Lý thuyết": các chủ đề (chủ đề đầu mở sẵn), mỗi chủ đề có ý ngắn và nút "Xem trên phím" (nếu có ví dụ).
+  // opts: { compact: bắt đầu thu gọn một dòng, heading, name, onExample(topic|null) }
+  function theoryCard(topics, opts) {
+    opts = opts || {};
+    var card = h('section', { class: 'theory-card', 'data-theory-card': opts.name || '' });
+    var open = {};
+    var exampleOn = null;
+    var expanded = !opts.compact;
+    if (topics[0]) open[topics[0].id] = true;
+    function setExpanded(v) { expanded = v; if (typeof opts.onToggle === 'function') { try { opts.onToggle(v); } catch (e) { /* bỏ qua */ } } }
+    function setExample(id) {
+      exampleOn = id;
+      var t = id ? topics.filter(function (x) { return x.id === id; })[0] || null : null;
+      if (typeof opts.onExample === 'function') { try { opts.onExample(t); } catch (e) { if (g.console) g.console.warn(e); } }
+      render();
+      // M3: bàn phím vừa hiện / che: đưa nút vừa bấm (và nhãn ví dụ) lên trên bàn phím
+      if (id) {
+        var ex = card.querySelector('.th-ex');
+        if (ex) { try { ex.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch (e) { /* bỏ qua */ } }
+      }
+    }
+    function render() {
+      card.textContent = '';
+      card.classList.toggle('compact', !expanded);
+      if (!expanded) {
+        card.appendChild(h('div', { class: 'th-line' }, [
+          h('span', { class: 'th-ico', 'aria-hidden': 'true' }, '💡'),
+          h('span', { class: 'th-one' }, [(opts.heading || 'Lý thuyết') + ': ', h('b', {}, topics.map(function (t) { return t.title; }).join(' · '))]),
+          btn('Xem', 'small', function () { setExpanded(true); render(); scrollToEl(card, 'start'); }, { 'data-action': 'theory-expand', 'aria-label': 'Xem lý thuyết' })
+        ]));
+        return;
+      }
+      card.appendChild(h('div', { class: 'th-head' }, [
+        h('span', { class: 'th-ico', 'aria-hidden': 'true' }, '💡'),
+        h('h3', {}, opts.heading || 'Lý thuyết'),
+        opts.compact || opts.onCollapse ? btn('Thu gọn', 'small ghost', function () {
+          if (typeof opts.onCollapse === 'function') { if (exampleOn) setExample(null); opts.onCollapse(); return; }
+          setExpanded(false); if (exampleOn) setExample(null); else render();
+        }, { 'data-action': 'theory-collapse' }) : null
+      ]));
+      topics.forEach(function (t) {
+        var isOpen = !!opts.flat || !!open[t.id];
+        var kids = opts.flat ? [] : [h('button', {
+          class: 'th-tbtn', type: 'button', 'aria-expanded': isOpen ? 'true' : 'false', 'data-action': 'theory-topic', 'data-topic': t.id,
+          onclick: function () { open[t.id] = !open[t.id]; if (!open[t.id] && exampleOn === t.id) setExample(null); else render(); }
+        }, [h('span', { class: 'th-caret', 'aria-hidden': 'true' }), h('span', {}, t.title)])];
+        if (isOpen) {
+          kids.push(h('ul', { class: 'th-tips' }, t.tips.map(function (s) { return h('li', {}, prettyTheory(s)); })));
+          if (t.example && typeof opts.onExample === 'function') {
+            var on = exampleOn === t.id;
+            kids.push(h('div', { class: 'th-ex' }, [
+              btn(on ? 'Tắt phím sáng' : 'Xem trên phím', on ? 'small on' : 'small', function () { setExample(on ? null : t.id); },
+                { 'data-action': 'theory-example', 'data-topic': t.id, 'aria-pressed': on ? 'true' : 'false' }),
+              h('span', { class: 'th-exl' }, prettyTheory(t.example.label))
+            ]));
+          }
+        }
+        card.appendChild(h('div', { class: 'th-topic' + (isOpen ? ' open' : ''), 'data-topic': t.id }, kids));
+      });
+    }
+    render();
+    return {
+      el: card,
+      get exampleOn() { return exampleOn; },
+      clearExample: function () { if (exampleOn) { exampleOn = null; render(); } }
+    };
+  }
+
+  // Vùng cuộn của màn đang hiện chứa el (section của #screens). Phần dưới đáy của nó là bàn phím.
+  function scrollBox(el) { return el && el.closest ? el.closest('#screens > section') : null; }
+  // el nằm trọn trong khung nhìn của vùng cuộn khi vùng cuộn ở đầu trang? (> 0: số px bị che / tràn xuống dưới)
+  function overflowBelow(el) {
+    var sec = scrollBox(el);
+    if (!sec || !el || el.hidden) return 0;
+    var sr = sec.getBoundingClientRect();
+    var r = el.getBoundingClientRect();
+    if (!sr.height || !r.height) return 0;
+    return Math.round(r.bottom - sr.top + sec.scrollTop - sec.clientHeight);
+  }
+
+  // Lý thuyết ở màn trước khi bắt đầu một bài: thẻ đặt cuối màn (không đẩy nút chính xuống); nếu ý đầu tiên của thẻ không
+  // thấy trọn trên bàn phím thì thay bằng một dòng "💡 Lý thuyết: … [Xem]" cạnh tên bài. "Xem" mở thẻ và cuộn tới.
+  // state: { open } giữ qua các lần vẽ lại của cùng một màn.
+  function lessonTheory(topics, state, onExample) {
+    var pill = null;
+    var card = theoryCard(topics, { name: 'lesson', onExample: onExample,
+      onCollapse: function () { state.open = false; card.el.hidden = true; pill.hidden = false; } });
+    pill = h('div', { class: 'th-pill', 'data-theory-pill': '', hidden: true }, [
+      h('span', { class: 'th-ico', 'aria-hidden': 'true' }, '💡'),
+      h('span', { class: 'th-one' }, ['Lý thuyết: ', h('b', {}, topics.map(function (t) { return t.title; }).join(' · '))]),
+      btn('Xem', 'small', function () { state.open = true; pill.hidden = true; card.el.hidden = false; scrollToEl(card.el, 'start'); },
+        { 'data-action': 'theory-expand', 'aria-label': 'Xem lý thuyết' })
+    ]);
+    return {
+      card: card,
+      pill: pill,
+      head: function (titleBox) { titleBox.classList.add('sh-title'); return h('div', { class: 'setup-head' }, [titleBox, pill]); },
+      // gọi sau khi thẻ đã gắn vào màn đang hiện
+      fit: function () {
+        card.el.hidden = false; pill.hidden = true;
+        if (state.open) return;
+        var tip = card.el.querySelector('.th-tips li') || card.el;
+        var covered = overflowBelow(tip) > -4;
+        card.el.hidden = covered; pill.hidden = !covered;
+      }
+    };
+  }
+
+  // Phần "Ôn tập": từng câu một, chạm đáp án → ✓/× và lời giải thích ngay, "Câu tiếp", điểm cuối "Đúng 2/3".
+  // "Bỏ qua" luôn có. Hết câu (không bỏ qua) thì lưu kết quả theo chủ đề — không đổi sao hay mở khoá.
+  // opts: { build: () => trạng thái câu hỏi, name, title, onTopic(topicId) }
+  function quizPanel(opts) {
+    var el = h('section', { class: 'quiz', 'data-quiz': opts.name || '' });
+    var state = null;
+    var recorded = false;
+    function start() { state = opts.build(); recorded = false; render(); }
+    function head(extra) {
+      return h('div', { class: 'qz-head' }, [h('h3', {}, [h('span', { class: 'th-ico', 'aria-hidden': 'true' }, '✎'), ' ' + (opts.title || 'Ôn tập'), extra || null]),
+        state.done ? null : btn('Bỏ qua', 'small ghost', function () { state = P.skipQuiz(state); render(); }, { 'data-action': 'quiz-skip' })]);
+    }
+    function render() {
+      el.textContent = '';
+      el.classList.toggle('skipped', !!state.skipped);
+      if (state.skipped) {
+        el.appendChild(h('div', { class: 'qz-line' }, [h('span', { class: 'qz-note' }, 'Đã bỏ qua phần ôn tập.'),
+          btn('Ôn tập lại', 'small', start, { 'data-action': 'quiz-restart' })]));
+        return;
+      }
+      if (state.done) { renderFinal(); return; }
+      var it = P.quizCurrent(state);
+      var answered = state.answers.length > state.i;
+      var a = answered ? state.answers[state.i] : null;
+      el.appendChild(head(h('span', { class: 'qz-count', 'data-quiz-count': '' }, ' · Câu ' + (state.i + 1) + '/' + state.items.length)));
+      el.appendChild(h('p', { class: 'qz-q', 'data-quiz-q': '' }, prettyTheory(it.q)));
+      el.appendChild(h('div', { class: 'qz-choices' }, it.choices.map(function (c, k) {
+        var cls = 'btn qz-choice';
+        var mark = null;
+        if (answered && k === it.answer) { cls += ' right'; mark = h('span', { class: 'qz-mark', 'aria-hidden': 'true' }, '✓'); }
+        else if (answered && k === a.choice) { cls += ' wrong'; mark = h('span', { class: 'qz-mark', 'aria-hidden': 'true' }, '×'); }
+        else if (answered) cls += ' rest';
+        return h('button', {
+          class: cls, type: 'button', 'data-choice': k, disabled: answered ? true : null,
+          onclick: answered ? null : function () { state = P.answerQuiz(state, k); render(); }
+        }, [mark, h('span', { class: 'qz-ct' }, prettyTheory(c))]);
+      })));
+      if (answered) {
+        el.appendChild(h('p', { class: 'qz-explain ' + (a.correct ? 'ok' : 'bad'), 'data-quiz-explain': a.correct ? 'right' : 'wrong', role: 'status' },
+          [h('b', {}, a.correct ? '✓ Đúng. ' : '× Chưa đúng. '), prettyTheory(it.explain)]));
+        var last = state.i + 1 >= state.items.length;
+        el.appendChild(h('div', { class: 'row' }, [btn(last ? 'Xem kết quả' : 'Câu tiếp', 'primary', function () { state = P.nextQuiz(state); render(); },
+          { 'data-action': 'quiz-next' })]));
+      }
+    }
+    function renderFinal() {
+      var r = P.quizResult(state);
+      if (!recorded) {
+        recorded = true;
+        try { app.progress.recordTheory(r.perTopic); schedulePush(); } catch (e) { if (g.console) g.console.warn(e); }
+      }
+      var weak = Object.keys(r.perTopic).filter(function (id) { return belowTwoThirds([r.perTopic[id].c, r.perTopic[id].n]); });
+      var titles = weak.map(function (id) { var t = P.topicById(id); return t ? t.title : id; });
+      el.appendChild(head());
+      el.appendChild(h('div', { class: 'qz-final' }, [
+        h('p', { class: 'qz-score', 'data-quiz-score': r.correct + '/' + r.total }, 'Đúng ' + r.correct + '/' + r.total),
+        h('p', { class: 'qz-msg' }, weak.length ? 'Nên đọc lại: ' + titles.join('; ')
+          : r.correct === r.total ? 'Nhớ bài rất tốt!' : 'Khá lắm — lần sau thử lại câu sai nhé.')
+      ]));
+      // câu trả lời sai: câu hỏi và đáp án đúng
+      var missed = state.answers.map(function (a, k) { return a.correct ? null : state.items[k]; }).filter(Boolean);
+      if (missed.length) {
+        el.appendChild(h('div', { class: 'qz-missed', 'data-quiz-missed': '' }, [h('p', { class: 'qz-note' }, 'Câu sai:'),
+          h('ul', {}, missed.map(function (it) { return h('li', {}, [prettyTheory(it.q) + ' → ', h('b', {}, prettyTheory(it.choices[it.answer]))]); }))]));
+      }
+      el.appendChild(h('div', { class: 'row' }, [
+        btn('Ôn lại', '', start, { 'data-action': 'quiz-restart' }),
+        weak.length && typeof opts.onTopic === 'function' ? btn('Xem lý thuyết', '', function () { opts.onTopic(weak[0]); }, { 'data-action': 'quiz-theory' }) : null
+      ]));
+    }
+    start();
+    return { el: el, get state() { return state; } };
+  }
+
   function chordLesson(sec, ctx, app) {
     var l = ctx.lesson;
     var params = ctx.params || {};
@@ -7003,19 +7995,41 @@
       app.setKeyboardVisible(true);
       var first = (l.bars[0] || '').trim().split(/\s+/)[0];
       showTargetKeys(first);
-      root.appendChild(h('div', {}, [h('div', { class: 'eyebrow' }, eyebrow()), h('h1', { class: 'hero' }, l.title)]));
+      // Task 12: lý thuyết của bài (thẻ cuối màn, hoặc một dòng cạnh tên bài nếu thẻ bị bàn phím che — xem lessonTheory)
+      thCard = null;
+      var th = null;
+      var topics = !standalone && !quick && P.topicsForLesson ? P.topicsForLesson(l.id) : [];
+      if (topics.length) {
+        th = lessonTheory(topics, thState, function (t) {
+          if (t) { lightExample(t.example.notes); return; }
+          app.keyboard.set([], 'target');
+          applySettings();
+          showTargetKeys(first);
+        });
+        thCard = th.card;
+      }
+      var titleBox = h('div', {}, [h('div', { class: 'eyebrow' }, eyebrow()), h('h1', { class: 'hero' }, l.title)]);
+      root.appendChild(th ? th.head(titleBox) : titleBox);
       if (isPattern) {
         root.appendChild(h('div', { class: 'pat-intro' }, [
-          h('p', { class: 'pat-desc' }, [h('span', { class: 'pat-name' }, ['Điệu ', h('b', {}, pat.title), h('span', { class: 'sig' }, pat.timeSig)]), ' ', pat.desc]),
-          h('p', { class: 'pat-split', 'data-split': '' }, [h('b', {}, leftHint()), ' ', instruction()])
+          h('p', { class: 'pat-desc' }, [h('span', { class: 'pat-name' }, ['Điệu ', h('b', {}, pat.title), h('span', { class: 'sig' }, pat.timeSig)]), ' ', h('span', { class: 'pd-text' }, pat.desc)]),
+          h('p', { class: 'pat-split', 'data-split': '' }, [h('b', {}, leftHint()), ' ', h('span', { class: 'pi-text' }, instruction())])
         ]));
         var pv = buildLane(true);
         fillLane(pv, 0);
         root.appendChild(pv.el);
       }
       if (!isPattern) root.appendChild(h('p', { class: 'lead' }, instruction()));
+      // màn thấp: lưới xem trước / mô tả điệu thu gọn (fitSetup); nút "Chi tiết" mở lại
+      var detailBtn = isPattern ? btn('Chi tiết', 'small detail', function () {
+        detailOpen = !detailOpen;
+        root.classList.toggle('show-detail', detailOpen);
+        detailBtn.setAttribute('aria-expanded', detailOpen ? 'true' : 'false');
+      }, { 'data-action': 'setup-detail', 'aria-expanded': detailOpen ? 'true' : 'false' }) : null;
+      root.classList.toggle('show-detail', detailOpen);
       root.appendChild(h('div', { class: 'setup-fing' }, [fingButton(),
-        l.id === 'c1-b1' && fingersOn() ? h('span', { class: 'lead finger-intro', 'data-finger-intro': '' }, 'Số trên phím là ngón tay: 1 là ngón cái, 5 là ngón út.') : null]));
+        l.id === 'c1-b1' && fingersOn() ? h('span', { class: 'lead finger-intro', 'data-finger-intro': '' }, 'Số trên phím là ngón tay: 1 là ngón cái, 5 là ngón út.') : null,
+        detailBtn]));
       var controls = h('div', { class: 'setup-grid' });
       if (!quick && !isFlash) {
         controls.appendChild(h('div', { class: 'field' }, [
@@ -7057,11 +8071,25 @@
           : 'Hợp âm đầu tiên: ' + prettyChord(first) + ' (phím sáng bên dưới).'));
       }
       root.appendChild(row);
+      if (th) root.appendChild(th.card.el);
+      fitSetup(startBtn);
+      if (th) th.fit();
     }
+    // M1: nút Bắt đầu luôn thấy trọn trên bàn phím — thu gọn dần màn chuẩn bị khi cần (không đổi nội dung bài)
+    function fitSetup(startBtn) {
+      root.classList.remove('tight', 'tighter', 'tightest');
+      ['tight', 'tighter', 'tightest'].forEach(function (c) { if (overflowBelow(startBtn) > 0) root.classList.add(c); });
+    }
+    var thCard = null;
+    var thState = { open: false };
+    var detailOpen = false;
+    var quizRef = null;
 
     // ---------- đang chơi ----------
     function begin() {
       if (coachRow) { coachRow.destroy(); coachRow = null; }
+      root.classList.remove('tight', 'tighter', 'tightest', 'show-detail');
+      if (thCard && thCard.exampleOn && app.keyboard) { thCard.clearExample(); app.keyboard.set([], 'target'); }
       var seq = ++beginSeq;
       // dừng ngay bài đang chạy (không để runner cũ chấm / metronome cũ kêu trong lúc chờ âm thanh)
       if (metro) metro.stop();
@@ -7439,7 +8467,7 @@
 
     function renderResult(t, passed, stars, hints, verdict) {
       hints = hints || [];
-      root.classList.remove('has-song');
+      root.classList.remove('has-song', 'tight', 'tighter', 'tightest', 'show-detail');
       root.textContent = '';
       app.keyboard.clear();
       app.setKeyboardVisible(false);   // C-4: không che nút của thẻ kết quả
@@ -7506,6 +8534,13 @@
         ])
       ]));
       root.appendChild(h('div', { class: 'row' }, buttons));
+      // Task 12: ôn tập lý thuyết sau mỗi bài giáo trình (đạt hay chưa đạt); không đổi sao / mở khoá
+      quizRef = null;
+      if (!standalone && !quick && P.lessonQuiz && P.topicsForLesson(l.id).length) {
+        quizRef = quizPanel({ name: 'lesson', build: function () { return P.lessonQuiz(l.id, quizSeed()); },
+          onTopic: function (id) { showScreen('theory', { topic: id }); } });
+        root.appendChild(quizRef.el);
+      }
       // Claude: hỏi về lượt này (khi có) và sao chép báo cáo (trong "Thêm…")
       if (coachRow) coachRow.destroy();
       var sessInfo = { title: l.title, id: statsId(), mode: mode, bpm: bpm, ratio: t.ratio(), passed: passed,
@@ -7559,7 +8594,9 @@
       get stopReason() { return stopReason; },
       get clearOnResume() { return clearOnResume; },
       get recording() { return recording; },
-      get sessionStats() { return sessStats; }
+      get sessionStats() { return sessStats; },
+      get quiz() { return quizRef; },
+      get theory() { return thCard; }
     };
   }
 
@@ -8086,6 +9123,19 @@
       ]);
     }
 
+    // Task 12: một dòng ôn lý thuyết (không thuộc phân tích điểm yếu)
+    function theoryInsCard() {
+      var sum = P.theorySummary(prog.theoryResults());
+      var kids = [h('p', { class: 'big', 'data-theory-line': '' }, 'Lý thuyết: đã ôn ' + sum.reviewed + '/' + sum.total + ' chủ đề')];
+      if (sum.weak.length) {
+        kids.push(h('p', { class: 'th-weak', 'data-theory-weak': '' }, [h('span', { class: 'help' }, 'Nên ôn lại (lần ôn gần nhất sai từ 2 câu): '), sum.weakTitles.join('; ')]));
+      } else {
+        kids.push(h('p', { class: 'help' }, sum.reviewed ? 'Chưa chủ đề nào sai từ 2 câu ở lần ôn gần nhất.' : 'Làm phần Ôn tập sau mỗi bài, hoặc mở màn Lý thuyết.'));
+      }
+      kids.push(h('div', { class: 'row' }, [btn('Mở Lý thuyết', '', function () { showScreen('theory'); }, { 'data-action': 'open-theory' })]));
+      return card('theory', 'Lý thuyết', kids, 'wide');
+    }
+
     function tempoCard(stats) {
       // m11: bài luyện (drill:*) không tính vào tempo tốt nhất
       var rows = Object.keys(stats.bestBpm).filter(function (id) { return !/^drill:/.test(id); }).map(function (id) { return [id, stats.bestBpm[id]]; });
@@ -8176,6 +9226,7 @@
       grid.appendChild(handsCard(a));
       grid.appendChild(daysCard(a));
       grid.appendChild(tempoCard(stats));
+      try { grid.appendChild(theoryInsCard()); } catch (e) { if (g.console) g.console.warn(e); }
       root.appendChild(grid);
     }
 
@@ -8224,11 +9275,105 @@
     };
   }
 
+
+  // ---------- màn Lý thuyết (Task 12): mọi chủ đề theo thứ tự giáo trình; mỗi chủ đề có ý chính, ví dụ, ôn tập ----------
+  function lessonRefs(topicId) {
+    var by = {};
+    var order = [];
+    (P.LESSONS || []).forEach(function (l) {
+      var ids = (P.LESSON_THEORY && P.LESSON_THEORY[l.id]) || [];
+      if (ids.indexOf(topicId) < 0) return;
+      if (!by[l.stage]) { by[l.stage] = []; order.push(l.stage); }
+      by[l.stage].push(lessonsOf(l.stage).indexOf(l) + 1);
+    });
+    function ranges(ns) {      // [1,2,3,5] → "1–3, 5"
+      var out = [];
+      ns.forEach(function (n) { var last = out[out.length - 1]; if (last && n === last[1] + 1) last[1] = n; else out.push([n, n]); });
+      return out.map(function (r) { return r[0] === r[1] ? String(r[0]) : r[1] === r[0] + 1 ? r[0] + ', ' + r[1] : r[0] + '–' + r[1]; }).join(', ');
+    }
+    var parts = order.map(function (st) { return 'Chặng ' + st + ' · bài ' + ranges(by[st]); });
+    if ((P.SONG_THEORY || []).indexOf(topicId) >= 0) parts.push('Bài hát');
+    return parts.join('; ');
+  }
+  function theoryStatus(r) {
+    if (!r) return { text: 'Chưa ôn', cls: 'new' };
+    return isWeakPair(r.last) ? { text: 'Nên ôn lại · lần cuối ' + scoreText(r.last), cls: 'weak' }
+      : { text: 'Lần cuối ' + scoreText(r.last) + ' · tốt nhất ' + scoreText(r.best), cls: 'ok' };
+  }
+  function theoryScreen(sec, params, app) {
+    var prog = app.progress;
+    var root = h('div', { class: 'theory' });
+    sec.appendChild(root);
+    var view = 'list';
+    var curTopic = null;
+    var quiz = null;
+    function hideKeys() {
+      if (app.keyboard) { app.keyboard.set([], 'target'); app.keyboard.setFingers(null); }
+      app.setKeyboardVisible(false);
+    }
+    function renderList() {
+      view = 'list'; curTopic = null; quiz = null;
+      hideKeys();
+      root.textContent = '';
+      sec.scrollTop = 0;
+      var res = prog.theoryResults();
+      var sum = P.theorySummary(res);
+      root.appendChild(h('div', { class: 'th-screen-head' }, [
+        h('div', {}, [h('h1', { class: 'hero' }, 'Lý thuyết'), h('p', { class: 'sub' }, 'Mẹo ngắn để ôn lại nhạc lý, theo thứ tự giáo trình.')]),
+        h('p', { class: 'th-sum', 'data-theory-summary': '' }, 'Đã ôn ' + sum.reviewed + '/' + sum.total + ' chủ đề')
+      ]));
+      var list = h('div', { class: 'th-list' });
+      P.THEORY_TOPICS.forEach(function (t, i) {
+        var st = theoryStatus(res[t.id]);
+        list.appendChild(h('button', { class: 'th-item ' + st.cls, type: 'button', 'data-theory-topic': t.id, onclick: function () { renderTopic(t.id); } }, [
+          h('span', { class: 'n' }, String(i + 1)),
+          h('span', { class: 'tt' }, [h('span', { class: 'ti' }, t.title), h('small', {}, lessonRefs(t.id))]),
+          h('span', { class: 'st', 'data-status': st.cls }, st.text)
+        ]));
+      });
+      root.appendChild(list);
+    }
+    function renderTopic(id) {
+      var t = P.topicById(id);
+      if (!t) { renderList(); return; }
+      view = 'topic'; curTopic = id; quiz = null;
+      hideKeys();
+      root.textContent = '';
+      sec.scrollTop = 0;
+      var r = prog.theoryResults()[id];
+      root.appendChild(h('div', { class: 'row tight' }, [btn('‹ Tất cả chủ đề', 'ghost small', renderList, { 'data-action': 'theory-list' })]));
+      root.appendChild(h('div', {}, [h('div', { class: 'eyebrow' }, lessonRefs(id)), h('h1', { class: 'hero', 'data-theory-title': '' }, t.title)]));
+      var tc = theoryCard([t], { heading: 'Ý chính', name: 'topic', flat: true, onExample: function (x) { if (x) lightExample(x.example.notes); else hideKeys(); } });
+      root.appendChild(tc.el);
+      var slot = h('div', { class: 'th-quiz-slot' });
+      root.appendChild(slot);
+      slot.appendChild(h('div', { class: 'row' }, [
+        btn('Ôn tập chủ đề này', 'primary', function () {
+          quiz = quizPanel({ name: 'topic', title: 'Ôn tập: ' + t.title, build: function () { return P.topicQuiz(id, quizSeed()); } });
+          slot.textContent = '';
+          slot.appendChild(quiz.el);
+          scrollToEl(quiz.el, 'start');
+        }, { 'data-action': 'topic-quiz' }),
+        h('span', { class: 'sub' }, t.quiz.length + ' câu' + (r ? ' · ' + theoryStatus(r).text : ''))
+      ]));
+    }
+    if (params.topic && P.topicById(params.topic)) renderTopic(params.topic); else renderList();
+    return {
+      onProgress: function () { if (view === 'list') renderList(); },
+      destroy: function () { hideKeys(); },
+      // cho kiểm thử
+      get view() { return view; },
+      get topic() { return curTopic; },
+      get quiz() { return quiz; }
+    };
+  }
+
   registerScreen('home', homeScreen, { keyboard: false });
   registerScreen('lesson', lessonScreen);
   registerScreen('song', songScreen, { keyboard: false });
   registerScreen('settings', settingsScreen, { keyboard: false });
   registerScreen('insights', insightsScreen, { keyboard: false });
+  registerScreen('theory', theoryScreen, { keyboard: false });
   registerLessonType('connect', connectLesson);
   registerLessonType('chord_flash', chordLesson);
   registerLessonType('chord_change', chordLesson);
@@ -8250,6 +9395,7 @@
     refs.back = d.getElementById('btn-back');
     refs.settingsBtn = d.getElementById('btn-settings');
     refs.insightsBtn = d.getElementById('btn-insights');
+    refs.theoryBtn = d.getElementById('btn-theory');
     refs.connectBtn = d.getElementById('btn-connect');
     refs.conn = d.getElementById('conn');
     refs.connName = refs.conn.querySelector('.name');
@@ -8303,6 +9449,7 @@
     refs.back.addEventListener('click', function () { showScreen('home'); });
     refs.settingsBtn.addEventListener('click', function () { showScreen('settings'); });
     if (refs.insightsBtn) refs.insightsBtn.addEventListener('click', function () { showScreen('insights'); });
+    if (refs.theoryBtn) refs.theoryBtn.addEventListener('click', function () { showScreen('theory'); });
     refs.connectBtn.addEventListener('click', function () { app.connect(); });
     if (refs.devBtn) refs.devBtn.addEventListener('click', function () { showScreen('settings'); });
     // mất focus / ẩn trang: nhả mọi phím màn hình để không kẹt nốt
@@ -8310,7 +9457,7 @@
     d.addEventListener('visibilitychange', function () { if (d.hidden && app.keyboard) app.keyboard.releaseAll(); });
 
     refreshTopbar();
-    // D-S5: mở thẳng màn không cần tham số theo hash (trang chính, bài hát, tiến độ, cài đặt)
+    // D-S5: mở thẳng màn không cần tham số theo hash (trang chính, bài hát, tiến độ, cài đặt, lý thuyết)
     var start = ROUTE_SCREEN[hashName()];
     showScreen(start && start !== 'lesson' ? start : 'home');
     g.addEventListener('hashchange', onHashChange);
