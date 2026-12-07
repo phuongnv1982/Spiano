@@ -2133,6 +2133,15 @@
   //   false/undefined: không (mức 1) · 'root' (hoặc true): bass phách 1 (mức 2) · 'rootFifth': bass phách 1 + bậc 5 giữa ô (mức 3)
   //   'pattern': phần tay trái của điệu mức 4 (lesson.pattern), theo hợp âm đang vang ở từng bước.
   // Bài không có điệu (mức 1, đổi hợp âm): nhịp lấy theo lesson.timeSig.
+  // Task 20 (fix): điểm chia cho một ô theo bản nhạc (số) hoặc 'staff' khi hai tay chồng nhau
+  function soloBarSplit(steps, pref) {
+    var lo = -Infinity, hi = Infinity;
+    steps.forEach(function (st) { st.notes.forEach(function (m) { if (st.hand === 'L') lo = Math.max(lo, m); else hi = Math.min(hi, m); }); });
+    if (lo < pref && pref <= hi) return pref;
+    if (lo >= hi) return 'staff';
+    var c = Math.max(48, Math.min(72, Math.ceil((lo + 1 + hi) / 2)));
+    return lo < c && c <= hi ? c : 'staff';
+  }
   function melodyBarSteps(lesson, bar, splitPoint) {
     var mb = lesson && lesson.melodyBars;
     var bars = (lesson && lesson.bars) || [];
@@ -2147,6 +2156,27 @@
     var syms = String(bars[bar % bars.length]).trim().split(/\s+/);
     var bpb = units / upb;
     var out = [];
+    // Task 20: ô phần dạo "theo bản nhạc (hai tay)" — mỗi lần đánh của mỗi tay một bước 'notes', ĐÚNG nốt viết (không dời quãng tám).
+    // Điểm chia của ô (split): điểm chia của người học nếu hai tay của ô nằm đúng hai bên; không thì điểm giữa nốt cao nhất tay trái
+    // và nốt thấp nhất tay phải (48–72); hai tay chồng nhau → 'staff' (runner gán tay theo nốt của bước đang chờ).
+    // exact (mức 4): nốt cao nhất tay phải / thấp nhất tay trái của tập nốt cuối cùng.
+    var sb = lesson.soloBars && lesson.soloBars[bar % bars.length];
+    if (Array.isArray(sb)) {
+      var bs = soloBarSplit(sb, split);
+      sb.forEach(function (st) {
+        var uniq = [];
+        st.notes.forEach(function (m) { m = Math.max(21, Math.min(108, m)); if (uniq.indexOf(m) < 0) uniq.push(m); });
+        uniq.sort(function (a, b) { return a - b; });
+        var pcs = [];
+        uniq.forEach(function (m) { if (pcs.indexOf(mod12(m)) < 0) pcs.push(mod12(m)); });
+        var at = Math.round(st.beat / bq * units * 1000) / 1000;
+        var o = { at: at, hand: st.hand, play: 'notes', pcs: pcs, notes: uniq, dur: st.dur, symbol: symAt(at), lead: !!st.lead, split: bs };
+        if (st.exact) o.exact = [st.hand === 'R' ? uniq[uniq.length - 1] : uniq[0]];
+        out.push(o);
+      });
+      out.sort(function (a, b) { return a.at - b.at || (a.hand === 'L' ? -1 : 1); });
+      return out;
+    }
     var lh = lesson.melodyLH === true ? 'root' : lesson.melodyLH;
     function symAt(atU) { return syms[chordIndexAt(atU / upb, syms.length, bpb)]; }
     if (lh === 'root' || lh === 'rootFifth') {
@@ -2209,7 +2239,7 @@
     return { low: lo, high: hi };
   }
 
-  var PLAY_LABELS = { root: 'Bass', fifth: 'Bậc 5', octave: 'Quãng 8', chord: 'Hợp âm', melody: 'Giai điệu' };
+  var PLAY_LABELS = { root: 'Bass', fifth: 'Bậc 5', octave: 'Quãng 8', chord: 'Hợp âm', melody: 'Giai điệu', notes: 'Bản nhạc' };
 
   // Số ngón tay gợi ý (chỉ hiển thị; MIDI không biết ngón nào được dùng). 1 = ngón cái ở cả hai tay.
   // notes: các nốt MIDI gợi ý của MỘT tay; trả về một ngón cho mỗi nốt theo thứ tự cao độ tăng dần, [] khi không gợi ý.
@@ -2251,7 +2281,7 @@
     patternUnitsPerBeat: unitsPerBeat,
     chordStartBeat: chordStartBeat,
     chordIndexAt: chordIndexAt,
-    melodyBarSteps: melodyBarSteps,
+    melodyBarSteps: melodyBarSteps, soloBarSplit: soloBarSplit,
     lessonBarUnits: lessonBarUnits,
     PLAY_LABELS: PLAY_LABELS,
     fingering: fingering,
@@ -6535,7 +6565,7 @@
   var SIGS = ['4/4', '3/4', '6/8'];
   var STYLE_FOR_SIG = { '4/4': 'ballad', '3/4': 'waltz', '6/8': 'slowrock' };
   var PATTERN_FOR_SIG = { '4/4': 'ballad44', '3/4': 'waltz34', '6/8': 'slowrock68' };
-  var CAP = { bars: 400, sections: 40, lines: 400, lineText: 200, name: 40, notes: 4000 };
+  var CAP = { bars: 400, sections: 40, lines: 400, lineText: 200, name: 40, notes: 4000, solo: 8000 };
   var EPS = 1e-6;
 
   function mod12(n) { return ((n % 12) + 12) % 12; }
@@ -7093,6 +7123,8 @@
       sections: secRes.sections, lyrics: lines, melody: notes, introMode: 'auto', useLyrics: true, active: true,
       staves: score.staves || 1, lyricSrc: lyricSrc
     };
+    // Task 20: mọi nốt của cả hai khuông (khuông 1 → tay phải, khuông 2 → tay trái) cho phần dạo "theo bản nhạc (hai tay)"
+    if ((score.staves || 1) >= 2) arr.solo = soloNotes(bars, ts);
     // F2: so với hợp âm có sẵn của bài (dịch về giọng bản nhạc, gióng theo độ lệch khớp nhất) — ô khác → "?" và gợi ý "Bài mẫu"
     var ref = opts.refSong ? refCompare(arr, opts.refSong) : null;
     // ô lấy đà không thuộc bài học: báo nếu nó có lời / giai điệu
@@ -7140,11 +7172,75 @@
   }
   function patternSig(pid) { return pid === 'waltz34' ? '3/4' : pid === 'slowrock68' ? '6/8' : '4/4'; }
 
-  // Cách tập phần dạo ở một mức: 'melody' | 'chords'
-  // Task 18: mặc định (auto) phần dạo tập giai điệu tay phải ở MỌI mức; chỉ 'chords' mới đệm hợp âm
+  // Task 20: nốt hai khuông của bản nhạc → [{ bar, beat, dur, midi, staff }] (phách tính theo nốt đen trong ô).
+  // Nốt luyến (tie stop) không đánh lại: cộng trường độ vào nốt trước cùng khuông, cùng cao độ. Nốt hoa mỹ đã bỏ khi đọc.
+  function soloNotes(bars, ts) {
+    var bq = barQ(ts), out = [], last = {};
+    bars.forEach(function (b, i) {
+      (b.notes || []).slice().sort(function (x, y) { return x.pos - y.pos || x.midi - y.midi; }).forEach(function (n) {
+        if (!isNum(n.midi) || !isNum(n.pos) || !isNum(n.dur) || n.dur <= 0) return;
+        var staff = n.staff === 1 ? 1 : 2;
+        var abs = i * bq + n.pos, k = staff + ':' + n.midi;
+        if (n.tieStop) {
+          var pv = last[k];
+          if (pv && Math.abs(pv.bar * bq + pv.beat + pv.dur - abs) < 0.05) pv.dur = r3(pv.dur + n.dur);
+          return;
+        }
+        if (out.length >= CAP.solo) return;
+        var o = { bar: i, beat: r3(n.pos), dur: r3(n.dur), midi: n.midi, staff: staff };
+        out.push(o);
+        last[k] = o;
+      });
+    });
+    return out;
+  }
+  function hasSolo(arr) { return Array.isArray(arr.solo) && arr.solo.length > 0; }
+  // Các bước "theo bản nhạc" của một ô theo mức (giọng bản nhạc + shift):
+  // 1 giai điệu tay phải (nốt cao nhất) · 2 + bass tay trái ở các phách · 3 tay phải giai điệu, tay trái ≤ 2 nốt (bass + nốt trên)
+  // · 4 đủ mọi nốt cả hai khuông. Nốt cùng lúc trong 0,03 phách gộp một bước; exact (mức 4): nốt cao nhất tay phải,
+  // nốt thấp nhất tay trái phải đúng quãng tám.
+  var ONSET_EPS = 0.03;
+  function soloStepsOfBar(arr, bar, level, shift) {
+    var qb = qPerBeat(arr.timeSig);
+    var steps = [];
+    ['R', 'L'].forEach(function (hand) {
+      var ns = (arr.solo || []).filter(function (n) { return n.bar === bar && (n.staff === 1) === (hand === 'R'); })
+        .sort(function (a, b) { return a.beat - b.beat || a.midi - b.midi; });
+      var cl = [];
+      ns.forEach(function (n) {
+        var c = cl[cl.length - 1];
+        if (!c || n.beat - c.beat > ONSET_EPS) { c = { beat: n.beat, notes: [], dur: 0 }; cl.push(c); }
+        if (c.notes.indexOf(n.midi) < 0) c.notes.push(n.midi);
+        c.dur = Math.max(c.dur, n.dur);
+      });
+      cl.forEach(function (c) {
+        var asc = c.notes.slice().sort(function (a, b) { return a - b; });
+        var keep;
+        if (hand === 'R') keep = level >= 4 ? asc : [asc[asc.length - 1]];
+        else if (level <= 1) keep = [];
+        else if (level === 2) {
+          var onBeat = Math.abs(c.beat / qb - Math.round(c.beat / qb)) < ONSET_EPS;
+          keep = onBeat ? [asc[0]] : [];
+        } else if (level === 3) keep = asc.length > 1 ? [asc[0], asc[asc.length - 1]] : asc;
+        else keep = asc;
+        if (!keep.length) return;
+        var st = { beat: c.beat, hand: hand, notes: keep.map(function (m) { return m + (shift || 0); }), dur: c.dur };
+        if (level >= 4) st.exact = [hand === 'R' ? st.notes[st.notes.length - 1] : st.notes[0]];
+        if (hand === 'R' && level < 4) st.lead = true;
+        steps.push(st);
+      });
+    });
+    return steps.sort(function (a, b) { return a.beat - b.beat || (a.hand === 'L' ? -1 : 1); });
+  }
+
+  // Cách tập phần dạo ở một mức: 'sheet' (hai tay theo bản nhạc) | 'melody' | 'chords'
+  // Task 18: giai điệu tay phải ở MỌI mức. Task 20: mặc định (auto) "theo bản nhạc (hai tay)" khi có nốt hai khuông;
+  // mức 1 vẫn chỉ giai điệu tay phải (bài đổi hợp âm).
   function introModeFor(arr, level) {
     void level;
-    return arr.introMode === 'chords' ? 'chords' : 'melody';
+    if (arr.introMode === 'chords') return 'chords';
+    if (arr.introMode === 'melody') return 'melody';
+    return hasSolo(arr) ? 'sheet' : 'melody';
   }
   // Tay trái trong ô giai điệu theo mức: 1 không · 2 bass phách 1 · 3 bass + bậc 5 · 4 phần tay trái của điệu
   function melodyLHFor(level) { return level <= 1 ? false : level === 2 ? 'root' : level === 3 ? 'rootFifth' : 'pattern'; }
@@ -7171,7 +7267,7 @@
     var lesson = songApi.songToLesson(shown, level, range || undefined);
     var mode = introModeFor(arr, level);
     lesson.fromScore = true;
-    if (mode !== 'melody') return lesson;
+    if (mode === 'chords') return lesson;
     var base = range ? range.from : 0;
     var mb = {}, nMel = 0;
     lesson.bars.forEach(function (b, i) {
@@ -7184,6 +7280,13 @@
     // mức 1 (đổi hợp âm): giữ kiểu bài, ô phần dạo thành các nốt giai điệu tay phải (runner chấm từng nốt), không tay trái
     lesson.melodyLH = lesson.type === 'pattern' ? melodyLHFor(level) : false;
     lesson.melodyBars = mb;
+    // Task 20: mức 2–4 "theo bản nhạc (hai tay)": các bước nốt của cả hai tay (ưu tiên hơn melodyBars ở runner / nghe thử / UI)
+    if (mode === 'sheet' && lesson.type === 'pattern') {
+      var sb = {};
+      Object.keys(mb).forEach(function (k) { sb[k] = soloStepsOfBar(arr, base + Number(k), level, totalShift); });
+      lesson.soloBars = sb;
+      lesson.soloLevel = level;
+    }
     return lesson;
   }
   // Giai điệu của arrangement ở dạng melody.js (cho nghe thử): ô 0 = ô 1 của bài dựng từ bản nhạc
@@ -7315,13 +7418,27 @@
       if (!(o.midi === null || (Number.isInteger(o.midi) && o.midi >= 0 && o.midi <= 127))) return null;
       mel.push({ bar: o.bar, beat: o.beat, dur: o.dur, midi: o.midi, tie: !!o.tie });
     }
-    return {
+    var solo = null;
+    if (Array.isArray(raw.solo)) {
+      if (raw.solo.length > CAP.solo) return null;
+      solo = [];
+      for (var q = 0; q < raw.solo.length; q++) {
+        var sn = raw.solo[q];
+        var so = Array.isArray(sn) ? { bar: sn[0], beat: sn[1], dur: sn[2], midi: sn[3], staff: sn[4] } : sn;
+        if (!isObj(so) || !Number.isInteger(so.bar) || so.bar < 0 || so.bar >= bars.length || !isNum(so.beat) || so.beat < 0 || so.beat > 16 ||
+          !isNum(so.dur) || so.dur <= 0 || so.dur > 64 || !Number.isInteger(so.midi) || so.midi < 0 || so.midi > 127 || (so.staff !== 1 && so.staff !== 2)) return null;
+        solo.push({ bar: so.bar, beat: so.beat, dur: so.dur, midi: so.midi, staff: so.staff });
+      }
+    }
+    var cleaned = {
       version: 1, source: 'score', sheetKey: { fifths: raw.sheetKey.fifths, mode: raw.sheetKey.mode === 'minor' ? 'minor' : 'major' },
       keyMode: raw.keyMode === 'sheet' ? 'sheet' : 'practice', timeSig: raw.timeSig, bars: bars, sections: secs, lyrics: lines, melody: mel,
-      introMode: raw.introMode === 'melody' || raw.introMode === 'chords' ? raw.introMode : 'auto',
+      introMode: raw.introMode === 'melody' || raw.introMode === 'chords' || raw.introMode === 'sheet' ? raw.introMode : 'auto',
       useLyrics: raw.useLyrics !== false, active: raw.active !== false, staves: Number.isInteger(raw.staves) ? clamp(raw.staves, 1, 4) : 1,
       lyricSrc: raw.lyricSrc === 'lyric' || raw.lyricSrc === 'words' ? raw.lyricSrc : '', updatedAt: raw.updatedAt
     };
+    if (solo) cleaned.solo = solo;
+    return cleaned;
   }
   // Dạng lưu gọn: nốt giai điệu thành mảng [ô, phách, trường độ, midi|null, 1?]
   function packArrangement(arr) {
@@ -7329,6 +7446,7 @@
     if (!c) return null;
     if (c.deleted) return c;
     c.melody = c.melody.map(function (n) { var a = [n.bar, n.beat, n.dur, n.midi]; if (n.tie) a.push(1); return a; });
+    if (c.solo) c.solo = c.solo.map(function (n) { return [n.bar, n.beat, n.dur, n.midi, n.staff]; });
     c.lyrics = c.lyrics.map(function (l) { var o = { bar: l.bar, q: l.q, text: l.text }; if (l.exact) o.exact = true; return o; });
     return c;
   }
@@ -7339,7 +7457,7 @@
     detectChords: detectChords, detectSections: detectSections, lyricLines: lyricLines, barTexts: barTexts,
     analyzeScore: analyzeScore, scoreWorthy: scoreWorthy, keyOfScore: keyOf, diatonicChords: diatonicChords, arrChordName: chordName,
     sheetKeyName: sheetKeyName, practiceShift: practiceShift, arrShift: arrShift, arrangedSong: arrangedSong,
-    introModeFor: introModeFor, melodyLHFor: melodyLHFor, arrSectionAt: sectionAt, melodyOfBar: melodyOfBar, arrangeLesson: arrangeLesson,
+    introModeFor: introModeFor, melodyLHFor: melodyLHFor, soloNotes: soloNotes, soloStepsOfBar: soloStepsOfBar, hasSolo: hasSolo, arrSectionAt: sectionAt, melodyOfBar: melodyOfBar, arrangeLesson: arrangeLesson,
     arrangementMelody: arrangementMelody, karaokeLines: karaokeLines,
     arrSetChord: setChord, arrSetBar: setBar, arrSameSections: sameSections, arrSetBarSplit: setBarSplit, arrSetLine: setLine, arrToggleBoundary: toggleBoundary, arrSetSection: setSection,
     cleanArrangement: cleanArrangement, packArrangement: packArrangement, unpackArrangement: unpackArrangement
@@ -8243,7 +8361,7 @@
   // Bài pattern: mỗi bước của điệu trong mỗi ô là một mục tiêu.
   // at: phần của ô (0..1) cho công thức hạn; beatAt: `at` gốc của điệu.
   // Ô nhiều hợp âm: bước thuộc hợp âm đang vang ở phách của bước (patterns.chordIndexAt).
-  function buildPatternTargets(lesson) {
+  function buildPatternTargets(lesson, split) {
     var p = patterns.PATTERNS[lesson.pattern];
     if (!p) throw new Error('Điệu không hỗ trợ: ' + lesson.pattern);
     var units = patterns.patternBarUnits(p.timeSig);
@@ -8258,13 +8376,14 @@
       (lesson.bars || []).forEach(function (b, bi) {
         var syms = String(b).trim().split(/\s+/);
         // Task 16: ô giai điệu tay phải (phần dạo theo bản nhạc): mỗi nốt một bước, hạn theo vị trí nốt trong ô
-        var mel = patterns.melodyBarSteps ? patterns.melodyBarSteps(lesson, bi, 60) : null;
+        var mel = patterns.melodyBarSteps ? patterns.melodyBarSteps(lesson, bi, split || 60) : null;
         if (mel) {
           var prevM = null;
           mel.forEach(function (st, i) {
             if (st.at !== prevM) { group++; prevM = st.at; }
             out.push({ symbol: st.symbol, chord: parseChord(st.symbol), bar: bar, at: st.at / units, beatAt: st.at,
-              hand: st.hand, play: st.play, pcs: st.pcs.slice(), seg: seg, group: group, step: i, mel: true, midi: st.notes[0] });
+              hand: st.hand, play: st.play, pcs: st.pcs.slice(), seg: seg, group: group, step: i, mel: true, midi: st.notes[0],
+              notes: st.notes.slice(), exact: st.exact ? st.exact.slice() : null, split: st.split === undefined ? null : st.split });
           });
           seg += 1;
           bar++;
@@ -8333,7 +8452,7 @@
       this.barMs = this.beatMs * this.beatsPerBar;
       this.strictBass = !!lesson.strictBass;
       this.lenient = opts.lenient !== undefined ? !!opts.lenient : lesson.type !== 'chord_flash';
-      this.targets = this.isPattern ? buildPatternTargets(lesson) : buildTargets(lesson);
+      this.targets = this.isPattern ? buildPatternTargets(lesson, opts.keyState && opts.keyState.splitPoint) : buildTargets(lesson);
       // số bước trong mỗi đoạn hợp âm (bài pattern) — để thống kê gộp mỗi đoạn một lần (R23)
       this._segSteps = {};
       var segSteps = this._segSteps;
@@ -8383,6 +8502,7 @@
       this._lastToneOn = null;    // F4
       this._lastOn = { L: null, R: null };   // B-MUST-1: note-on gần nhất mỗi tay { hit, pc, used }
       this._tail = { L: null, R: null };     // B-MUST-2: bước hợp âm vừa xong mỗi tay { at, pcs }
+      this._carry = { L: [], R: [] };       // Task 20: phím đang giữ lúc tay đó xong bước trước (được ngân sang)
       this._handTally = { L: new Tally(), R: new Tally() };   // R27
     }
 
@@ -8772,26 +8892,76 @@
     }
 
     // ---- bài pattern ----
-    _hand(midi) { return midi < this.keyState.splitPoint ? 'L' : 'R'; }
+    // Task 20 (fix): ô theo bản nhạc có điểm chia riêng (tg.split) hoặc 'staff' (hai tay chồng nhau: gán tay theo nốt viết
+    // của các bước đang mở — đúng cao độ trước, rồi đúng tên nốt); ngoài ra theo điểm chia của người học.
+    _hand(midi) {
+      var tg = this.targets[Math.min(this._index, this.targets.length - 1)];
+      var sp = tg && tg.split !== null && tg.split !== undefined ? tg.split : this.keyState.splitPoint;
+      if (sp !== 'staff') return midi < sp ? 'L' : 'R';
+      var self = this, exact = null, pcH = {};
+      for (var j = this._index; j < this.targets.length && j < this._index + 16; j++) {
+        var t = this.targets[j];
+        if (this._judged[j] !== null || t.play !== 'notes') continue;
+        if (t.bar !== tg.bar && j > this._index) break;
+        if (t.notes.indexOf(midi) >= 0) { exact = t.hand; break; }
+        if (t.pcs.indexOf(pcOf(midi)) >= 0) pcH[t.hand] = true;
+      }
+      void self;
+      if (exact) return exact;
+      if (pcH.L && !pcH.R) return 'L';
+      if (pcH.R && !pcH.L) return 'R';
+      return midi < this.keyState.splitPoint ? 'L' : 'R';
+    }
+    _heldH(hand) { var self = this; return this.keyState.held().filter(function (m) { return self._hand(m) === hand; }); }
+    _heldPcsH(hand) { var out = []; this._heldH(hand).forEach(function (m) { var p = pcOf(m); if (out.indexOf(p) < 0) out.push(p); }); return out; }
 
     // Bước j có được note-on này hoàn thành không (nốt đơn: đúng pitch class; hợp âm: tập nốt tay đó khớp).
     _stepHit(j, ev, hand) {
       var tg = this.targets[j];
       if (tg.hand !== hand) return false;
+      if (tg.play === 'notes') return this._notesOk(tg, hand, pcOf(ev.midi));
       if (tg.play !== 'chord') return pcOf(ev.midi) === tg.pcs[0];
-      return matchTarget(tg.chord, this.keyState.held(hand), { lenient: this.lenient });
+      return matchTarget(tg.chord, this._heldH(hand), { lenient: this.lenient });
     }
+    // Task 20: bước "theo bản nhạc" — đủ mọi tên nốt của bước (đúng tay), nốt exact đúng cả quãng tám; phím khác đang giữ
+    // chỉ được là phím còn giữ từ bước trước của tay đó (ngân sang). freshPc: nốt vừa bấm phải thuộc bước (bấm mới thật).
+    _notesOk(tg, hand, freshPc) {
+      var held = this._heldH(hand);
+      if (freshPc !== undefined && freshPc !== null && tg.pcs.indexOf(freshPc) < 0) return false;
+      var carry = this._carry[hand] || [];
+      var hp = held.map(pcOf);
+      if (!tg.pcs.every(function (p) { return hp.indexOf(p) >= 0; })) return false;
+      if (tg.exact && !tg.exact.every(function (m) { return held.indexOf(m) >= 0; })) return false;
+      if (!held.every(function (m) { return tg.pcs.indexOf(pcOf(m)) >= 0 || carry.indexOf(m) >= 0; })) return false;
+      // quãng 8 / nốt trùng tên: đủ số phím của bước (vd. F2 + F3 là hai phím)
+      var n = tg.notes ? tg.notes.length : tg.pcs.length;
+      return held.filter(function (m) { return tg.pcs.indexOf(pcOf(m)) >= 0; }).length >= n;
+    }
+    _isChordish(tg) { return tg.play === 'chord' || (tg.play === 'notes' && (tg.notes ? tg.notes.length : tg.pcs.length) > 1); }
 
     // B-MUST-2: note-on ≤ 150 ms sau khi tay đó vừa xong một bước hợp âm, thuộc hợp âm đó (nốt gốc kép, nốt 7 đến sau):
     // là phần đuôi của lần đánh vừa rồi — không sai, không phải lần bấm mới.
     // Phím đã giữ lúc hoàn thành rồi nhả và bấm lại là lần bấm mới thật sự, không phải phần đuôi.
     _patIsTail(hand, midi, t) {
       var tl = this._tail[hand];
-      return !!tl && t - tl.at < GROUP_WINDOW_MS && tl.pcs.indexOf(pcOf(midi)) >= 0 && tl.keys.indexOf(midi) < 0;
+      return !!tl && t - tl.at < (tl.win || GROUP_WINDOW_MS) && tl.pcs.indexOf(pcOf(midi)) >= 0 && tl.keys.indexOf(midi) < 0;
     }
     _patMarkChordDone(j, t) {
       var tg = this.targets[j];
-      if (tg.play === 'chord') this._tail[tg.hand] = { at: t, pcs: tg.pcs.slice(), keys: this.keyState.held(tg.hand) };
+      if (this._isChordish(tg)) {
+        // Task 20 (fix): bước theo bản nhạc — cửa sổ "phần đuôi" ≤ nửa khoảng tới bước kế của cùng tay (móc kép nhanh không bị nuốt)
+        var win = GROUP_WINDOW_MS;
+        if (tg.play === 'notes') {
+          for (var k = j + 1; k < this.targets.length; k++) {
+            var tk = this.targets[k];
+            if (tk.hand !== tg.hand) continue;
+            var gap = ((tk.bar + tk.at) - (tg.bar + tg.at)) * this.barMs;
+            if (gap > 0) { win = Math.min(win, gap * 0.5); break; }
+          }
+        }
+        this._tail[tg.hand] = { at: t, pcs: tg.pcs.slice(), keys: this._heldH(tg.hand), win: win };
+      }
+      this._carry[tg.hand] = this._heldH(tg.hand);       // Task 20: phím còn giữ có thể ngân sang bước sau
     }
 
     // Chế độ chờ: bước j khớp; nhóm đủ thì chấm 'good' cho bước chưa bị phạt và sang nhóm kế.
@@ -8822,8 +8992,8 @@
         if (lo && !lo.used) {
           for (var q = 0; q < grp.length; q++) {
             var tq = this.targets[grp[q]];
-            if (this._matched[grp[q]] || tq.hand !== hand || tq.play !== 'chord') continue;
-            if (tq.pcs.indexOf(lo.pc) >= 0 && matchTarget(tq.chord, this.keyState.held(hand), { lenient: this.lenient })) {
+            if (this._matched[grp[q]] || tq.hand !== hand || !this._isChordish(tq)) continue;
+            if (tq.pcs.indexOf(lo.pc) >= 0 && (tq.play === 'notes' ? this._notesOk(tq, hand, lo.pc) : matchTarget(tq.chord, this._heldH(hand), { lenient: this.lenient }))) {
               lo.used = true;
               this._patWaitMatch(grp[q], grp, nowMs, lo.hit);
             }
@@ -8846,7 +9016,7 @@
           return;
         }
       }
-      var contributes = pending.some(function (j) { return self.targets[j].play === 'chord' && self.targets[j].pcs.indexOf(pc) >= 0; });
+      var contributes = pending.some(function (j) { return self._isChordish(self.targets[j]) && self.targets[j].pcs.indexOf(pc) >= 0; });
       if (contributes) { this._dirty = true; return; }
       this._wrong = this._wrong.concat([ev.midi]);
       this._dirty = true;
@@ -8865,9 +9035,10 @@
       var out = [];
       this._groupOf(this._index).forEach(function (j) {
         var t = self.targets[j];
-        if (self._matched[j] || t.play !== 'chord') return;
-        self.keyState.held(t.hand).forEach(function (m) {
-          if (t.pcs.indexOf(pcOf(m)) < 0 && out.indexOf(m) < 0) out.push(m);
+        if (self._matched[j] || !self._isChordish(t)) return;
+        var carry = t.play === 'notes' ? (self._carry[t.hand] || []) : [];
+        self._heldH(t.hand).forEach(function (m) {
+          if (t.pcs.indexOf(pcOf(m)) < 0 && carry.indexOf(m) < 0 && out.indexOf(m) < 0) out.push(m);
         });
       });
       return out.sort(function (a, b) { return a - b; });
@@ -8886,9 +9057,9 @@
         var tg = this.targets[j];
         if (tg.mel) continue;      // Task 16: giai điệu tay phải trùng tên nốt với bass tay trái đang giữ là bình thường
         var other = tg.hand === 'R' ? 'L' : 'R';
-        var heldOther = this.keyState.held(other);
+        var heldOther = this._heldH(other);
         if (!heldOther.length) continue;
-        var heldOwn = this.keyState.held(tg.hand);
+        var heldOwn = this._heldH(tg.hand);
         if (tg.play === 'chord') {
           var opt = { lenient: this.lenient };
           if (matchTarget(tg.chord, heldOther, opt) && !matchTarget(tg.chord, heldOwn, opt)) return tg.hand;
@@ -8931,8 +9102,8 @@
           if (this._judged[j] !== null || tg.hand !== hand) continue;
           var dq = lo.hit - this._deadlines[j];
           if (dq < -WINDOW_MS) break;
-          if (dq > WINDOW_MS || tg.play !== 'chord') continue;
-          if (tg.pcs.indexOf(lo.pc) >= 0 && matchTarget(tg.chord, this.keyState.held(hand), { lenient: this.lenient })) {
+          if (dq > WINDOW_MS || !this._isChordish(tg)) continue;
+          if (tg.pcs.indexOf(lo.pc) >= 0 && (tg.play === 'notes' ? this._notesOk(tg, hand, lo.pc) : matchTarget(tg.chord, this._heldH(hand), { lenient: this.lenient }))) {
             lo.used = true;
             this._patTempoRecord(j, dq, lo.hit);
           }
@@ -8943,7 +9114,7 @@
       var pc = pcOf(ev.midi);
       if (this._patIsTail(hand, ev.midi, hit)) return;
       this._lastOn[hand] = { hit: hit, pc: pc, used: false };
-      var heldPcs = this.keyState.heldPcs(hand);
+      var heldPcs = this._heldPcsH(hand);
       var best = -1;
       var open = false;
       var contributes = false;
@@ -8955,7 +9126,7 @@
         if (d > WINDOW_MS) continue;
         open = true;
         if (this._stepHit(j, ev, hand)) { best = j; break; }
-        if (tg.play === 'chord') {
+        if (this._isChordish(tg)) {
           if (tg.pcs.indexOf(pc) >= 0) contributes = true;
           // B-S3: tập phím đang giữ là phần của hợp âm (thường là hợp âm 7 đang rải) của bước sớm hơn còn mở →
           // chờ hợp âm đó đủ, không gán cho bước sau (vd. C-E-G của C7 không lấy bước C của ô sau).
@@ -9114,8 +9285,11 @@
           if (st.at !== prevM) { group++; prevM = st.at; }
           strikes.push({
             t: startMs + barMs * (1 + bar) + (barMs * st.at) / mUnits, notes: st.notes.slice(), hand: st.hand,
-            vel: st.play === 'melody' ? 100 : st.play === 'root' ? 80 : 64, bar: bar, beatAt: st.at / (pat ? upb : mUnits / bpb), symbol: st.symbol, play: st.play, idx: strikes.length,
-            group: group, step: i, lead: st.play === 'melody'
+            vel: st.play === 'notes' ? (st.lead ? 100 : lesson.soloLevel >= 4 ? 80 : 70) : st.play === 'melody' ? 100 : st.play === 'root' ? 80 : 64,
+            bar: bar, beatAt: st.at / (pat ? upb : mUnits / bpb), symbol: st.symbol, play: st.play, idx: strikes.length,
+            group: group, step: i, lead: st.play === 'melody' || (st.play === 'notes' && !!st.lead),
+            // Task 20: nốt theo bản nhạc giữ đúng trường độ viết (phách nốt đen)
+            durMs: st.play === 'notes' && st.dur > 0 ? st.dur * barMs / (((pat ? pat.timeSig : lesson.timeSig) || '4/4') === '4/4' ? 4 : 3) : null
           });
         });
       } else if (pat) {
@@ -9151,6 +9325,7 @@
       mine.forEach(function (s, i) {
         var nx = null;
         for (var j = i + 1; j < mine.length; j++) if (mine[j].t > s.t + 1e-6) { nx = mine[j]; break; }
+        if (s.durMs) { s.off = s.t + Math.max(60, s.durMs - Math.min(RELEASE_MS, s.durMs * 0.15)); return; }
         if (!nx) { s.off = endMs; return; }
         var gap = Math.min(RELEASE_MS, (nx.t - s.t) * 0.15);
         s.off = nx.t - gap;
@@ -12339,7 +12514,8 @@
       if (!a) return null;
       function upd(patch) { arrSave(song0.id, Object.assign({}, a, patch)); clearSel(song0.id); renderDetail(song0.id, { keepScroll: true }); }
       var hasInstr = a.active && a.sections.some(function (s) { return P.INSTR_KINDS.indexOf(s.kind) >= 0; });
-      var melMode = a.introMode !== 'chords';
+      var imode = P.introModeFor(a, 2);       // Task 20: 'sheet' | 'melody' | 'chords'
+      var canSheet = P.hasSolo ? P.hasSolo(a) : false;
       var row = [
         h('div', { class: 'ac-t' }, [h('h3', {}, 'Bản nhạc của bạn'), h('span', { class: 'sub' }, 'giọng ' + prettyChord(P.sheetKeyName(a)) + ' · ' + a.sections.length + ' đoạn')]),
         h('div', { class: 'ac-f' }, [h('span', { class: 'label' }, 'Hợp âm'),
@@ -12350,8 +12526,11 @@
         // Task 18: phần dạo tập gì — luôn thấy (không giấu trong Tuỳ chọn)
         hasInstr ? h('div', { class: 'ac-f' }, [h('span', { class: 'label' }, 'Phần dạo'),
           h('div', { class: 'seg arr-intro', role: 'group', 'aria-label': 'Phần dạo tập bằng' }, [
-            btn('Giai điệu', '', function () { upd({ introMode: 'melody' }); }, { 'aria-pressed': melMode ? 'true' : 'false', 'data-intro-mode': 'melody', 'aria-label': 'Phần dạo: giai điệu tay phải theo bản nhạc' }),
-            btn('Hợp âm', '', function () { upd({ introMode: 'chords' }); }, { 'aria-pressed': melMode ? 'false' : 'true', 'data-intro-mode': 'chords', 'aria-label': 'Phần dạo: đệm hợp âm' })
+            btn('Theo bản nhạc', '', function () { upd({ introMode: 'sheet' }); }, { 'aria-pressed': imode === 'sheet' ? 'true' : 'false', 'data-intro-mode': 'sheet',
+              disabled: canSheet ? null : true, title: canSheet ? null : 'Mở lại file bản nhạc (Dùng bản nhạc làm bài học) để có phần dạo hai tay',
+              'aria-label': canSheet ? 'Phần dạo: đánh cả hai tay theo bản nhạc' : 'Phần dạo theo bản nhạc hai tay: cần mở lại file bản nhạc' }),
+            btn('Giai điệu', '', function () { upd({ introMode: 'melody' }); }, { 'aria-pressed': imode === 'melody' ? 'true' : 'false', 'data-intro-mode': 'melody', 'aria-label': 'Phần dạo: giai điệu tay phải theo bản nhạc' }),
+            btn('Hợp âm', '', function () { upd({ introMode: 'chords' }); }, { 'aria-pressed': imode === 'chords' ? 'true' : 'false', 'data-intro-mode': 'chords', 'aria-label': 'Phần dạo: đệm hợp âm' })
           ])]) : null,
         a.active ? h('div', { class: 'arr-secs', 'data-arr-secs': '' }, a.sections.map(function (s, k) {
           var on = sel.range && sel.range.from === s.start && sel.range.to === s.end;
@@ -12366,7 +12545,9 @@
       var kids = [h('div', { class: 'ac-row' }, row)];
       if (arrCardOpen) {
         var more = [];
-        if (hasInstr) more.push(h('p', { class: 'help' }, melMode ? 'Phần dạo (dạo đầu, dạo giữa, kết): tay phải đánh giai điệu theo bản nhạc ở mọi mức; tay trái theo mức (mức 1 không, mức 2 bass, mức 3 bass + bậc 5, mức 4 theo điệu).'
+        if (hasInstr) more.push(h('p', { class: 'help', 'data-intro-help': imode }, imode === 'sheet'
+          ? 'Phần dạo (dạo đầu, dạo giữa, kết) theo bản nhạc, cả hai tay: mức 1 giai điệu tay phải · mức 2 thêm bass tay trái ở các phách · mức 3 tay trái tối đa 2 nốt · mức 4 đủ mọi nốt. Đánh đúng tên nốt, đúng tay; mức 4: nốt cao nhất tay phải và nốt thấp nhất tay trái phải đúng quãng tám. Các đoạn có lời vẫn đệm theo mức.'
+          : imode === 'melody' ? 'Phần dạo (dạo đầu, dạo giữa, kết): tay phải đánh giai điệu theo bản nhạc ở mọi mức; tay trái theo mức (mức 1 không, mức 2 bass, mức 3 bass + bậc 5, mức 4 theo điệu).'
           : 'Phần dạo: đệm hợp âm như các ô khác.'));
         more.push(h('div', { class: 'row tight wrap' }, [
           btn('Sửa bài học', 'small', function () { openArrangeSaved(song0); }, { 'data-action': 'arr-edit' }),
@@ -13373,7 +13554,17 @@
       try { txt = params.eyebrowFn(b) + ' · ' + modeText(); } catch (e) { return; }
       if (ui.eyebrow.textContent !== txt) ui.eyebrow.textContent = txt;
     }
+    // Task 20: luật quãng tám của phần dạo theo bản nhạc (hiện ở màn chuẩn bị)
+    function soloRule() {
+      return 'Đánh các nốt viết trong bản nhạc, đúng tay (phím xanh: tay trái, cam: tay phải — chỗ hai tay gần nhau app chia tay theo bản nhạc)' +
+        (l.soloLevel >= 4 ? '; nốt cao nhất tay phải và nốt thấp nhất tay trái phải đúng quãng tám.' : '; đúng tên nốt là được.');
+    }
     function instruction() {
+      if (isPattern && l.soloBars) {
+        var allSolo = l.bars.every(function (b, i) { return !!l.soloBars[i]; });
+        return (allSolo ? 'Phần dạo theo bản nhạc, cả hai tay. ' : 'Ô phần dạo: hai tay theo bản nhạc; các ô có lời đệm theo điệu. ') + soloRule() +
+          (mode === 'tempo' ? ' Đánh đúng lúc vạch chạy qua.' : ' App chờ bạn đánh đủ các nốt sáng.');
+      }
       if (isPattern && l.melodyBars) {
         var allMel = l.bars.every(function (b, i) { return !!l.melodyBars[i]; });
         return (allMel ? 'Phần dạo theo bản nhạc: tay phải đánh từng nốt giai điệu được tô sáng' : 'Ô phần dạo: tay phải đánh giai điệu theo bản nhạc; các ô khác đệm theo điệu') +
@@ -13444,7 +13635,7 @@
       var mel = P.melodyBarSteps ? P.melodyBarSteps(l, bar, splitPt()) : null;
       if (mel) {
         barSteps[bar] = mel.map(function (st, i) {
-          var sub = st.play === 'melody' ? prettyNote(noteName(st.notes[0])) : noteLabel(st.symbol, st.play, st.notes[0]);
+          var sub = st.play === 'melody' ? prettyNote(noteName(st.notes[0])) : st.play === 'notes' ? (st.notes.length > 1 ? st.notes.map(function (m) { return prettyNote(noteName(m)).replace(/-?\d+$/, ''); }).join('·') : prettyNote(noteName(st.notes[0]))) : noteLabel(st.symbol, st.play, st.notes[0]);
           return { at: st.at, hand: st.hand, play: st.play, notes: st.notes, symbol: st.symbol, label: P.PLAY_LABELS[st.play], sub: sub,
             idx: barStartOf(bar) + i, k: 0, fingers: [], fingerText: '' };
         });
@@ -13928,7 +14119,7 @@
       }
       ui.now = h('div', { class: 'chord-now', 'data-now': '' });
       // Task 18: nhãn khi đang ở ô phần dạo tập giai điệu
-      ui.melTag = h('div', { class: 'mel-tag', 'data-mel-tag': '', hidden: true }, 'Dạo — giai điệu tay phải');
+      ui.melTag = h('div', { class: 'mel-tag', 'data-mel-tag': '', hidden: true }, l.soloBars ? 'Dạo — theo bản nhạc (hai tay)' : 'Dạo — giai điệu tay phải');
       ui.spell = h('div', { class: 'spell' });
       ui.next = h('div', { class: 'name' });
       ui.nextBox = h('div', { class: 'chord-next' }, [h('span', { class: 'label' }, 'Tiếp theo'), ui.next]);
@@ -14046,7 +14237,7 @@
       if (isPattern && s.mode === 'tempo' && !s.done) { var tc = tempoChord(s); sym = tc.sym; nextSym = tc.next; }
       ui.shownSym = sym;
       // Task 16: bước giai điệu đang chờ → chữ lớn là tên nốt, dòng dưới ghi "Giai điệu tay phải · hợp âm …"
-      var melT = isPattern && s.mode === 'wait' && s.target && s.target.mel && s.target.play === 'melody' ? s.target : null;
+      var melT = isPattern && s.mode === 'wait' && s.target && s.target.mel && (s.target.play === 'melody' || s.target.play === 'notes') ? s.target : null;
       if (isPattern && s.mode === 'tempo' && !s.done && isMelBar(Math.max(0, laneBar(s)))) melT = { midi: null, symbol: sym };
       var mtN = melTarget();
       if (mtN) melT = { midi: mtN.midi, symbol: sym, n: mtN.notes[0] };
@@ -14056,8 +14247,14 @@
       if (soloL) showSoloL(soloL, sym);
       else if (melT) {
         var mk = 'mel|' + melT.midi + '|' + sym;
-        ui.now.textContent = melT.n !== undefined ? prettyNote(noteName(melT.n)) : melT.midi !== null ? prettyNote(noteName(stepsOfBar(s.target.bar)[s.target.step].notes[0])) : '♪';
-        if (ui.spellKey !== mk) { ui.spellKey = mk; ui.spell.textContent = ''; ui.spell.classList.remove('has-fing'); ui.spell.appendChild(h('span', { class: 'sp-vi', 'data-mel-spell': '' }, 'Giai điệu tay phải · hợp âm ' + prettyChord(sym || ''))); }
+        // Task 20: bước theo bản nhạc → nốt cao nhất tay phải (giai điệu) của nhóm đang chờ, hoặc nốt thấp nhất tay trái
+        var melSt = melT.midi !== null && melT.n === undefined ? stepsOfBar(s.target.bar)[s.target.step] : null;
+        if (melSt && melSt.play === 'notes') {
+          var rTop = null;
+          s.group.forEach(function (gi) { var tt = runner.targets[gi]; if (tt.hand === 'R' && tt.notes) rTop = tt.notes[tt.notes.length - 1]; });
+          ui.now.textContent = prettyNote(noteName(rTop !== null ? rTop : melSt.notes[0]));
+        } else ui.now.textContent = melT.n !== undefined ? prettyNote(noteName(melT.n)) : melSt ? prettyNote(noteName(melSt.notes[0])) : '♪';
+        if (ui.spellKey !== mk) { ui.spellKey = mk; ui.spell.textContent = ''; ui.spell.classList.remove('has-fing'); ui.spell.appendChild(h('span', { class: 'sp-vi', 'data-mel-spell': '' }, (l.soloBars ? 'Theo bản nhạc, hai tay' : 'Giai điệu tay phải') + ' · hợp âm ' + prettyChord(sym || ''))); }
       } else ui.now.textContent = prettyChord(sym || '');
       var notes = sym && !melT && !soloL ? P.spellChord(sym) : [];
       var ftxt = '';
