@@ -416,6 +416,31 @@
   .phoi-kb-keys .pk-w { flex: none; width: 34px; height: 104px; box-sizing: border-box; border: 1px solid #555; border-radius: 0 0 6px 6px; background: #fff; color: #222; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 4px; font-size: 11px; cursor: pointer; }
   .phoi-kb-keys .pk-b { position: absolute; top: 0; width: 20px; height: 64px; z-index: 2; box-sizing: border-box; border: 1px solid #000; border-radius: 0 0 4px 4px; background: #222; padding: 0; cursor: pointer; }
   .phoi-kb-keys .pk-w.sel, .phoi-kb-keys .pk-b.sel { background: var(--accent, #4a90e2); color: #fff; }
+  .phoi-grow { flex-wrap: wrap; }
+  .phoi-grow .gpad { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  /* "Tự xếp nốt": piano roll */
+  .phoi-roll { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .phoi-roll-scroll { overflow: auto; max-width: 100%; max-height: min(50vh, 360px); border: 1px solid var(--line); border-radius: 8px; position: relative; overscroll-behavior: contain; }
+  .pr-inner { display: flex; width: max-content; }
+  .pr-keys { position: sticky; left: 0; z-index: 6; flex: none; background: var(--surface, #1c1c1c); }
+  .pr-corner { position: sticky; top: 0; z-index: 7; background: var(--surface-2, #2a2a2a); border-bottom: 1px solid var(--line); box-sizing: border-box; }
+  .pr-key { box-sizing: border-box; padding: 0 4px; font-size: 11px; text-align: right; border-bottom: 1px solid rgba(128,128,128,.2); background: #e8e8e8; color: #222; cursor: pointer; user-select: none; }
+  .pr-key.pbk { background: #333; color: #ddd; }
+  .pr-stage { position: relative; flex: none; }
+  .pr-hdr { position: sticky; top: 0; z-index: 5; background: var(--surface-2, #2a2a2a); border-bottom: 1px solid var(--line); box-sizing: border-box; }
+  .pr-bh { position: absolute; top: 0; bottom: 0; box-sizing: border-box; padding: 4px 6px; font-size: 12px; border-left: 2px solid rgba(128,128,128,.6); white-space: nowrap; overflow: hidden; }
+  .pr-bh .pc { color: var(--accent, #4a90e2); font-weight: 700; }
+  .pr-body { position: relative; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+  .pr-row { position: absolute; left: 0; right: 0; box-sizing: border-box; border-bottom: 1px solid rgba(128,128,128,.14); pointer-events: none; }
+  .pr-row.pbk { background: rgba(0,0,0,.28); }
+  .pr-row.c { border-bottom-color: rgba(128,128,128,.5); }
+  .pr-bar { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(128,128,128,.6); pointer-events: none; }
+  .pr-note { position: absolute; box-sizing: border-box; background: var(--accent, #4a90e2); border: 1px solid rgba(255,255,255,.55); border-radius: 4px; color: #fff; font-size: 11px; line-height: 16px; overflow: hidden; touch-action: none; cursor: grab; z-index: 2; min-width: 8px; }
+  .pr-note.sel { outline: 3px solid #ffd54a; z-index: 3; }
+  .pr-note.cross { border-style: dashed; }
+  .pr-note .pn { padding-left: 3px; pointer-events: none; }
+  .pr-note .pr-h { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; max-width: 40%; cursor: ew-resize; background: rgba(255,255,255,.35); touch-action: none; }
+  .pr-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #ff5252; z-index: 4; pointer-events: none; }
   .phoi-grow { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
   .phoi-grow .gn { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .phoi-grow .gs { flex: none; min-width: 64px; text-align: right; font-weight: 700; }
@@ -8329,58 +8354,73 @@
     }
     return out;
   }
-  // → { notes (8 ô), warnings: [{ bar, sum }], extra (số nốt ngoài 8 ô) }
+  // → { notes (8 ô), warnings: [{ bar, sum, missing, suggest }], extra (số nốt ngoài 8 ô) }
+  // Dòng "Ô n" luôn đặt con trỏ về đầu ô n. Nốt dài qua vạch ô được tách thành các mảnh nối luyến (tie) từng ô;
+  // ô liệt kê thiếu phách giữ nốt theo thứ tự từ đầu ô và báo "thiếu" (gợi ý chèn lặng ở đầu nếu là một dãy móc).
   function parseIntroText(text) {
-    var notes = [], bar = 0, beat = 0, tieNext = false, warns = [], sums = {};
-    var started = false;
-    function place(midi, dur, tiedFrom) {
+    var notes = [], bar = 0, beat = 0, tieNext = false, sums = {};
+    function advance() { while (beat >= 4 - 1e-6) { beat -= 4; bar++; if (beat < 1e-6) beat = 0; } }
+    function put(midi, dur, joinPrev, rest) {
+      dur = Math.min(64, dur);
       var last = notes[notes.length - 1];
-      if ((tieNext || tiedFrom) && last && last.midi === midi && Math.abs(last.bar * 4 + last.beat + last.dur - (bar * 4 + beat)) < 0.02) {
-        last.dur += dur;
-      } else notes.push({ bar: bar, beat: beat, dur: dur, midi: midi });
+      var can = !rest && joinPrev && last && !last.rest && last.midi === midi;
+      if (can && last.bar === bar && Math.abs(last.beat + last.dur - beat) < 0.02 && beat + dur <= 4 + 1e-6) {
+        last.dur += dur; sums[bar] = (sums[bar] || 0) + dur; beat += dur; advance(); tieNext = false; return;
+      }
+      if (can && (Math.abs(last.bar * 4 + last.beat + last.dur - (bar * 4 + beat)) < 0.02 || (last.bar + 1 === bar && beat < 1e-6))) last.tie = true;
+      var rem = dur;
+      while (rem > 1e-6) {
+        var piece = Math.min(rem, 4 - beat), n = { bar: bar, beat: beat, dur: piece, midi: rest ? null : midi };
+        if (rest) n.rest = true;
+        notes.push(n);
+        sums[bar] = (sums[bar] || 0) + piece;
+        rem -= piece; beat += piece;
+        if (rem > 1e-6 && !rest) n.tie = true;
+        advance();
+      }
       tieNext = false;
-      sums[bar] = (sums[bar] || 0) + dur;
-      beat += dur;
-      while (beat >= 4 - 1e-6) { beat -= 4; bar++; if (beat < 1e-6) beat = 0; }
     }
     String(text || '').split(/\r?\n/).forEach(function (line) {
-      var hd = /^\s*[ôo]\s*(\d+)/i.exec(line);
-      if (hd) {
-        var nb = Number(hd[1]) - 1;
-        if (started || nb !== bar || beat > 0) { bar = nb; beat = 0; }
-        started = true;
-        line = line.slice(hd[0].length);
-      }
+      line = line.replace(/\$/g, '').replace(/^[\s>*#_•\-–—]+/, '');
+      var hd = /^[ôo]\s*(\d+)/i.exec(line);
+      if (hd) { bar = Math.max(0, Number(hd[1]) - 1); beat = 0; line = line.slice(hd[0].length); }
+      // "Hợp âm Am7" là nhãn hợp âm, không phải tên nốt
+      line = line.replace(/h[ợo]p\s*[âa]m\s*:?\s*[A-G][#♯♭b]?[^\s:,;—–()]*/gi, ' ');
       // "chùm … : a – b – c": trường độ trước dấu ':' cho mọi nốt sau
       var ch = /chùm([^:]*):(.*)$/i.exec(line);
       if (ch) {
         var d0 = durOf(ch[1]) || 0.5;
-        namesIn(ch[2]).forEach(function (n) { place(n.midi, d0); });
-        started = true;
+        namesIn(ch[2]).forEach(function (n) { put(n.midi, d0, false); });
         return;
       }
-      var lastNoteDur = null;
       line.split(/[,;]/).forEach(function (cl) {
         var names = namesIn(cl), d = durOf(cl);
         var from = /nối\s*luyến\s*từ/i.test(cl), to = /nối\s*luyến\s*sang/i.test(cl);
-        if (/lặng/i.test(cl) && !names.length && d) { beat += d; sums[bar] = (sums[bar] || 0) + d; while (beat >= 4 - 1e-6) { beat -= 4; bar++; } return; }
+        if (/lặng/i.test(cl) && !names.length) { put(0, d === null ? 1 : d, false, true); return; }
         if (names.length) {
           names.forEach(function (n, k) {
-            var dd = d !== null ? d : 1;
             // "La4 … nối luyến sang Sol5": nốt trước nối sang nốt này
-            place(n.midi, dd, from || (to && k === 0 && cl.search(/nối\s*luyến\s*sang/i) < n.at));
+            put(n.midi, d !== null ? d : 1, tieNext || from || (to && k === 0 && cl.search(/nối\s*luyến\s*sang/i) < n.at));
           });
-          started = true;
-          lastNoteDur = d;
           if (to && cl.search(/nối\s*luyến\s*sang/i) > names[names.length - 1].at) tieNext = true;
-        } else if (d !== null && notes.length && lastNoteDur === null && !started) {
-          // trường độ nói sau tên nốt ở mệnh đề trước — không xảy ra khi đã đặt (mặc định đen)
         } else if (to) tieNext = true;
       });
     });
-    Object.keys(sums).forEach(function (b) { b = Number(b); if (b < 8 && Math.abs(sums[b] - 4) > 0.01) warns.push({ bar: b, sum: Math.round(sums[b] * 1000) / 1000 }); });
+    var warns = [];
+    Object.keys(sums).forEach(function (b) {
+      b = Number(b);
+      if (b < 0 || b >= 8 || Math.abs(sums[b] - 4) <= 0.01) return;
+      var sum = R3(sums[b]), inBar = notes.filter(function (n) { return n.bar === b && !n.rest; });
+      var run = inBar.length >= 2 && inBar.every(function (n) { return n.dur <= 0.5 + 1e-6; });
+      warns.push({ bar: b, sum: sum, missing: sum < 4 ? R3(4 - sum) : 0, suggest: sum < 4 ? (run ? 'start' : 'end') : null });
+    });
     var extra = notes.filter(function (n) { return n.bar >= 8; }).length;
-    return { notes: notes.filter(function (n) { return n.bar >= 0 && n.bar < 8; }).map(function (n) { return { bar: n.bar, beat: Math.round(n.beat * 1000) / 1000, dur: Math.round(n.dur * 1000) / 1000, midi: n.midi }; }), warnings: warns.sort(function (a, b) { return a.bar - b.bar; }), extra: extra };
+    return { notes: notes.filter(function (n) { return n.bar >= 0 && n.bar < 8; }).map(function (n) {
+      var o = { bar: n.bar, beat: R3(n.beat), dur: R3(n.dur), midi: n.rest ? null : n.midi };
+      if (n.rest) o.rest = true;
+      if (n.tie) o.tie = true;
+      return o;
+    }), warnings: warns.sort(function (a, b) { return a.bar - b.bar; }), extra: extra };
   }
 
   // ---- Task 25: kiểm tra chéo hai bản (vd. ảnh và văn bản), từng ô ----
@@ -8537,12 +8577,131 @@
     return out;
   }
 
+  // ô thiếu phách: chèn lặng vào đầu / cuối ô cho đủ 4 phách (giữ thứ tự nốt)
+  function suggestPad(notes, bar) {
+    var inBar = normIntro(notes).filter(function (n) { return n.bar === bar && !n.rest; });
+    var sum = barSums(notes)[bar];
+    if (!inBar.length || sum > 4 - 0.01) return null;
+    return inBar.length >= 2 && inBar.every(function (n) { return n.dur <= 0.5 + 1e-6; }) ? 'start' : 'end';
+  }
+  function padBar(notes, bar, where) {
+    var ns = normIntro(notes), miss = R3(4 - barSums(ns)[bar]);
+    if (!(miss > 0.01)) return editResult(ns, -1);
+    if (where === 'start') {
+      ns.forEach(function (n) { if (n.bar === bar) n.beat = R3(n.beat + miss); });
+      ns.push({ bar: bar, beat: 0, dur: miss, midi: null, rest: true });
+    } else {
+      ns.push({ bar: bar, beat: R3(4 - miss), dur: miss, midi: null, rest: true });
+    }
+    // sắp theo (ô, phách): nốt cùng ô giữ nguyên thứ tự
+    return editResult(ns, -1);
+  }
+
+  // ---- "Tự xếp nốt" (piano roll): nốt tuyệt đối { t: phách từ đầu ô 1, d, midi }, một bè (không chồng nhau) ----
+  var ROLL_LO = 48, ROLL_HI = 84, ROLL_BEATS = 32, ROLL_SNAP = { '16': 0.25, '8': 0.5, '4': 1 };
+  function rollSnap(x, q, floor) { var v = x / q; v = floor ? Math.floor(v + 1e-9) : Math.round(v); return R3(v * q); }
+  function rollSort(abs) { return abs.slice().sort(function (a, b) { return a.t - b.t || a.midi - b.midi; }); }
+  function rollFromNotes(notes) {
+    return rollSort(tieMerge(notes).map(function (n) { return { t: R3(n.bar * 4 + n.beat), d: n.dur, midi: n.midi }; }));
+  }
+  // nốt dài qua vạch ô → các mảnh từng ô, mảnh trước có tie
+  function rollToNotes(abs) {
+    var out = [];
+    rollSort(abs).forEach(function (n) {
+      var t = n.t, end = Math.min(ROLL_BEATS, R3(n.t + n.d));
+      while (t < end - 1e-6) {
+        var bar = Math.floor(t / 4 + 1e-9), pe = Math.min(end, (bar + 1) * 4), p = { bar: bar, beat: R3(t - bar * 4), dur: R3(pe - t), midi: n.midi };
+        if (pe < end - 1e-6) p.tie = true;
+        out.push(p); t = pe;
+      }
+    });
+    return out;
+  }
+  // nốt k thắng: các nốt khác chồng lên nó bị cắt / bỏ. → { abs (đã sắp), sel }
+  function rollSettle(abs, k) {
+    var w = abs[k], ws = w.t, we = R3(w.t + w.d), out = [];
+    abs.forEach(function (n, i) {
+      if (i === k) { out.push(Object.assign({ _w: 1 }, n)); return; }
+      var s = n.t, e = R3(n.t + n.d), c = Object.assign({}, n);
+      if (e <= ws + 1e-6 || s >= we - 1e-6) { out.push(c); return; }
+      if (s < ws - 1e-6) { c.d = R3(ws - s); if (c.d >= 0.2) out.push(c); }
+      else if (e > we + 1e-6) { c.t = we; c.d = R3(e - we); if (c.d >= 0.2) out.push(c); }
+    });
+    out = rollSort(out);
+    var sel = -1;
+    out.forEach(function (n, i) { if (n._w) { sel = i; delete n._w; } });
+    return { abs: out, sel: sel };
+  }
+  function rollClampMidi(m) { return Math.max(21, Math.min(108, m)); }
+  function rollAdd(abs, t, midi, d, q) {
+    q = q || 0.5;
+    t = Math.max(0, Math.min(ROLL_BEATS - q, rollSnap(t, q, true)));
+    d = Math.max(0.25, Math.min(d || q, ROLL_BEATS - t));
+    var list = (abs || []).map(function (n) { return Object.assign({}, n); });
+    list.push({ t: t, d: R3(d), midi: rollClampMidi(midi) });
+    return rollSettle(list, list.length - 1);
+  }
+  function rollMove(abs, i, dt, dp, q) {
+    var list = abs.map(function (n) { return Object.assign({}, n); }), n = list[i];
+    if (!n) return { abs: list, sel: -1 };
+    n.t = Math.max(0, Math.min(ROLL_BEATS - n.d, rollSnap(n.t + dt, q || 0.5)));
+    n.midi = rollClampMidi(n.midi + dp);
+    return rollSettle(list, i);
+  }
+  // kéo mép phải tới phách tuyệt đối `end`
+  function rollResize(abs, i, end, q) {
+    q = q || 0.5;
+    var list = abs.map(function (n) { return Object.assign({}, n); }), n = list[i];
+    if (!n) return { abs: list, sel: -1 };
+    n.d = R3(Math.max(q, Math.min(ROLL_BEATS - n.t, rollSnap(end, q) - n.t)));
+    return rollSettle(list, i);
+  }
+  function rollSetDur(abs, i, d) {
+    var list = abs.map(function (n) { return Object.assign({}, n); });
+    if (!list[i]) return { abs: list, sel: -1 };
+    list[i].d = R3(Math.max(0.25, Math.min(ROLL_BEATS - list[i].t, d)));
+    return rollSettle(list, i);
+  }
+  function rollTranspose(abs, i, semi) {
+    var list = abs.map(function (n) { return Object.assign({}, n); });
+    if (!list[i]) return { abs: list, sel: -1 };
+    list[i].midi = rollClampMidi(list[i].midi + semi);
+    return { abs: list, sel: i };
+  }
+  function rollDelete(abs, i) { var list = abs.map(function (n) { return Object.assign({}, n); }); list.splice(i, 1); return { abs: list, sel: -1 }; }
+  // "Nối": nốt vắt qua vạch ô → cắt tại vạch (hai nốt rời); không thì nối với nốt liền sau cùng cao độ thành một nốt dài
+  function rollTie(abs, i) {
+    var list = abs.map(function (n) { return Object.assign({}, n); }), n = list[i];
+    if (!n) return { abs: list, sel: -1, changed: false };
+    var bl = (Math.floor(n.t / 4 + 1e-9) + 1) * 4;
+    if (bl < n.t + n.d - 1e-6) {
+      var rest = { t: bl, d: R3(n.t + n.d - bl), midi: n.midi };
+      n.d = R3(bl - n.t);
+      list.splice(i + 1, 0, rest);
+      return { abs: list, sel: i, changed: true };
+    }
+    list = rollSort(list);
+    var nx = list[i + 1]; n = list[i];
+    if (nx && nx.midi === n.midi && Math.abs(n.t + n.d - nx.t) < 0.02) {
+      n.d = R3(n.d + nx.d); list.splice(i + 1, 1);
+      return { abs: list, sel: i, changed: true };
+    }
+    return { abs: list, sel: i, changed: false };
+  }
+  function rollRange(abs) {
+    var lo = ROLL_LO, hi = ROLL_HI;
+    (abs || []).forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
+    return { lo: lo, hi: hi };
+  }
+
   var api = {
     phoiIntroFromParsed: introFromParsed, phoiParseIntroText: parseIntroText, phoiCompareIntros: compareIntros, phoiMergeIntros: mergeIntros,
     PHOI_SONGS: SONGS, PHOI_LOOP: LOOP, PHOI_KINDS: KINDS, PHOI_KIND_NAMES: KIND_NAMES, PHOI_BOSSA: BOSSA, PHOI_BOSSA_NAMES: BOSSA_NAMES, PHOI_VEL: VEL,
     phoiBarSteps: barSteps, phoiDefaultLayout: defaultLayout, phoiCleanLayout: cleanLayout, phoiLayoutBars: layoutBars, phoiLesson: buildLesson,
     phoiNormIntro: normIntro, phoiBarSums: barSums, phoiReflow: reflow, phoiFillGaps: fillGaps, phoiSetNote: setNoteAt, phoiDeleteNote: deleteNoteAt, phoiInsertNote: insertNote,
     phoiInsertRest: insertRest, phoiToggleTie: toggleTie, phoiClearBar: clearBar, phoiAppendToBar: appendToBar, phoiUndoPush: undoPush, phoiUndoPop: undoPop, PHOI_UNDO_MAX: UNDO_MAX, phoiTieMerge: tieMerge,
+    phoiSuggestPad: suggestPad, phoiPadBar: padBar, phoiRollFromNotes: rollFromNotes, phoiRollToNotes: rollToNotes, phoiRollSnap: rollSnap, phoiRollAdd: rollAdd, phoiRollMove: rollMove, phoiRollResize: rollResize,
+    phoiRollSetDur: rollSetDur, phoiRollTranspose: rollTranspose, phoiRollDelete: rollDelete, phoiRollTie: rollTie, phoiRollRange: rollRange, PHOI_ROLL: { lo: ROLL_LO, hi: ROLL_HI, beats: ROLL_BEATS, snap: ROLL_SNAP },
     phoiQuantize: quantize, phoiParseNotes: parseNotes, phoiNotesToIntro: notesToIntro, phoiTapRhythm: tapRhythm, cleanPhoi: cleanPhoi
   };
   g.PDH = g.PDH || {};
@@ -13997,7 +14156,7 @@
       }
     }
     // ===== Task 24: "Cách phối May Piano" =====
-    var phoiState = { introOpen: false, layoutOpen: false, typeText: '', grid: '8', recBpm: 60, sel: -1, msg: null, edit: 'intro', hist: {}, pk: null, newDur: 1, selBar: -1, editMsg: null };
+    var phoiState = { introOpen: false, layoutOpen: false, typeText: '', grid: '8', recBpm: 60, sel: -1, msg: null, edit: 'intro', hist: {}, pk: null, newDur: 1, selBar: -1, editMsg: null, view: 'grid', redo: {}, roll: { snap: '8', len: 0.5, zoom: 1, sel: -1 }, rollPlay: null };
     var phoiRec = null;      // { mode: 'rec' | 'tap', sch, events, taps, open: {}, bpm, timer }
     function phoiData(id) { return prog.phoi ? (prog.phoi(id) || {}) : {}; }
     function phoiSave(id, patch) {
@@ -14044,6 +14203,7 @@
       var song = findSong(id);
       if (!song) { renderList(); return; }
       stopPractice();
+      phoiRollStopPlay();
       view = 'phoi';
       phoiState.edShown = null;
       app.setKeyboardVisible(!!phoiRec);
@@ -14128,7 +14288,7 @@
     function phoiEditOpen(key) { phoiState.edit = key; phoiState.sel = -1; phoiState.selBar = -1; phoiState.pk = null; phoiState.editMsg = null; }
     function phoiCommit(id, key, ns, sel, noUndo) {
       var st = phoiState;
-      if (!noUndo) { st.hist = st.hist || {}; st.hist[key] = P.phoiUndoPush(st.hist[key], phoiEditNotes(id, key)); }
+      if (!noUndo) { st.hist = st.hist || {}; st.hist[key] = P.phoiUndoPush(st.hist[key], phoiEditNotes(id, key)); st.redo = st.redo || {}; st.redo[key] = []; }
       if (key === 'intro') phoiSave(id, { intro: { v: 2, notes: ns } });
       else { var c = Object.assign({}, phoiData(id).cands || {}); if (ns.length) c[key] = ns; else delete c[key]; phoiSave(id, { cands: c }); }
       st.sel = sel === undefined ? -1 : sel;
@@ -14187,7 +14347,7 @@
     }
     function phoiKbKeydown(e) {
       var st = phoiState;
-      if (view !== 'phoi' || !st.edShown || phoiRec || destroyed || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (view !== 'phoi' || !st.edShown || st.view === 'roll' || phoiRec || destroyed || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       var t = e.target, tg = t && t.tagName ? String(t.tagName).toUpperCase() : '';
       if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return;
       if (e.code === 'KeyZ' || e.code === 'KeyX') {
@@ -14199,6 +14359,15 @@
       phoiKbPress(60 + 12 * phoiKbOct() + PHOI_KB_CODES[e.code]);
     }
     if (g.document && g.document.addEventListener) g.document.addEventListener('keydown', phoiKbKeydown);
+    function phoiRollKeydown(e) {
+      var st = phoiState;
+      if (view !== 'phoi' || st.view !== 'roll' || !st.edShown || !st.rollApi || destroyed || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      var t = e.target, tg = t && t.tagName ? String(t.tagName).toUpperCase() : '';
+      if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return;
+      if (st.rollApi.has()) { e.preventDefault(); st.rollApi.del(); }
+    }
+    if (g.document && g.document.addEventListener) g.document.addEventListener('keydown', phoiRollKeydown);
     function phoiKeyboard(selMidi, redraw) {
       var W = 34, whites = 0, keys = [], blacks = [];
       for (var m = PHOI_KB_LO; m <= PHOI_KB_HI; m++) {
@@ -14218,6 +14387,188 @@
       g.setTimeout(function () { if (box.isConnected) box.scrollLeft = phoiState.kbScroll || 0; }, 0);
       return box;
     }
+    // ---- "Tự xếp nốt": piano roll kéo-thả cho câu Intro / ứng viên (cùng dữ liệu với lưới ô; mỗi thao tác lưu ngay) ----
+    var PR_Z = [{ pb: 40, rh: 18 }, { pb: 56, rh: 22 }, { pb: 76, rh: 26 }, { pb: 104, rh: 30 }];
+    var PR_KEYW = 46, PR_HDR = 30, PR_BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
+    function phoiRollStopPlay() {
+      var p = phoiState.rollPlay;
+      if (!p) return;
+      phoiState.rollPlay = null;
+      if (p.timer) g.clearInterval(p.timer);
+      try { if (app.demoSound) app.demoSound.stop(); } catch (e) { /* bỏ qua */ }
+      if (p.ui) {
+        if (p.ui.ph) p.ui.ph.style.display = 'none';
+        if (p.ui.btn && p.ui.btn.isConnected) p.ui.btn.textContent = '▶ Nghe';
+      }
+    }
+    // nghe tại chỗ: tay phải = giai điệu đang sửa, tay trái = hình dạo (cùng dựng bài và lịch phát với "Nghe thử Intro"), vạch chạy theo phách
+    function phoiRollPlay(id, notes, ui) {
+      phoiRollStopPlay();
+      if (!notes.length || !app.demoSound) return;
+      var cfg = phoiCfg(id, 'intro', { intro: { v: 2, notes: notes } }), les = P.phoiLesson(cfg), p = { id: id, ui: ui };
+      phoiState.rollPlay = p;
+      ui.btn.textContent = '■ Dừng';
+      prepareAudio().then(function (actx) {
+        if (destroyed || view !== 'phoi' || phoiState.rollPlay !== p) return;
+        var sch = P.demoSchedule(les, { bpm: cfg.bpm, split: 60, startMs: now() + 200 }), ch = demoSoundChoice();
+        app.demoSound.onStatus = function () {};
+        app.demoSound.start(P.demoNotes(sch), { output: ch.use, audioCtx: actx });
+        var origin = sch.playStartMs + (cfg.leadIn ? sch.barMs : 0), bm = sch.barMs / 4;
+        p.timer = g.setInterval(function () {
+          if (!ui.ph.isConnected) { phoiRollStopPlay(); return; }
+          var beat = (now() - origin) / bm;
+          if (beat > P.PHOI_ROLL.beats + 0.5 || now() > sch.endMs + 300) { phoiRollStopPlay(); return; }
+          if (beat < 0) { ui.ph.style.display = 'none'; return; }
+          ui.ph.style.display = 'block'; ui.ph.style.left = (beat * ui.pb) + 'px';
+          var sc = ui.scroll, x = PR_KEYW + beat * ui.pb;
+          if (x > sc.scrollLeft + sc.clientWidth - 40 || x < sc.scrollLeft + PR_KEYW) sc.scrollLeft = Math.max(0, x - sc.clientWidth / 3);
+        }, 40);
+      });
+    }
+    function phoiRollEditor(id, key, redraw) {
+      var st = phoiState, rs = st.roll, Zs = PR_Z[rs.zoom] || PR_Z[1], pb = Zs.pb, rh = Zs.rh;
+      var q = P.PHOI_ROLL.snap[rs.snap] || 0.5;
+      var abs = P.phoiRollFromNotes(phoiEditNotes(id, key));
+      var rg = P.phoiRollRange(abs), lo = rg.lo, hi = rg.hi, nRows = hi - lo + 1;
+      var sel = rs.sel >= 0 && rs.sel < abs.length ? rs.sel : -1, n = sel >= 0 ? abs[sel] : null;
+      var hist = (st.hist && st.hist[key]) || [], redo = (st.redo && st.redo[key]) || [];
+      var chords = P.PHOI_LOOP;
+      function yOf(m) { return (hi - m) * rh; }
+      function commit(r) {
+        phoiRollStopPlay();
+        phoiCommit(id, key, P.phoiFillGaps(P.phoiRollToNotes(r.abs)), -1);
+        rs.sel = r.sel; st.editMsg = null; redraw();
+      }
+      var stageW = P.PHOI_ROLL.beats * pb;
+      // nền: hàng cao độ, vạch ô, vạch phách / nét
+      var body = h('div', { class: 'pr-body', 'data-phoi-roll-body': '', style: 'width:' + stageW + 'px;height:' + (nRows * rh) + 'px;background-image:linear-gradient(to right,rgba(128,128,128,.28) 1px,transparent 1px),linear-gradient(to right,rgba(128,128,128,.12) 1px,transparent 1px);background-size:' + pb + 'px 100%,' + (q * pb) + 'px 100%' });
+      for (var m = hi; m >= lo; m--) body.appendChild(h('div', { class: 'pr-row' + (PR_BLACK[m % 12] ? ' pbk' : '') + (m % 12 === 0 ? ' c' : ''), style: 'top:' + yOf(m) + 'px;height:' + rh + 'px' }));
+      for (var b = 0; b <= 8; b++) body.appendChild(h('div', { class: 'pr-bar', style: 'left:' + (b * 4 * pb) + 'px' }));
+      abs.forEach(function (x, i) {
+        var cross = Math.floor(x.t / 4 + 1e-9) !== Math.floor((x.t + x.d - 1e-6) / 4 + 1e-9);
+        body.appendChild(h('div', { class: 'pr-note' + (i === sel ? ' sel' : '') + (cross ? ' cross' : ''), 'data-pr-note': String(i), 'data-midi': String(x.midi), 'data-t': String(x.t), 'data-d': String(x.d),
+          'aria-label': prettyNote(noteName(x.midi)), style: 'left:' + (x.t * pb) + 'px;top:' + yOf(x.midi) + 'px;width:' + Math.max(8, x.d * pb - 1) + 'px;height:' + rh + 'px' },
+          [h('span', { class: 'pn' }, prettyNote(noteName(x.midi))), h('span', { class: 'pr-h', 'data-pr-handle': String(i) })]));
+      });
+      var ph = h('div', { class: 'pr-playhead', style: 'display:none' });
+      body.appendChild(ph);
+      // kéo-thả (chuột + chạm): chạm ô trống = thêm nốt; kéo thân nốt = dời; kéo mép phải = đổi độ dài; chạm nốt = chọn
+      var drag = null;
+      body.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button > 0) return;
+        var el = e.target && e.target.closest ? e.target.closest('.pr-note') : null, rc = body.getBoundingClientRect();
+        var i = el ? Number(el.getAttribute('data-pr-note')) : -1;
+        drag = { i: i, el: el, mode: !el ? 'add' : (e.target.classList.contains('pr-h') ? 'resize' : 'move'), x0: e.clientX, y0: e.clientY, rc: rc, moved: false, id: e.pointerId };
+        if (el) { try { body.setPointerCapture(e.pointerId); } catch (er) { /* bỏ qua */ } }
+      });
+      body.addEventListener('pointermove', function (e) {
+        var dg = drag;
+        if (!dg || dg.id !== e.pointerId || dg.mode === 'add') return;
+        var dx = e.clientX - dg.x0, dy = e.clientY - dg.y0;
+        if (!dg.moved && Math.hypot(dx, dy) < 4) return;
+        dg.moved = true;
+        var x = abs[dg.i];
+        if (dg.mode === 'move') {
+          var nt = Math.max(0, Math.min(P.PHOI_ROLL.beats - x.d, P.phoiRollSnap(x.t + dx / pb, q))), nm = Math.max(lo, Math.min(hi, x.midi - Math.round(dy / rh)));
+          dg.el.style.left = (nt * pb) + 'px'; dg.el.style.top = yOf(nm) + 'px';
+        } else {
+          var ne = Math.max(x.t + q, Math.min(P.PHOI_ROLL.beats, P.phoiRollSnap(x.t + x.d + dx / pb, q)));
+          dg.el.style.width = Math.max(8, (ne - x.t) * pb - 1) + 'px';
+        }
+        e.preventDefault();
+      });
+      body.addEventListener('pointerup', function (e) {
+        var dg = drag;
+        if (!dg || dg.id !== e.pointerId) return;
+        drag = null;
+        var dx = e.clientX - dg.x0, dy = e.clientY - dg.y0;
+        if (!dg.moved) {
+          if (dg.mode === 'add') {
+            var rcx = dg.rc, midi = hi - Math.floor((e.clientY - rcx.top) / rh), t = (e.clientX - rcx.left) / pb;
+            if (midi < lo || midi > hi || t < 0 || t >= P.PHOI_ROLL.beats) return;
+            phoiKbPreview(midi);
+            commit(P.phoiRollAdd(abs, t, midi, rs.len, q));
+          } else { rs.sel = rs.sel === dg.i ? -1 : dg.i; if (rs.sel === dg.i) phoiKbPreview(abs[dg.i].midi); redraw(); }
+          return;
+        }
+        var r;
+        if (dg.mode === 'move') { r = P.phoiRollMove(abs, dg.i, dx / pb, -Math.round(dy / rh), q); if (r.sel >= 0) phoiKbPreview(r.abs[r.sel].midi); }
+        else r = P.phoiRollResize(abs, dg.i, abs[dg.i].t + abs[dg.i].d + dx / pb, q);
+        commit(r);
+      });
+      body.addEventListener('pointercancel', function () { if (drag && drag.moved) { drag = null; redraw(); } else drag = null; });
+      // cột tên nốt (trái) + dải ô / hợp âm (trên)
+      var keycol = h('div', { class: 'pr-keys', style: 'width:' + PR_KEYW + 'px' }, [h('div', { class: 'pr-corner', style: 'height:' + PR_HDR + 'px' })]);
+      for (var m2 = hi; m2 >= lo; m2--) keycol.appendChild(h('div', { class: 'pr-key' + (PR_BLACK[m2 % 12] ? ' pbk' : ''), style: 'height:' + rh + 'px;line-height:' + rh + 'px', 'data-pr-key': String(m2),
+        onclick: (function (mm) { return function () { phoiKbPreview(mm); }; })(m2) }, prettyNote(noteName(m2))));
+      var hdr = h('div', { class: 'pr-hdr', style: 'height:' + PR_HDR + 'px;width:' + stageW + 'px' }, chords.map(function (c, i) {
+        return h('div', { class: 'pr-bh', 'data-pr-bar': String(i), style: 'left:' + (i * 4 * pb) + 'px;width:' + (4 * pb) + 'px' }, [h('b', {}, 'Ô ' + (i + 1)), h('span', { class: 'pc' }, ' ' + c)]);
+      }));
+      var scroll = h('div', { class: 'phoi-roll-scroll', 'data-phoi-roll-scroll': '' }, [h('div', { class: 'pr-inner' }, [keycol, h('div', { class: 'pr-stage' }, [hdr, body])])]);
+      scroll.addEventListener('scroll', function () { rs.sx = scroll.scrollLeft; rs.sy = scroll.scrollTop; });
+      g.setTimeout(function () {
+        if (!scroll.isConnected) return;
+        scroll.scrollLeft = rs.sx || 0;
+        if (rs.sy === undefined) {
+          var mid = abs.length ? (abs.reduce(function (a, x) { return Math.min(a, x.midi); }, 127) + abs.reduce(function (a, x) { return Math.max(a, x.midi); }, 0)) / 2 : 62;
+          scroll.scrollTop = Math.max(0, PR_HDR + (hi - mid + 0.5) * rh - scroll.clientHeight / 2);
+          rs.sy = scroll.scrollTop;
+        } else scroll.scrollTop = rs.sy;
+      }, 0);
+      function fmtD(d) { for (var k = 0; k < DUR_OPTS.length; k++) if (Math.abs(DUR_OPTS[k][0] - d) < 0.01) return DUR_OPTS[k][1]; return P.melodyFmtNum(d) + ' phách'; }
+      var playBtn = btn(st.rollPlay ? '■ Dừng' : '▶ Nghe', 'small primary', function () {
+        if (phoiState.rollPlay) { phoiRollStopPlay(); return; }
+        phoiRollPlay(id, P.phoiRollToNotes(abs), { btn: playBtn, ph: ph, scroll: scroll, pb: pb });
+      }, { 'data-action': 'phoi-roll-play' });
+      st.rollApi = { del: function () { if (sel >= 0) commit(P.phoiRollDelete(abs, sel)); }, has: function () { return sel >= 0; } };
+      var cross = n && Math.floor(n.t / 4 + 1e-9) !== Math.floor((n.t + n.d - 1e-6) / 4 + 1e-9);
+      var tieOk = n && (cross || (abs[sel + 1] && abs[sel + 1].midi === n.midi && Math.abs(n.t + n.d - abs[sel + 1].t) < 0.02));
+      function setLen(d) { rs.len = d; if (n) commit(P.phoiRollSetDur(abs, sel, d)); else redraw(); }
+      return h('div', { class: 'phoi-roll', 'data-phoi-roll': key, 'data-phoi-roll-notes': String(abs.length) }, [
+        h('div', { class: 'row tight wrap' }, [
+          h('span', { class: 'label' }, 'Nét'),
+          h('div', { class: 'seg' }, [['16', '1/16'], ['8', '1/8'], ['4', '1/4']].map(function (o) { return btn(o[1], 'small', function () { rs.snap = o[0]; redraw(); }, { 'aria-pressed': rs.snap === o[0] ? 'true' : 'false', 'data-phoi-snap': o[0] }); })),
+          h('span', { class: 'label' }, 'Thu phóng'),
+          btn('−', 'small', function () { rs.zoom = Math.max(0, rs.zoom - 1); redraw(); }, { 'aria-label': 'Thu nhỏ', 'data-action': 'phoi-roll-zoom-out', disabled: rs.zoom <= 0 ? true : null }),
+          btn('+', 'small', function () { rs.zoom = Math.min(PR_Z.length - 1, rs.zoom + 1); redraw(); }, { 'aria-label': 'Phóng to', 'data-action': 'phoi-roll-zoom-in', disabled: rs.zoom >= PR_Z.length - 1 ? true : null }),
+          playBtn,
+          btn('Hoàn tác' + (hist.length ? ' (' + hist.length + ')' : ''), 'small', function () {
+            var u = P.phoiUndoPop(hist); if (!u) return;
+            phoiRollStopPlay();
+            st.redo = st.redo || {}; st.redo[key] = P.phoiUndoPush(st.redo[key], phoiEditNotes(id, key));
+            st.hist[key] = u.stack; phoiCommit(id, key, u.notes, -1, true); rs.sel = -1; redraw();
+          }, { 'data-action': 'phoi-roll-undo', 'data-phoi-undo': String(hist.length), disabled: hist.length ? null : true }),
+          btn('Làm lại', 'small', function () {
+            var u = P.phoiUndoPop(redo); if (!u) return;
+            phoiRollStopPlay();
+            st.hist[key] = P.phoiUndoPush(st.hist[key], phoiEditNotes(id, key)); st.redo[key] = u.stack;
+            phoiCommit(id, key, u.notes, -1, true); rs.sel = -1; redraw();
+          }, { 'data-action': 'phoi-roll-redo', 'data-phoi-redo': String(redo.length), disabled: redo.length ? null : true }),
+          btn('Áp dụng', 'small primary', function () {
+            phoiRollStopPlay();
+            if (key !== 'intro') {
+              st.hist.intro = P.phoiUndoPush(st.hist.intro, phoiEditNotes(id, 'intro'));
+              phoiSave(id, { intro: { v: 2, notes: phoiEditNotes(id, key).map(function (x) { return Object.assign({}, x); }) } });
+              st.msg = 'Đã dùng ' + PHOI_EDIT_NAMES[key].toLowerCase() + ' làm câu Intro.'; phoiEditOpen('intro');
+            } else st.msg = 'Đã áp dụng câu Intro (' + abs.length + ' nốt).';
+            st.view = 'grid'; redraw();
+          }, { 'data-action': 'phoi-roll-apply' })
+        ]),
+        h('div', { class: 'row tight wrap', 'data-phoi-roll-len': String(rs.len) }, [h('span', { class: 'label' }, n ? 'Độ dài nốt đã chọn' : 'Độ dài nốt mới')].concat(DUR_OPTS.map(function (o) {
+          return btn(o[1], 'small', function () { setLen(o[0]); }, { 'data-phoi-dur': String(o[0]), 'aria-pressed': Math.abs((n ? n.d : rs.len) - o[0]) < 0.01 ? 'true' : 'false' });
+        }))),
+        n ? h('div', { class: 'row tight wrap', 'data-phoi-roll-sel': String(sel) }, [
+          h('b', {}, prettyNote(noteName(n.midi)) + ' · ô ' + (Math.floor(n.t / 4 + 1e-9) + 1) + ' · phách ' + P.melodyFmtNum(n.t - Math.floor(n.t / 4 + 1e-9) * 4 + 1) + ' · ' + fmtD(n.d)),
+          btn('▲', 'small', function () { commit(P.phoiRollTranspose(abs, sel, 1)); phoiKbPreview(n.midi + 1); }, { 'aria-label': 'Lên nửa cung', 'data-action': 'phoi-roll-up' }),
+          btn('▼', 'small', function () { commit(P.phoiRollTranspose(abs, sel, -1)); phoiKbPreview(n.midi - 1); }, { 'aria-label': 'Xuống nửa cung', 'data-action': 'phoi-roll-down' }),
+          btn('Nối', 'small', function () { commit(P.phoiRollTie(abs, sel)); }, { 'data-action': 'phoi-roll-tie', 'aria-pressed': cross ? 'true' : 'false', disabled: tieOk ? null : true, title: cross ? 'Nốt vắt qua vạch ô (đang nối luyến) — bấm để cắt rời tại vạch ô' : 'Nối với nốt liền sau cùng cao độ' }),
+          btn('Xoá', 'small danger', function () { commit(P.phoiRollDelete(abs, sel)); }, { 'data-action': 'phoi-roll-del' })
+        ]) : h('p', { class: 'sub', 'data-phoi-roll-hint': '' }, 'Chạm ô trống để thêm nốt · kéo thân nốt để dời · kéo mép phải để đổi độ dài · chạm nốt để chọn (Delete xoá).'),
+        st.editMsg ? h('p', { class: 'callout hint small', 'data-phoi-editmsg': '' }, st.editMsg) : null,
+        scroll
+      ]);
+    }
+    function R3s(x) { return Math.round(x * 1000) / 1000; }
     function phoiGridEditor(id, d, redraw) {
       var st = phoiState, key = phoiEditKey(id);
       st.edShown = id;
@@ -14235,6 +14586,7 @@
         var items = [];
         view0.forEach(function (x, i) { if (x.bar === b) items.push(i); });
         var bad = view0.length > 0 && Math.abs(sums[b] - 4) > 0.01;
+        var short = bad && items.length > 0 && sums[b] < 4 - 0.01, sug = short ? P.phoiSuggestPad(view0, b) : null;
         rows.push(h('div', { class: 'phoi-grow' + (bad ? ' bad' : '') + (selBar === b ? ' on' : ''), 'data-phoi-bar': b }, [
           btn('Ô ' + (b + 1), 'small', act(function () { st.selBar = selBar === b && !n ? -1 : b; st.sel = -1; }), { 'aria-pressed': selBar === b ? 'true' : 'false', 'data-phoi-bar-sel': b }),
           h('div', { class: 'gn' }, items.length ? items.map(function (i) {
@@ -14242,7 +14594,11 @@
             return btn((x.rest ? 'Lặng' : prettyNote(noteName(x.midi))) + ' ' + durName(x.dur) + (x.tie ? ' ⁀' : ''), 'small' + (x.rest ? ' rest' : ''), act(function () { st.sel = sel === i ? -1 : i; st.selBar = -1; }),
               { 'aria-pressed': sel === i ? 'true' : 'false', 'data-phoi-note': i, 'data-phoi-tie': x.tie ? '1' : null });
           }) : [h('span', { class: 'sub' }, '—')]),
-          h('span', { class: 'gs', 'data-phoi-sum': b, 'data-phoi-sum-ok': bad ? '0' : '1' }, P.melodyFmtNum(sums[b]) + '/4' + (bad ? ' ⚠' : ''))
+          h('span', { class: 'gs', 'data-phoi-sum': b, 'data-phoi-sum-ok': bad ? '0' : '1' }, P.melodyFmtNum(sums[b]) + '/4' + (bad ? ' ⚠' : '') + (short ? ' · thiếu ' + P.melodyFmtNum(R3s(4 - sums[b])) + ' phách' : '')),
+          sug ? h('div', { class: 'gpad', 'data-phoi-pad': b }, [
+            btn('Thêm lặng ở đầu ô', 'small' + (sug === 'start' ? ' primary' : ''), act(function () { phoiOp(id, function (ns) { return P.phoiPadBar(ns, b, 'start'); }); }), { 'data-action': 'phoi-pad-start', 'data-phoi-pad-bar': b, 'data-phoi-pad-suggest': sug === 'start' ? '1' : '0' }),
+            btn('Thêm lặng ở cuối ô', 'small' + (sug === 'end' ? ' primary' : ''), act(function () { phoiOp(id, function (ns) { return P.phoiPadBar(ns, b, 'end'); }); }), { 'data-action': 'phoi-pad-end', 'data-phoi-pad-bar': b, 'data-phoi-pad-suggest': sug === 'end' ? '1' : '0' })
+          ]) : null
         ]));
       })(b);
       function patchSel(p) { return act(function () { phoiOp(id, function (ns) { return P.phoiSetNote(ns, sel, p); }); }); }
@@ -14273,20 +14629,30 @@
       ].concat(pk.mode === 'bar' ? DUR_OPTS.map(function (o) { return btn(o[1], 'small', function () { st.newDur = o[0]; redraw(); }, { 'data-phoi-newdur': String(o[0]), 'aria-pressed': Math.abs((st.newDur || 1) - o[0]) < 0.01 ? 'true' : 'false' }); }).concat([
         btn('Lặng', 'small', function () { var r = phoiOp(id, function (ns) { return P.phoiAppendToBar(ns, pk.bar, null, st.newDur || 1); }); if (r.full) st.pk = null; st.sel = -1; redraw(); }, { 'data-action': 'phoi-bar-rest' })
       ]) : []).concat([btn(pk.mode === 'bar' ? 'Xong' : 'Huỷ', 'small primary', function () { st.pk = null; redraw(); }, { 'data-action': 'phoi-pk-done' })])) : null;
-      return h('div', { class: 'phoi-grid-ed', 'data-phoi-editor': key }, [
+      var viewSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kiểu sửa' }, [['grid', 'Lưới ô'], ['roll', 'Tự xếp nốt']].map(function (o) {
+        return btn(o[1], 'small', function () { st.pk = null; phoiRollStopPlay(); st.view = o[0]; st.roll.sel = -1; redraw(); }, { 'aria-pressed': (st.view === 'roll' ? 'roll' : 'grid') === o[0] ? 'true' : 'false', 'data-phoi-view': o[0] });
+      }));
+      var candBtns = [
+        key !== 'intro' && st.view !== 'roll' ? btn('Áp dụng bản này làm câu Intro', 'small primary', function () {
+          st.hist.intro = P.phoiUndoPush(st.hist.intro, phoiEditNotes(id, 'intro'));
+          phoiSave(id, { intro: { v: 2, notes: phoiEditNotes(id, key).map(function (x) { return Object.assign({}, x); }) } });
+          st.msg = 'Đã dùng ' + PHOI_EDIT_NAMES[key].toLowerCase() + ' làm câu Intro.'; phoiEditOpen('intro'); redraw();
+        }, { 'data-action': 'phoi-cand-apply' }) : null,
+        key !== 'intro' ? btn('Về câu Intro', 'small', function () { phoiEditOpen('intro'); redraw(); }, { 'data-action': 'phoi-edit-intro' }) : null
+      ];
+      if (st.view === 'roll') return h('div', { class: 'phoi-grid-ed', 'data-phoi-editor': key, 'data-phoi-view-now': 'roll' }, [
+        h('div', { class: 'row tight wrap' }, [h('b', {}, 'Sửa: ' + PHOI_EDIT_NAMES[key]), viewSeg].concat(candBtns)),
+        phoiRollEditor(id, key, redraw)
+      ]);
+      return h('div', { class: 'phoi-grid-ed', 'data-phoi-editor': key, 'data-phoi-view-now': 'grid' }, [
         h('div', { class: 'row tight wrap' }, [
           h('b', {}, 'Sửa: ' + PHOI_EDIT_NAMES[key]),
+          viewSeg,
           btn('Hoàn tác' + (hist.length ? ' (' + hist.length + ')' : ''), 'small', function () {
             var u = P.phoiUndoPop(hist); if (!u) return;
             st.hist[key] = u.stack; st.pk = null; phoiCommit(id, key, u.notes, -1, true); st.editMsg = null; redraw();
-          }, { 'data-action': 'phoi-undo', 'data-phoi-undo': String(hist.length), disabled: hist.length ? null : true }),
-          key !== 'intro' ? btn('Áp dụng bản này làm câu Intro', 'small primary', function () {
-            st.hist.intro = P.phoiUndoPush(st.hist.intro, phoiEditNotes(id, 'intro'));
-            phoiSave(id, { intro: { v: 2, notes: phoiEditNotes(id, key).map(function (x) { return Object.assign({}, x); }) } });
-            st.msg = 'Đã dùng ' + PHOI_EDIT_NAMES[key].toLowerCase() + ' làm câu Intro.'; phoiEditOpen('intro'); redraw();
-          }, { 'data-action': 'phoi-cand-apply' }) : null,
-          key !== 'intro' ? btn('Về câu Intro', 'small', function () { phoiEditOpen('intro'); redraw(); }, { 'data-action': 'phoi-edit-intro' }) : null
-        ]),
+          }, { 'data-action': 'phoi-undo', 'data-phoi-undo': String(hist.length), disabled: hist.length ? null : true })
+        ].concat(candBtns)),
         h('div', { class: 'phoi-grid', 'data-phoi-intro-notes': String(phoiEditNotes(id, key).length) }, rows),
         st.editMsg ? h('p', { class: 'callout hint small', 'data-phoi-editmsg': '' }, st.editMsg) : null,
         pkRow, noteRow, barRow,
@@ -14352,7 +14718,7 @@
           phoiCand(id, 'text', r.notes, 'Đọc được ' + r.notes.length + ' nốt từ văn bản' + (r.warnings.length ? ' — ' + r.warnings.length + ' ô lệch phách (xem bên dưới)' : '') + (r.extra ? ' · bỏ ' + r.extra + ' nốt ngoài 8 ô' : '') + '.');
           redraw();
         }, { 'data-action': 'phoi-text-parse' })]),
-        st.textWarn && st.textWarn.length ? h('ul', { class: 'help', 'data-phoi-text-warn': String(st.textWarn.length) }, st.textWarn.map(function (w) { return h('li', {}, 'Ô ' + (w.bar + 1) + ': tổng ' + P.melodyFmtNum(w.sum) + ' phách (cần 4).'); })) : null,
+        st.textWarn && st.textWarn.length ? h('ul', { class: 'help', 'data-phoi-text-warn': String(st.textWarn.length) }, st.textWarn.map(function (w) { return h('li', {}, 'Ô ' + (w.bar + 1) + ': ' + (w.missing ? 'thiếu ' + P.melodyFmtNum(w.missing) + ' phách (tổng ' + P.melodyFmtNum(w.sum) + '/4) — bấm “Sửa bản này” rồi “Thêm lặng ở ' + (w.suggest === 'start' ? 'đầu' : 'cuối') + ' ô”.' : 'tổng ' + P.melodyFmtNum(w.sum) + ' phách (cần 4).')); })) : null,
         phoiXcheck(id, d, redraw),
         edKey !== 'intro' ? ed : null,
         h('div', { class: 'row tight wrap' }, [
