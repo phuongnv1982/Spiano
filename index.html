@@ -69,6 +69,10 @@
   /* --- băng thông báo --- */
   #banner { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--bad); color: var(--bad-ink); font-size: 22px; font-weight: 700; }
   #banner .ico { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--bad-ink); color: var(--bad); display: grid; place-items: center; font-size: 24px; font-weight: 900; }
+  #sync-toast { position: fixed; right: 16px; top: 76px; z-index: 50; max-width: min(420px, 90vw); padding: 12px 16px; border-radius: 10px; background: var(--card, #fff); border: 2px solid var(--ok, #2a7); font-size: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  #sync-toast.bad { border-color: var(--bad, #c33); }
+  #btn-sync { min-width: 56px; font-size: 26px; }
+  #btn-sync.spin { opacity: .6; }
   #notice { padding: 10px 20px; background: var(--warn-bg); color: var(--text); font-size: 18px; }
   #rotate-hint { display: none; padding: 8px 20px; background: var(--surface-2); color: var(--text-dim); font-size: 17px; text-align: center; }
   @media (orientation: portrait) { #rotate-hint { display: block; } }
@@ -1136,10 +1140,12 @@
     <button id="btn-connect" class="btn primary" type="button">Kết nối</button>
     <button id="btn-theory" class="btn" type="button">Lý thuyết</button>
     <button id="btn-insights" class="btn" type="button">Tiến độ</button>
+    <button id="btn-sync" class="btn" type="button" aria-label="Đồng bộ" title="Đồng bộ" hidden>&#8635;</button>
     <button id="btn-settings" class="btn" type="button">Cài đặt</button>
   </header>
   <div id="banner" role="alert" hidden><span class="ico">!</span><span class="txt"></span></div>
   <div id="notice" role="status" hidden></div>
+  <div id="sync-toast" role="status" hidden></div>
   <div id="save-warn" role="status" hidden><span class="txt">Tiến độ không lưu được trên máy này (bộ nhớ trình duyệt bị chặn hoặc đầy).</span><button class="btn small" type="button">Đóng</button></div>
   <div id="rotate-hint">Xoay ngang máy để dễ nhìn hơn</div>
   <main id="screens"></main>
@@ -3193,6 +3199,14 @@
     return out;
   }
   // Ghi sau cùng thắng (theo updatedAt); bằng nhau thì giữ bản thứ nhất.
+  // Task 28: thời điểm sửa gần nhất của từng bài / lời / lựa chọn (khoá 'song:id', 'lyrics:id', 'prefs:id', 'lsync:id') — để gộp "mới nhất thắng"
+  function cleanStamps(raw) {
+    var o = {};
+    if (!isObj(raw)) return o;
+    Object.keys(raw).slice(0, 4000).forEach(function (k) { if (k.length <= 100 && /^(song|lyrics|prefs|lsync):/.test(k) && isNum(raw[k]) && raw[k] > 0) o[k] = raw[k]; });
+    return o;
+  }
+  function maxNum(a, b) { return Math.max(isNum(a) ? a : 0, isNum(b) ? b : 0); }
   function newerMelody(a, b) {
     if (!isObj(a)) return b;
     if (!isObj(b)) return a;
@@ -3397,6 +3411,7 @@
     out.melodies = cleanMelodies(raw.melodies);
     out.arrangements = cleanArrangements(raw.arrangements);
     out.phoi = cleanPhois(raw.phoi);
+    out.stamps = cleanStamps(raw.stamps);
 
     // thống kê luyện tập: luôn chuẩn hóa mềm (bỏ mục hỏng), kể cả khi nhập
     out.stats = ST.normalizeStats(raw.stats);
@@ -3443,7 +3458,7 @@
     return out;
   }
 
-  var KNOWN = ['v', 'stars', 'skipped', 'songs', 'songStars', 'songPrefs', 'lyrics', 'lyricSync', 'melodies', 'arrangements', 'phoi', 'stats', 'coach', 'theory', 'settings', 'statsResetAt', 'progressResetAt'];
+  var KNOWN = ['v', 'stars', 'skipped', 'songs', 'songStars', 'songPrefs', 'lyrics', 'lyricSync', 'melodies', 'arrangements', 'phoi', 'stamps', 'stats', 'coach', 'theory', 'settings', 'statsResetAt', 'progressResetAt'];
   var MAX_UNKNOWN = 8192;
 
   // So sánh nội dung không phụ thuộc thứ tự khóa.
@@ -3501,6 +3516,7 @@
     out.melodies = merge3Map(base.melodies, mine.melodies, theirs.melodies, newerMelody);
     out.arrangements = merge3Map(base.arrangements, mine.arrangements, theirs.arrangements, newerMelody);
     out.phoi = merge3Map(base.phoi, mine.phoi, theirs.phoi, newerMelody);
+    out.stamps = merge3Map(base.stamps, mine.stamps, theirs.stamps, maxNum);
     out.stats = merge3Whole(base.stats, mine.stats, theirs.stats, function (m, t) { return ST.importStats(m, t, {}); });
     out.coach = merge3Whole(base.coach, mine.coach, theirs.coach);
     out.theory = merge3Map(base.theory, mine.theory, theirs.theory, mergeTheoryEntry);
@@ -3532,7 +3548,7 @@
     this.saveBlocked = false;
     this.lastSaveOk = true;          // lần ghi gần nhất có thành công không
     this.onSaveResult = null;        // (ok: boolean) => void, cho UI báo lỗi ghi
-    this._data = { stars: {}, skipped: {}, songs: [], songStars: {}, songPrefs: {}, lyrics: {}, lyricSync: {}, melodies: {}, arrangements: {}, phoi: {}, stats: ST.createStats(), coach: emptyCoach(), theory: {} };
+    this._data = { stars: {}, skipped: {}, songs: [], songStars: {}, songPrefs: {}, lyrics: {}, lyricSync: {}, melodies: {}, arrangements: {}, phoi: {}, stamps: {}, stats: ST.createStats(), coach: emptyCoach(), theory: {} };
     this._statsDirty = false;
     this.settings = defaultSettings();
     this._load();
@@ -3753,6 +3769,14 @@
   // opts.lyrics === false: bỏ lời bài hát (bản sao trong trang khi quá lớn, R29).
   Progress.prototype.export = function (opts) {
     var snap = this._snapshot();
+    if (opts && opts.sync) {
+      // Đồng bộ giữa các máy: không có cài đặt riêng của máy (điểm chia tay, cổng MIDI…) và không có trạng thái huấn luyện của máy;
+      // câu Intro đã áp dụng, tay trái tự xếp, bố cục, số ngón đi theo; ứng viên nháp (cands) thì không.
+      snap = JSON.parse(JSON.stringify(snap));
+      delete snap.settings;
+      delete snap.coach;
+      keysOf(snap.phoi).forEach(function (id) { if (isObj(snap.phoi[id])) delete snap.phoi[id].cands; });
+    }
     if (opts && opts.lyrics === false) {
       snap = JSON.parse(JSON.stringify(snap));
       snap.lyrics = {};
@@ -3797,13 +3821,23 @@
     ['statsResetAt', 'progressResetAt'].forEach(function (k) { if (isNum(d[k])) n[k] = d[k]; else delete n[k]; });
     // ôn lý thuyết: gộp lớn nhất với máy này (nhập lại cùng bản không đổi gì)
     n.theory = mergeTheory(cleanTheory(d.theory), n.theory);
-    n.songs = n.songs.concat((Array.isArray(d.songs) ? d.songs : []).filter(function (x) { return !has(ids, x.id); }));
-    ['songStars', 'songPrefs', 'lyrics', 'lyricSync'].forEach(function (k) {
-      var merged = {};
+    // Task 28: cùng id → bản sửa MỚI HƠN thắng (stamps); bằng nhau / không có dấu → giữ bản của máy này
+    var ds = isObj(d.stamps) ? d.stamps : {}, ns = n.stamps || {};
+    function localWins(key) { return (ds[key] || 0) >= (ns[key] || 0); }
+    var localSongs = Array.isArray(d.songs) ? d.songs : [];
+    var localById = songsById(localSongs);
+    n.songs = n.songs.map(function (x) { return has(localById, x.id) && localWins('song:' + x.id) ? localById[x.id] : x; });
+    n.songs = n.songs.concat(localSongs.filter(function (x) { return !has(ids, x.id); }));
+    n.songStars = (function () { var m = {}; keysOf(d.songStars).forEach(function (id) { m[id] = d.songStars[id]; }); keysOf(n.songStars).forEach(function (id) { m[id] = n.songStars[id]; }); return m; })();
+    [['songPrefs', 'prefs:'], ['lyrics', 'lyrics:'], ['lyricSync', 'lsync:']].forEach(function (kp) {
+      var k = kp[0], merged = {};
       keysOf(d[k]).forEach(function (id) { merged[id] = d[k][id]; });
-      keysOf(n[k]).forEach(function (id) { merged[id] = n[k][id]; });
+      keysOf(n[k]).forEach(function (id) { if (!has(merged, id) || !localWins(kp[1] + id)) merged[id] = n[k][id]; });
       n[k] = merged;
     });
+    var st = {};
+    [ds, ns].forEach(function (o) { Object.keys(o).forEach(function (k) { st[k] = maxNum(st[k], o[k]); }); });
+    n.stamps = st;
     // Task 14: giai điệu — theo từng bài, bản ghi sau cùng thắng (nhập lại cùng bản không đổi gì; dấu xoá cũng tính)
     var mel = {};
     keysOf(d.melodies).forEach(function (id) { mel[id] = d.melodies[id]; });
@@ -3816,7 +3850,12 @@
     n.arrangements = arrs;
     var ph = {};
     keysOf(d.phoi).forEach(function (id) { ph[id] = d.phoi[id]; });
-    keysOf(n.phoi).forEach(function (id) { ph[id] = has(ph, id) ? newerMelody(ph[id], n.phoi[id]) : n.phoi[id]; });
+    keysOf(n.phoi).forEach(function (id) {
+      var loc = has(ph, id) ? ph[id] : null;
+      ph[id] = loc ? newerMelody(loc, n.phoi[id]) : n.phoi[id];
+      // ứng viên nháp (cands) là của máy này và không đi theo đồng bộ: bản trên kho thắng thì vẫn giữ nháp của máy, trừ khi bản đó có nháp riêng
+      if (loc && loc.cands && ph[id] !== loc && !ph[id].cands) ph[id] = Object.assign({}, ph[id], { cands: loc.cands });
+    });
     n.phoi = ph;
     // A-TRIAGE T11-(3): tối đa 30 bài Claude gửi sau khi gộp (bỏ bài Claude gửi cũ nhất, không đụng bài của người dùng)
     while (n.coach.claudeSongs.length > MAX_CLAUDE_SONGS) {
@@ -3924,6 +3963,7 @@
     if (!Array.isArray(this._data.songs)) this._data.songs = [];
     return this._data.songs;
   };
+  Progress.prototype._stamp = function (key) { this._map('stamps')[key] = this.now(); };
   Progress.prototype._map = function (name) {
     if (!isObj(this._data[name])) this._data[name] = {};
     return this._data[name];
@@ -3942,6 +3982,7 @@
     var arr = this._songsArr().filter(function (x) { return x.id !== c.id; });
     arr.unshift(c);
     this._data.songs = arr;
+    this._stamp('song:' + c.id);
     var cs = this._coach().claudeSongs;
     var at = cs.indexOf(c.id);
     if (_fromClaude === true) { if (at < 0) cs.push(c.id); } else if (at >= 0) cs.splice(at, 1);
@@ -4057,6 +4098,7 @@
     var c = cleanPrefs(prefs);
     if (!c) return;
     this._map('songPrefs')[songId] = c;
+    this._stamp('prefs:' + songId);
     this._save();
   };
 
@@ -4075,6 +4117,7 @@
   Progress.prototype.setSongLyrics = function (songId, text) {
     if (!okKey(songId) || typeof text !== 'string') return;
     this._map('lyrics')[songId] = text.slice(0, MAX_LYRICS);
+    this._stamp('lyrics:' + songId);
     this._save();
   };
   Progress.prototype.clearSongLyrics = function (songId) {
@@ -4095,6 +4138,7 @@
     var c = lyricsApi().cleanSync(rec);
     if (!c) return false;
     this._map('lyricSync')[songId] = c;
+    this._stamp('lsync:' + songId);
     this._save();
     return true;
   };
@@ -6373,7 +6417,7 @@
       var init = { method: method, headers: headers(e, opts.accept, body !== undefined), cache: 'no-store' };
       if (body !== undefined) init.body = JSON.stringify(body);
       return Promise.resolve().then(function () { return e.fetch(url, init); }).then(function (res) {
-        var retry = res.status >= 500 || (method === 'PUT' && res.status === 409);
+        var retry = res.status >= 500 || (method === 'PUT' && res.status === 409 && !opts.noConflictRetry);
         if (retry && tries < 3) return e.sleep(e.retryMs[Math.min(tries - 1, e.retryMs.length - 1)]).then(once);
         return res;
       }, function () {
@@ -6651,12 +6695,93 @@
   function removePending(s, job) { var c = cleanStore(s); c.jobs = c.jobs.filter(function (j) { return j.job !== job; }); return c; }
   function pendingFor(s, songId) { var l = cleanStore(s).jobs.filter(function (j) { return j.songId === songId; }); return l.length ? l[l.length - 1] : null; }
 
+  // ---------- Đồng bộ giữa các máy: một tệp sync/spiano-backup.json trong CHÍNH kho riêng này ----------
+  // (đường dẫn sync/** không nằm trong inbox/** nên không kích chạy máy chủ chuyển bản nhạc). Kéo → gộp (cùng luật "Sao lưu → Nhập") → đẩy.
+  var SYNC_PATH = 'sync/spiano-backup.json';
+  var SYNC_KEY = 'pdh.sync.v1';
+  var SYNC_TRIES = 3;
+  function fromBase64(b64) {
+    var bin = g.atob(String(b64 || '').replace(/\s+/g, ''));
+    var u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(u8);
+  }
+  // → { text, sha } | null (chưa có tệp)
+  function syncPull(e) {
+    var url = '/repos/' + encPath(e.rp.full) + '/contents/' + encPath(SYNC_PATH);
+    return call(e, 'GET', url).then(function (res) {
+      if (res.status === 404) return null;
+      if (!res.ok) return resError(res).then(function (ae) { throw ae || fail('http', 'GitHub trả lỗi ' + res.status + ' khi tải bản đồng bộ.'); });
+      return res.json().then(function (j) {
+        if (!j || typeof j.sha !== 'string') throw fail('http', 'Phản hồi của GitHub không đọc được — thử lại sau.');
+        if (j.encoding === 'base64' && typeof j.content === 'string' && j.content) return { text: fromBase64(j.content), sha: j.sha };
+        // tệp lớn (> 1 MB): GitHub không kèm nội dung → tải bản thô
+        return call(e, 'GET', url, undefined, { accept: 'application/vnd.github.raw' }).then(function (r2) {
+          if (!r2.ok) throw fail('http', 'GitHub trả lỗi ' + r2.status + ' khi tải bản đồng bộ.');
+          return r2.text();
+        }).then(function (t) { return { text: t, sha: j.sha }; });
+      }, function () { throw fail('http', 'Phản hồi của GitHub không đọc được — thử lại sau.'); });
+    });
+  }
+  // → true | 'conflict' (sha cũ: có người ghi trước)
+  function syncPush(e, text, sha, message) {
+    var url = '/repos/' + encPath(e.rp.full) + '/contents/' + encPath(SYNC_PATH);
+    var body = { message: message, content: toBase64(utf8(text)) };
+    if (sha) body.sha = sha;
+    return call(e, 'PUT', url, body, { noConflictRetry: true }).then(function (res) {
+      if (res.status === 200 || res.status === 201) return true;
+      if (res.status === 409 || res.status === 422) return 'conflict';
+      return resError(res).then(function (ae) { throw ae || fail('http', 'Đẩy bản đồng bộ không được (GitHub trả lỗi ' + res.status + ').'); });
+    });
+  }
+  // prog: Progress (export({ sync: true }) / import). Lỗi → Error có code; dữ liệu trên máy không bao giờ bị mất
+  // (import hoàn tác khi lỗi; chỉ gộp thêm vào máy, không xoá). → { pulled, pushed, tries }
+  function syncRun(cfg, prog, opts) {
+    opts = opts || {};
+    var e;
+    try { e = env(cfg); } catch (x) { return Promise.reject(x); }
+    var msg = 'sync: ' + String(opts.device || 'máy').replace(/[\r\n]+/g, ' ').slice(0, 40);
+    function attempt(n) {
+      return syncPull(e).then(function (remote) {
+        if (remote) {
+          try { prog.import(remote.text); } catch (x) {
+            throw fail('format', x && x.code === 'save_failed' ? 'Không lưu được bản gộp trên máy này (dữ liệu quá lớn) — dữ liệu máy giữ nguyên.' : 'Bản đồng bộ trên GitHub không đọc được — dữ liệu máy này giữ nguyên.');
+          }
+        }
+        var text = prog.export({ sync: true });
+        if (remote && remote.text === text) return { pulled: !!remote, pushed: false, tries: n };
+        return syncPush(e, text, remote ? remote.sha : null, msg).then(function (r) {
+          if (r === true) return { pulled: !!remote, pushed: true, tries: n };
+          if (n >= SYNC_TRIES) throw fail('conflict', 'Máy khác đang đồng bộ cùng lúc — chờ một chút rồi bấm Đồng bộ lại.');
+          return attempt(n + 1);
+        });
+      });
+    }
+    return ensureAccess(cfg).then(function () { return attempt(1); });
+  }
+  function syncLoadPrefs(storage) {
+    var o = {};
+    try { var t = storage && storage.getItem(SYNC_KEY); o = t ? JSON.parse(t) : {}; } catch (x) { o = {}; }
+    if (!isObj(o)) o = {};
+    return { device: typeof o.device === 'string' ? o.device.slice(0, 30) : '', auto: o.auto === true, last: isFinite(o.last) ? Number(o.last) : 0 };
+  }
+  function syncSavePrefs(storage, p) {
+    try { storage.setItem(SYNC_KEY, JSON.stringify(syncLoadPrefs({ getItem: function () { return JSON.stringify(p); } }))); return true; } catch (x) { return false; }
+  }
+  function syncDeviceDefault(ua) {
+    ua = String(ua || '');
+    if (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return 'Tablet';
+    if (/iPhone|Mobile/i.test(ua)) return 'Điện thoại';
+    return 'PC';
+  }
+
   var api = {
     OMR_DEFAULTS: DEFAULTS, OMR_DEFAULT_REPO: DEFAULT_REPO, OMR_STORE_KEY: STORE_KEY, OMR_MAX_PDF: MAX_PDF,
     omrParseRepo: parseRepo, omrMaskToken: maskToken, omrOkToken: okToken, omrToBase64: toBase64, omrJobId: jobId, omrPlanUpload: planUpload,
     omrFitSize: fitSize, omrCheckAccess: checkAccess, omrSubmitJob: submitJob, omrPollJob: pollJob, omrFetchResult: fetchResult,
     omrParseResult: parseResult, omrReadTexts: readTexts, omrJoinTexts: joinTexts, omrRateLimitMinutes: rateLimitMinutes, omrLoadStore: loadStore, omrSaveStore: saveStore, omrAddPending: addPending, omrRemovePending: removePending,
-    omrPendingFor: pendingFor
+    omrPendingFor: pendingFor,
+    syncRun: syncRun, syncPull: function (cfg) { return Promise.resolve().then(function () { return syncPull(env(cfg)); }); }, syncLoadPrefs: syncLoadPrefs, syncSavePrefs: syncSavePrefs, syncDeviceDefault: syncDeviceDefault, SYNC_PATH: SYNC_PATH
   };
   g.PDH = g.PDH || {};
   Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
@@ -8184,6 +8309,39 @@
   }
   function layoutBars(layout) { return (layout || []).reduce(function (n, s) { return n + 8 * s.loops; }, 0) + 1; }   // + ô kết giữ C
 
+  // ---- Task 28: số ngón tự đặt theo bài phối ----
+  function fingerKey(kind, opt) { return kind + (kind === 'bossa' ? ':' + opt.bossa : '') + (kind === 'r2t' && opt.split !== '22' ? ':' + opt.split : ''); }
+  function mergeFix(a, b) {
+    var out = {};
+    [a, b].forEach(function (m) { Object.keys(m || {}).forEach(function (k) { out[k] = (out[k] || []).concat(m[k]); }); });
+    return out;
+  }
+  // { khoá: [{ bar, beat, midi, f }] } (nhận cả dạng gói [bar, beat, midi, f])
+  function cleanFingers(raw) {
+    var out = {};
+    if (!isObj(raw)) return out;
+    Object.keys(raw).slice(0, 40).forEach(function (k) {
+      if (!/^[A-Za-z0-9:]{1,24}$/.test(k) || !Array.isArray(raw[k])) return;
+      var list = [];
+      raw[k].slice(0, 400).forEach(function (x) {
+        var o = Array.isArray(x) ? { bar: x[0], beat: x[1], midi: x[2], f: x[3] } : x;
+        if (isObj(o) && Number.isInteger(o.bar) && o.bar >= -1 && o.bar < 400 && isNum(o.beat) && o.beat >= 0 && o.beat < 4 && Number.isInteger(o.midi) && o.midi >= 21 && o.midi <= 108 && Number.isInteger(o.f) && o.f >= 1 && o.f <= 5)
+          list.push({ bar: o.bar, beat: Math.round(o.beat * 1000) / 1000, midi: o.midi, f: o.f });
+      });
+      list.sort(function (a, b) { return a.bar - b.bar || a.beat - b.beat || a.midi - b.midi; });
+      if (list.length) out[k] = list;
+    });
+    return out;
+  }
+  // đặt / bỏ (f = null) một số ngón → bản sao của `fingers`
+  function setPhoiFinger(fingers, key, bar, beat, midi, f) {
+    var all = cleanFingers(fingers);
+    var list = (all[key] || []).filter(function (x) { return !(x.bar === bar && Math.abs(x.beat - beat) < 0.02 && x.midi === midi); });
+    if (f) list.push({ bar: bar, beat: beat, midi: midi, f: f });
+    if (list.length) all[key] = list; else delete all[key];
+    return cleanFingers(all);
+  }
+
   // ---- sinh bài tập ----
   // cfg: { songId, kind, shift, bpm, split, bossa, chat4, intro, layout }
   function buildLesson(cfg) {
@@ -8242,7 +8400,17 @@
     if (cfg.kind === 'intro' && secs.length && secs[0].kind === 'lead') lesson.phoi.leadBar = true;      // ô 0 = "Dạo trước · tay trái"; ô giai điệu đánh số 1–8
     if (custom) lesson.phoi.lhCustom = true;
     if (Object.keys(scale).length) lesson.barScale = scale;
-    lesson.fingerFix = ff;
+    // Task 28: số ngón người học tự đặt (cfg.fingers = { khoá bài: [{ bar, beat, midi (giọng C), f }] }) đè lên số ngón mặc định; ô tính từ ô 1 của giai điệu (trừ ô dạo trước)
+    var key = fingerKey(cfg.kind, opt), off = lesson.phoi.leadBar ? 1 : 0, own = {};
+    cleanFingers(cfg.fingers)[key] && cleanFingers(cfg.fingers)[key].forEach(function (o) {
+      var k2 = o.bar + off;
+      if (k2 < 0 || k2 >= bars.length) return;
+      (own[k2] = own[k2] || []).push({ beat: o.beat, midi: o.midi + shift, f: o.f });
+    });
+    lesson.fingerBase = ff;
+    lesson.fingerOwn = own;
+    lesson.fingerFix = mergeFix(ff, own);
+    lesson.fingerRef = { phoi: true, key: key, shift: shift, off: off };
     return lesson;
   }
 
@@ -8342,6 +8510,8 @@
       if (raw.intro.lhMode === 'custom' && Array.isArray(raw.intro.lh)) { out.intro.lh = cleanLh(raw.intro.lh); out.intro.lhMode = 'custom'; }
       else if (Array.isArray(raw.intro.lh) && raw.intro.lh.length) out.intro.lh = cleanLh(raw.intro.lh);
     }
+    var fgs = cleanFingers(raw.fingers);
+    if (Object.keys(fgs).length) out.fingers = fgs;
     if (raw.leadIn === false) out.leadIn = false;
     if (raw.lastBar === '4' || raw.lastBar === '8' || raw.lastBar === 'hold') out.lastBar = raw.lastBar;
     // ứng viên để kiểm tra chéo: từ ảnh / file bản nhạc và từ văn bản
@@ -8783,7 +8953,7 @@
     phoiInsertRest: insertRest, phoiToggleTie: toggleTie, phoiClearBar: clearBar, phoiAppendToBar: appendToBar, phoiUndoPush: undoPush, phoiUndoPop: undoPop, PHOI_UNDO_MAX: UNDO_MAX, phoiTieMerge: tieMerge,
     phoiSuggestPad: suggestPad, phoiPadBar: padBar, phoiRollFromNotes: rollFromNotes, phoiRollToNotes: rollToNotes, phoiRollSnap: rollSnap, phoiRollAdd: rollAdd, phoiRollMove: rollMove, phoiRollResize: rollResize,
     phoiRollSetDur: rollSetDur, phoiRollTranspose: rollTranspose, phoiRollDelete: rollDelete, phoiRollTie: rollTie, phoiRollRange: rollRange, phoiLhToAbs: lhToAbs, phoiLhFromAbs: lhFromAbs, phoiLhMerge: lhMerge, phoiCleanLh: cleanLh, phoiGenLh: genLh, phoiIntroLhSteps: introLhSteps, phoiLhCustom: lhCustom, PHOI_ROLL: { lo: ROLL_LO, hi: ROLL_HI, beats: ROLL_BEATS, snap: ROLL_SNAP },
-    phoiQuantize: quantize, phoiParseNotes: parseNotes, phoiNotesToIntro: notesToIntro, phoiTapRhythm: tapRhythm, cleanPhoi: cleanPhoi
+    phoiQuantize: quantize, phoiParseNotes: parseNotes, phoiNotesToIntro: notesToIntro, phoiTapRhythm: tapRhythm, cleanPhoi: cleanPhoi, phoiSetFinger: setPhoiFinger, phoiCleanFingers: cleanFingers
   };
   g.PDH = g.PDH || {};
   Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
@@ -14257,7 +14427,7 @@
     function phoiCfg(id, kind, extra) {
       var d = phoiData(id);
       var cfg = Object.assign({ songId: id, kind: kind, shift: d.shift || 0, bpm: d.bpm || 72, split: d.split || '22', bossa: d.bossa || 'A', chat4: !!d.chat4, intro: d.intro || null, layout: d.layout || null,
-        leadIn: d.leadIn !== false, lastBar: d.lastBar || '8' }, extra || {});
+        leadIn: d.leadIn !== false, lastBar: d.lastBar || '8', fingers: d.fingers || null }, extra || {});
       if (extra && extra.intro) cfg.intro = withLh(d.intro, extra.intro);       // "Nghe thử" một bản nháp: vẫn dùng tay trái tự xếp đã lưu
       return cfg;
     }
@@ -14268,6 +14438,12 @@
       if (!song) return;
       var lesson = P.phoiLesson(phoiCfg(id, kind, extra));
       if (extra && extra.title) lesson.title = extra.title;
+      // Task 28: "Sửa số ngón" trong mọi bài phối — lưu vào dữ liệu phối của bài (cùng bản sao lưu / đồng bộ)
+      lesson.fingerRef.songId = id;
+      lesson.fingerRef.save = function (bar, beat, midi, f) {
+        phoiSave(id, { fingers: P.phoiSetFinger(phoiData(id).fingers, lesson.fingerRef.key, bar, beat, midi, f) });
+        return P.phoiCleanFingers(phoiData(id).fingers)[lesson.fingerRef.key] || [];
+      };
       stopPractice();
       view = 'practice';
       root.textContent = '';
@@ -15428,6 +15604,7 @@
     var omrOpen = params.focus === 'omr';
     var omrMsg = null;
     function renderOmrCard() {
+      syncRefreshUi();
       var st = P.omrLoadStore(g.localStorage);
       omrCard.textContent = '';
       omrCard.classList.toggle('wide', omrOpen);     // mở thiết lập: cả hàng (ô nhập + hướng dẫn)
@@ -15477,6 +15654,30 @@
     }
     renderOmrCard();
     grid.appendChild(omrCard);
+
+    // Task 28: Đồng bộ giữa các máy — dùng chung kho + mã với thẻ trên; tệp sync/spiano-backup.json (không gồm mã, cài đặt máy)
+    var syncCard = h('div', { class: 'card', 'data-card': 'sync' });
+    function renderSyncCard() {
+      var pr = P.syncLoadPrefs(g.localStorage), has = !!syncCfg();
+      syncCard.textContent = '';
+      syncCard.appendChild(h('h3', {}, 'Đồng bộ giữa các máy (GitHub)'));
+      syncCard.appendChild(h('p', { class: 'help' }, 'Gộp tiến độ, bài phối (Câu Intro, tay trái, bố cục), số ngón, bài Piano và bản nhạc giữa các máy qua kho GitHub riêng ở thẻ bên cạnh. Mã GitHub và cài đặt riêng của từng máy không được gửi đi.'));
+      if (!has) syncCard.appendChild(h('p', { class: 'help', 'data-sync-need': '' }, 'Cần mã GitHub — nhập ở thẻ “Chuyển bản nhạc (GitHub)” trước.'));
+      var nameIn = h('input', { type: 'text', class: 'omr-in', 'data-field': 'sync-device', value: pr.device || syncDeviceName(), maxlength: '30', autocomplete: 'off', 'aria-label': 'Tên máy' });
+      nameIn.addEventListener('change', function () {
+        var p2 = P.syncLoadPrefs(g.localStorage); p2.device = nameIn.value.trim().slice(0, 30); P.syncSavePrefs(g.localStorage, p2); renderSyncCard();
+      });
+      syncCard.appendChild(h('label', { class: 'field' }, [h('span', { class: 'label' }, 'Tên máy này'), nameIn]));
+      var autoBox = h('input', { type: 'checkbox', 'data-field': 'sync-auto' });
+      autoBox.checked = pr.auto;
+      autoBox.addEventListener('change', function () { var p2 = P.syncLoadPrefs(g.localStorage); p2.auto = autoBox.checked; P.syncSavePrefs(g.localStorage, p2); if (p2.auto) syncSchedule(); });
+      syncCard.appendChild(h('label', { class: 'checkrow' }, [autoBox, h('span', {}, 'Tự đồng bộ khi mở app và sau mỗi buổi tập')]));
+      syncCard.appendChild(h('div', { class: 'row' }, [btn('Đồng bộ', 'primary', function () { syncNow(); }, { 'data-action': 'sync-now', disabled: !has || syncCtl.running ? true : null })]));
+      syncCard.appendChild(h('div', { class: 'msg' + (syncCtl.err ? ' bad' : !syncCtl.running && pr.last ? ' ok' : ''), 'data-sync-status': syncCtl.err ? 'error' : syncCtl.running ? 'running' : pr.last ? 'ok' : 'none', role: 'status' }, syncStatusText()));
+    }
+    renderSyncCard();
+    syncCtl.onChange = function () { if (syncCard.isConnected) renderSyncCard(); };
+    grid.appendChild(syncCard);
     if (omrOpen) g.setTimeout(function () { try { omrCard.scrollIntoView({ block: 'start' }); } catch (e) { /* bỏ qua */ } }, 0);
 
 
@@ -16116,9 +16317,20 @@
     var fingEd = null;     // { bar, sel: { i, midi } | null } — mở sẵn khi vào từ "Sửa số ngón" (params.fingerEdit)
     function melBars() { var out = []; for (var b = 0; b < l.bars.length; b++) { var ms = P.melodyBarSteps(l, b, splitPt()); if (ms && ms.some(function (x) { return x.play === 'notes' || x.play === 'melody'; })) out.push(b); } return out; }
     function firstMelBar() { var mb = melBars(); return mb.length ? mb[0] : 0; }
-    function canEditFingers() { return !!(l.fingerRef && l.fingerRef.songId && app.progress && app.progress.arrangement && (l.melodyBars || l.soloBars) && melBars().length); }
+    function canEditFingers() { return !!(l.fingerRef && (l.fingerRef.phoi ? typeof l.fingerRef.save === 'function' : (l.fingerRef.songId && app.progress && app.progress.arrangement)) && (l.melodyBars || l.soloBars) && melBars().length); }
     function saveFinger(st, midi, f) {
       var ref = l.fingerRef;
+      if (ref.phoi) {
+        // Task 28: bài phối — số ngón lưu cùng dữ liệu phối của bài (ô tính từ ô 1 của giai điệu; giọng C), đồng bộ giữa các máy
+        var list = ref.save(st.bar0 - ref.off, st.beat, midi - ref.shift, f) || [];
+        var own = {};
+        list.forEach(function (o) { var k2 = o.bar + ref.off; if (k2 >= 0 && k2 < l.bars.length) (own[k2] = own[k2] || []).push({ beat: o.beat, midi: o.midi + ref.shift, f: o.f }); });
+        var all = {};
+        [l.fingerBase || {}, own].forEach(function (m) { Object.keys(m).forEach(function (k) { all[k] = (all[k] || []).concat(m[k]); }); });
+        l.fingerOwn = own; l.fingerFix = all;
+        fingCache = null; barSteps = {};
+        return;
+      }
       var a = app.progress.arrangement(ref.songId);
       if (!a) return;
       var written = (st.play === 'melody' && typeof st.written === 'number' ? st.written : midi) - ref.shift;
@@ -16135,7 +16347,7 @@
       var bars = melBars();
       var bar = fingEd.bar;
       var steps = (P.melodyBarSteps(l, bar, splitPt()) || []).map(function (x, i) { return Object.assign({ i: i, bar0: bar }, x); }).filter(function (x) { return x.play === 'notes' || x.play === 'melody'; });
-      var fixed = (l.fingerFix && l.fingerFix[bar]) || [];
+      var fixed = ((l.fingerOwn || l.fingerFix) && (l.fingerOwn || l.fingerFix)[bar]) || [];
       var k = bars.indexOf(bar);
       function go(d) { fingEd = { bar: bars[Math.max(0, Math.min(bars.length - 1, k + d))], sel: null }; renderSetup(); }
       var rows = ['R', 'L'].map(function (hand) {
@@ -16433,6 +16645,7 @@
       var patDemoBtn = isPattern && !quick ? ibtn('play', 'Nghe thử bài này (không chấm điểm)', 'demo', function () { startDemo(); }, { 'data-action': 'demo' }, 'Nghe thử') : null;
       var fedBtn = canEditFingers() ? btn('Sửa số ngón', 'small', function () { fingEd = { bar: firstMelBar(), sel: null }; renderSetup(); }, { 'data-action': 'finger-edit' }) : null;
       root.appendChild(h('div', { class: 'setup-fing' }, [fingButton(), patDemoBtn, fedBtn,
+        fedBtn && l.phoi && l.phoi.kind === 'intro' ? h('span', { class: 'lead finger-hint', 'data-finger-hint': '' }, 'Ngón chưa đúng? Chạm \'Sửa số ngón\' để chỉnh từng nốt — app tính lại các nốt xung quanh.') : null,
         l.id === 'c1-b1' && fingersOn() ? h('span', { class: 'lead finger-intro', 'data-finger-intro': '' }, 'Số trên phím là ngón tay: 1 là ngón cái, 5 là ngón út.') : null,
         detailBtn]));
       var controls = h('div', { class: 'setup-grid' });
@@ -17637,10 +17850,78 @@
   // ---------- R29: bản sao tiến độ trong trang ----------
   // Sau mỗi lượt tập, sau khi nhập / thêm bài / sửa lời: ghi piano/backup (gom trong 5 s, một người ghi, chỉ khi đổi).
   function scheduleBackup() {
+    syncSchedule();   // Task 28
     if (!coach.bridge || !syncOn()) return;
     var b = coach.backup;
     if (b.timer !== null) g.clearTimeout(b.timer);
     b.timer = g.setTimeout(function () { b.timer = null; doBackup(); }, PUSH_DEBOUNCE_MS);
+  }
+
+  // ---------- Task 28: Đồng bộ giữa các máy qua kho GitHub riêng (cùng mã / kho với "Chuyển bản nhạc") ----------
+  // Chỉ gọi mạng khi người học bấm Đồng bộ — hoặc đã bật "Tự đồng bộ" (khi mở app và sau mỗi buổi tập, gom 30 s). Mặc định tắt.
+  function lsx() { try { return g.localStorage; } catch (e) { return null; } }     // bộ nhớ bị chặn → null (không ném lỗi)
+  var SYNC_DEBOUNCE_MS = 30000;
+  var syncCtl = { running: false, timer: null, err: null, onChange: null, toastTimer: null };
+  function syncCfg() { var st = P.omrLoadStore(lsx()); return st.token ? { repo: st.repo, token: st.token } : null; }
+  function syncDeviceName() { var pr = P.syncLoadPrefs(lsx()); return pr.device || P.syncDeviceDefault(g.navigator && g.navigator.userAgent); }
+  function two2(n) { return (n < 10 ? '0' : '') + n; }
+  function syncStatusText() {
+    var pr = P.syncLoadPrefs(lsx());
+    if (syncCtl.running) return 'Đang đồng bộ…';
+    if (syncCtl.err) return syncCtl.err;
+    if (!pr.last) return 'Chưa đồng bộ lần nào.';
+    var d = new Date(pr.last);
+    return 'Đã đồng bộ lúc ' + two2(d.getHours()) + ':' + two2(d.getMinutes()) + ' · máy: ' + syncDeviceName();
+  }
+  function syncToast(text, bad) {
+    var el = g.document && g.document.getElementById('sync-toast');
+    if (!el) return;
+    el.textContent = text; el.hidden = false; el.className = bad ? 'bad' : '';
+    if (syncCtl.toastTimer) g.clearTimeout(syncCtl.toastTimer);
+    syncCtl.toastTimer = g.setTimeout(function () { el.hidden = true; }, bad ? 8000 : 3000);
+  }
+  function syncRefreshUi() {
+    var b = refs.syncBtn;
+    if (b) {
+      b.hidden = !syncCfg();
+      b.disabled = syncCtl.running;
+      b.setAttribute('aria-busy', syncCtl.running ? 'true' : 'false');
+      b.classList.toggle('spin', syncCtl.running);
+    }
+    if (syncCtl.onChange) syncCtl.onChange();
+  }
+  function syncErrText(x) {
+    var m = x && x.message ? x.message : 'Không đồng bộ được.';
+    return m + ' Dữ liệu trên máy này vẫn nguyên.';
+  }
+  function syncNow() {
+    if (syncCtl.running) return Promise.resolve(false);
+    var cfg = syncCfg();
+    if (!cfg) { syncCtl.err = 'Chưa có mã GitHub — nhập ở thẻ “Chuyển bản nhạc (GitHub)” trước.'; syncRefreshUi(); return Promise.resolve(false); }
+    if (g.navigator && g.navigator.onLine === false) {
+      syncCtl.err = 'Máy đang offline — chưa đồng bộ được. Dữ liệu trên máy này vẫn nguyên.'; syncRefreshUi(); syncToast(syncCtl.err, true);
+      return Promise.resolve(false);
+    }
+    if (syncCtl.timer !== null) { g.clearTimeout(syncCtl.timer); syncCtl.timer = null; }
+    syncCtl.running = true; syncCtl.err = null; syncRefreshUi();
+    return P.syncRun(cfg, app.progress, { device: syncDeviceName() }).then(function () {
+      var pr = P.syncLoadPrefs(lsx()); pr.last = Date.now(); P.syncSavePrefs(lsx(), pr);
+      syncCtl.running = false; syncRefreshUi();
+      syncToast(syncStatusText(), false);
+      var inst = app.current && app.current.instance;
+      if (inst && typeof inst.onProgress === 'function') { try { inst.onProgress(); } catch (e) { /* bỏ qua */ } }
+      return true;
+    }, function (x) {
+      syncCtl.running = false; syncCtl.err = syncErrText(x); syncRefreshUi(); syncToast(syncCtl.err, true);
+      return false;
+    });
+  }
+  function syncAutoOn() { return !!syncCfg() && P.syncLoadPrefs(lsx()).auto; }
+  // gọi sau mỗi lần tiến độ đổi đáng kể (cùng chỗ với bản sao trong trang): chỉ khi bật "Tự đồng bộ"
+  function syncSchedule() {
+    if (!syncAutoOn()) return;
+    if (syncCtl.timer !== null) g.clearTimeout(syncCtl.timer);
+    syncCtl.timer = g.setTimeout(function () { syncCtl.timer = null; if (syncAutoOn()) syncNow(); }, SYNC_DEBOUNCE_MS);
   }
   // F1: dấu bản sao máy này ghi / khôi phục lần cuối (theo máy) — để biết bản đang lưu có phải của máy khác không
   var BACKUP_OWN_KEY = 'pdh.backup.v1';
@@ -18327,6 +18608,7 @@
     refs.sections = {};
     refs.back = d.getElementById('btn-back');
     refs.settingsBtn = d.getElementById('btn-settings');
+    refs.syncBtn = d.getElementById('btn-sync');
     refs.insightsBtn = d.getElementById('btn-insights');
     refs.theoryBtn = d.getElementById('btn-theory');
     refs.connectBtn = d.getElementById('btn-connect');
@@ -18385,6 +18667,9 @@
 
     refs.back.addEventListener('click', function () { showScreen('home'); });
     refs.settingsBtn.addEventListener('click', function () { showScreen('settings'); });
+    if (refs.syncBtn) refs.syncBtn.addEventListener('click', function () { syncNow(); });
+    syncRefreshUi();
+    if (syncAutoOn()) g.setTimeout(function () { syncNow(); }, 800);     // tự đồng bộ khi mở app
     if (refs.insightsBtn) refs.insightsBtn.addEventListener('click', function () { showScreen('insights'); });
     if (refs.theoryBtn) refs.theoryBtn.addEventListener('click', function () { showScreen('theory'); });
     refs.connectBtn.addEventListener('click', function () { app.connect(); });
