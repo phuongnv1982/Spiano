@@ -404,7 +404,7 @@
   /* Task 24: Cách phối May Piano */
   .phoi-entry { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
   .phoi-list { display: flex; flex-direction: column; gap: 8px; }
-  .phoi-item { display: flex; align-items: center; gap: 10px; }
+  .phoi-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .phoi-item .lesson { flex: 1 1 auto; }
   .phoi-ctl { flex-wrap: wrap; }
   .phoi-intro, .phoi-layout { display: flex; flex-direction: column; gap: 10px; }
@@ -13886,6 +13886,8 @@
         eyebrow: song.title + ' · Cách phối May Piano' + (d.shift === 2 ? ' · Tone D' : ' · Tone C'),
         autoStart: false, demo: !!demoNow, statsId: lesson.id, exitLabel: 'Về các bài phối',
         onExit: function () { stopPractice(); if (!destroyed) renderPhoi(id); },
+        // nghe thử bấm từ trang phối: hết / dừng thì về lại trang phối (giữ nguyên bảng Intro / bố cục đang mở)
+        onDemoEnd: demoNow ? function () { stopPractice(); if (!destroyed) renderPhoi(id); } : null,
         // chia tay của "Rải hai tay" đổi ngay trong màn chuẩn bị
         extraSetup: kind === 'r2t' ? function () {
           var cur = phoiData(id).split || '22';
@@ -13933,6 +13935,8 @@
             h('span', { class: 'n' }, String(i + 1)),
             h('span', { class: 't' }, P.PHOI_KIND_NAMES[k] + (k === 'bossa' ? ' (nhịp ' + (d.bossa || 'A') + ')' : '') + (dis ? ' — cần câu Intro của bạn' : ''))
           ]),
+          dis ? h('button', { class: 'btn ibtn with-text', type: 'button', disabled: true, 'aria-label': 'Nghe thử ' + P.PHOI_KIND_NAMES[k] + ' — cần câu Intro của bạn trước', title: 'Cần câu Intro của bạn trước', 'data-phoi-demo': k }, [icon('play'), h('span', { class: 'itx' }, 'Nghe thử')]) :
+            ibtn('play', 'Nghe thử ' + P.PHOI_KIND_NAMES[k], '', function () { startPhoi(id, k, undefined, true); }, { 'data-phoi-demo': k }, 'Nghe thử'),
           k === 'intro' ? btn(hasIntro(id) ? 'Sửa câu Intro' : 'Thu giai điệu Intro', 'small' + (hasIntro(id) ? '' : ' primary'), function () { st.introOpen = !st.introOpen; redraw(); }, { 'data-action': 'phoi-intro' }) : null,
           k === 'layout' ? btn(st.layoutOpen ? 'Đóng bố cục' : 'Sửa bố cục', 'small', function () { st.layoutOpen = !st.layoutOpen; redraw(); }, { 'data-action': 'phoi-layout' }) : null
         ]));
@@ -14042,6 +14046,7 @@
           rec.mode === 'tap' ? btn('Gõ', 'primary big', function () { phoiTap(); }, { 'data-action': 'phoi-tap' }) : null,
           btn('Dừng', 'danger', function () { phoiFinish(id); }, { 'data-action': 'phoi-rec-stop' })
         ] : [
+          intro.notes.length ? phoiPreviewBtn(id, intro.notes, 'Nghe thử Intro', 'Nghe thử câu Intro hiện tại (kèm tay trái)', 'phoi-intro-demo') : null,
           btn('Thu giai điệu Intro', '', function () { phoiStart(id, 'rec'); }, { 'data-action': 'phoi-rec' }),
           btn('Gắn nhịp (gõ theo)', '', function () { phoiStart(id, 'tap'); }, { 'data-action': 'phoi-tapmode', disabled: intro.notes.length ? null : true }),
           intro.notes.length ? btn('Xoá câu Intro', 'small danger', function () { st.sel = -1; setNotes([]); }, { 'data-action': 'phoi-intro-clear' }) : null
@@ -14063,6 +14068,11 @@
           btn('Xoá nốt', 'small danger', function () { var ns = intro.notes.slice(); ns.splice(sel, 1); st.sel = -1; setNotes(ns); }, { 'data-action': 'phoi-note-del' })
         ].concat(DUR_OPTS.map(function (o) { return btn(o[1], 'small', function () { patchSel({ dur: o[0] }); }, { 'data-phoi-dur': String(o[0]), 'aria-pressed': Math.abs(intro.notes[sel].dur - o[0]) < 0.01 ? 'true' : 'false' }); }))) : null
       ]);
+    }
+    // nghe thử một giai điệu Intro (chưa lưu) cùng tay trái — dựng bài như startPhoi, giai điệu ghi đè qua extra.intro
+    function phoiPreviewBtn(id, notes, text, label, action) {
+      if (!notes || !notes.length) return h('button', { class: 'btn ibtn with-text', type: 'button', disabled: true, 'aria-label': label + ' — chưa có nốt nào', title: 'Chưa có nốt nào', 'data-action': action }, [icon('play'), h('span', { class: 'itx' }, text)]);
+      return ibtn('play', label, '', function () { startPhoi(id, 'intro', { intro: { v: 2, notes: notes }, title: 'Câu Intro · ' + text.replace(/^Nghe (thử )?/, '') }, true); }, { 'data-action': action }, text);
     }
     // kiểm tra chéo: ảnh ↔ văn bản (hoặc một nguồn ↔ câu Intro hiện tại), từng ô, chọn giữ bên nào
     function phoiXcheck(id, d, redraw) {
@@ -14090,6 +14100,11 @@
             ])
           ]);
         })),
+        h('div', { class: 'row tight wrap', 'data-phoi-xplay': '' }, [
+          phoiPreviewBtn(id, A, 'Nghe bản ' + (la === 'Theo ảnh' ? 'ảnh' : la === 'Theo văn bản' ? 'văn bản' : 'hiện tại'), 'Nghe thử ' + la.toLowerCase() + ' (kèm tay trái)', 'phoi-xplay-a'),
+          phoiPreviewBtn(id, B, 'Nghe bản ' + (lb === 'Theo văn bản' ? 'văn bản' : 'hiện tại'), 'Nghe thử ' + lb.toLowerCase() + ' (kèm tay trái)', 'phoi-xplay-b'),
+          phoiPreviewBtn(id, P.phoiMergeIntros(A, B, st.xpick), 'Nghe bản đã chọn', 'Nghe thử bản ghép theo lựa chọn từng ô (kèm tay trái)', 'phoi-xplay-merge')
+        ]),
         btn('Dùng các ô đã chọn làm câu Intro', 'primary', function () {
           phoiSave(id, { intro: { v: 2, notes: P.phoiMergeIntros(A, B, st.xpick) } });
           st.msg = 'Đã ghép câu Intro theo lựa chọn từng ô.'; redraw();
@@ -14168,6 +14183,7 @@
             h('div', { class: 'seg' }, [['nhe', 'Nhẹ'], ['vua', 'Vừa'], ['manh', 'Mạnh']].map(function (o) {
               return btn(o[1], 'small', function () { var n = lay.slice(); n[i] = Object.assign({}, s, { dyn: o[0] }); set(n); }, { 'aria-pressed': s.dyn === o[0] ? 'true' : 'false', 'data-phoi-sec-dyn': i + ':' + o[0] });
             })),
+            ibtn('play', 'Nghe thử đoạn ' + s.name, 'small', function () { startPhoi(id, 'layout', { layout: [s], title: 'Bố cục · ' + s.name }, true); }, { 'data-phoi-sec-demo': i }),
             btn('Tập ' + s.name, 'small', function () { startPhoi(id, 'layout', { layout: [s], title: 'Bố cục · ' + s.name }); }, { 'data-phoi-sec-loop': i }),
             lay.length > 1 ? btn('Xoá', 'small danger', function () { var n = lay.slice(); n.splice(i, 1); set(n); }, { 'data-phoi-sec-del': i }) : null
           ]);
