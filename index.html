@@ -411,6 +411,11 @@
   .phoi-intro textarea { flex: 1 1 auto; min-height: 56px; }
   .phoi-sec { padding: 6px 0; border-top: 1px solid var(--line); }
   .phoi-grid-ed { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }   /* Task 26 */
+  .phoi-kb-scroll { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding-bottom: 4px; }   /* bàn phím màn hình trong lưới sửa Intro */
+  .phoi-kb-keys { position: relative; height: 104px; display: flex; }
+  .phoi-kb-keys .pk-w { flex: none; width: 34px; height: 104px; box-sizing: border-box; border: 1px solid #555; border-radius: 0 0 6px 6px; background: #fff; color: #222; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 4px; font-size: 11px; cursor: pointer; }
+  .phoi-kb-keys .pk-b { position: absolute; top: 0; width: 20px; height: 64px; z-index: 2; box-sizing: border-box; border: 1px solid #000; border-radius: 0 0 4px 4px; background: #222; padding: 0; cursor: pointer; }
+  .phoi-kb-keys .pk-w.sel, .phoi-kb-keys .pk-b.sel { background: var(--accent, #4a90e2); color: #fff; }
   .phoi-grow { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
   .phoi-grow .gn { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .phoi-grow .gs { flex: none; min-width: 64px; text-align: right; font-weight: 700; }
@@ -14040,6 +14045,7 @@
       if (!song) { renderList(); return; }
       stopPractice();
       view = 'phoi';
+      phoiState.edShown = null;
       app.setKeyboardVisible(!!phoiRec);
       root.textContent = '';
       var d = phoiData(id), st = phoiState;
@@ -14152,13 +14158,75 @@
       if (view === 'phoi' && !destroyed) renderPhoi(pk.id);
       return true;
     }
+    // ---- bàn phím màn hình (C3–C6) + phím máy tính cho lưới sửa Intro — không cần đàn ----
+    var PHOI_KB_LO = 48, PHOI_KB_HI = 84, PHOI_KB_WHITE = { 0: 1, 2: 1, 4: 1, 5: 1, 7: 1, 9: 1, 11: 1 };
+    var PHOI_KB_CODES = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12 };
+    function phoiKbOn() { var v = loadPrefs().phoiKb; return v === undefined ? app.connection !== 'connected' : !!v; }
+    function phoiKbSet(on) { var pf = loadPrefs(); pf.phoiKb = !!on; savePrefs(pf); }
+    function phoiKbOct() { var o = phoiState.kbOct | 0; return Math.max(-1, Math.min(1, o)); }
+    // nghe thử một phím (cùng đường "Phát qua" của nghe thử); không phát khi đang thu / không ở trang phối
+    function phoiKbPreview(midi) {
+      if (view !== 'phoi' || phoiRec || !app.demoSound) return;
+      prepareAudio().then(function (actx) {
+        if (destroyed || view !== 'phoi' || phoiRec || !app.demoSound) return;
+        var ch = demoSoundChoice(), t0 = now() + 15;
+        app.demoSound.onStatus = function () {};
+        app.demoSound.start([{ t: t0, off: t0 + 380, note: midi, vel: 80, lead: true }], { output: ch.use, audioCtx: actx });
+      });
+    }
+    // một phím màn hình / máy tính = một phím đàn. Có nốt đang chọn mà chưa ở chế độ nào → đặt cao độ cho nốt đó
+    function phoiKbPress(midi) {
+      var st = phoiState, id = st.edShown;
+      if (!id || view !== 'phoi' || phoiRec) return false;
+      phoiKbPreview(midi);
+      if (!st.pk) {
+        var ns = P.phoiFillGaps(phoiEditNotes(id, phoiEditKey(id))), n = ns[st.sel];
+        if (n && !n.rest) st.pk = { mode: 'pitch', id: id, key: phoiEditKey(id) };
+      }
+      return phoiPianoKey({ type: 'on', midi: midi });
+    }
+    function phoiKbKeydown(e) {
+      var st = phoiState;
+      if (view !== 'phoi' || !st.edShown || phoiRec || destroyed || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      var t = e.target, tg = t && t.tagName ? String(t.tagName).toUpperCase() : '';
+      if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return;
+      if (e.code === 'KeyZ' || e.code === 'KeyX') {
+        st.kbOct = Math.max(-1, Math.min(1, phoiKbOct() + (e.code === 'KeyX' ? 1 : -1)));
+        e.preventDefault(); renderPhoi(st.edShown); return;
+      }
+      if (!Object.prototype.hasOwnProperty.call(PHOI_KB_CODES, e.code)) return;
+      e.preventDefault();
+      phoiKbPress(60 + 12 * phoiKbOct() + PHOI_KB_CODES[e.code]);
+    }
+    if (g.document && g.document.addEventListener) g.document.addEventListener('keydown', phoiKbKeydown);
+    function phoiKeyboard(selMidi, redraw) {
+      var W = 34, whites = 0, keys = [], blacks = [];
+      for (var m = PHOI_KB_LO; m <= PHOI_KB_HI; m++) {
+        var pc = m % 12, on = selMidi === m ? ' sel' : '';
+        if (PHOI_KB_WHITE[pc]) {
+          keys.push(h('button', { type: 'button', class: 'pk-w' + on, 'data-phoi-key': String(m), 'aria-label': prettyNote(noteName(m)), 'aria-pressed': on ? 'true' : 'false',
+            onclick: (function (mm) { return function () { phoiKbPress(mm); }; })(m) }, [h('span', {}, pc === 0 || selMidi === m ? prettyNote(noteName(m)) : prettyNote(noteName(m)).replace(/\d+$/, ''))]));
+          whites++;
+        } else {
+          blacks.push(h('button', { type: 'button', class: 'pk-b' + on, 'data-phoi-key': String(m), 'aria-label': prettyNote(noteName(m)), 'aria-pressed': on ? 'true' : 'false',
+            style: 'left:' + (whites * W - 10) + 'px', onclick: (function (mm) { return function () { phoiKbPress(mm); }; })(m) }));
+        }
+      }
+      var box = h('div', { class: 'phoi-kb-scroll', 'data-phoi-kb-scroll': '' }, [h('div', { class: 'phoi-kb-keys', style: 'width:' + (whites * W) + 'px' }, keys.concat(blacks))]);
+      box.addEventListener('scroll', function () { phoiState.kbScroll = box.scrollLeft; });
+      box.scrollLeft = phoiState.kbScroll || 0;
+      g.setTimeout(function () { if (box.isConnected) box.scrollLeft = phoiState.kbScroll || 0; }, 0);
+      return box;
+    }
     function phoiGridEditor(id, d, redraw) {
       var st = phoiState, key = phoiEditKey(id);
+      st.edShown = id;
       var view0 = P.phoiFillGaps(phoiEditNotes(id, key)), sums = P.phoiBarSums(view0);
       var sel = view0[st.sel] ? st.sel : -1, n = sel >= 0 ? view0[sel] : null;
       var selBar = n ? n.bar : (st.selBar >= 0 && st.selBar < 8 ? st.selBar : -1);
       var hist = (st.hist && st.hist[key]) || [];
       var pk = st.pk && st.pk.id === id && st.pk.key === key ? st.pk : null;
+      var kbOn = phoiKbOn();
       function durName(x) { for (var k = 0; k < DUR_OPTS.length; k++) if (Math.abs(DUR_OPTS[k][0] - x) < 0.01) return DUR_OPTS[k][1]; return P.melodyFmtNum(x) + ' phách'; }
       function act(fn) { return function () { st.pk = null; fn(); redraw(); }; }
       function pitchMode() { st.pk = { mode: 'pitch', id: id, key: key }; }
@@ -14221,7 +14289,13 @@
         ]),
         h('div', { class: 'phoi-grid', 'data-phoi-intro-notes': String(phoiEditNotes(id, key).length) }, rows),
         st.editMsg ? h('p', { class: 'callout hint small', 'data-phoi-editmsg': '' }, st.editMsg) : null,
-        pkRow, noteRow, barRow
+        pkRow, noteRow, barRow,
+        h('div', { class: 'row tight wrap', 'data-phoi-kb-bar': '' }, [
+          h('button', { class: 'switch compact', type: 'button', role: 'switch', 'aria-checked': kbOn ? 'true' : 'false', 'data-action': 'phoi-kb-toggle',
+            onclick: function () { phoiKbSet(!kbOn); redraw(); } }, [h('span', { class: 'state' }, 'Bàn phím màn hình'), h('span', { class: 'track' })]),
+          kbOn ? h('span', { class: 'sub', 'data-phoi-kb-hint': String(phoiKbOct()) }, 'Phím máy tính: A W S E D F T G Y H U J K = Đô…Đô quãng ' + (4 + phoiKbOct()) + ' · Z / X đổi quãng 8') : null
+        ]),
+        kbOn ? phoiKeyboard(n && !n.rest ? n.midi : null, redraw) : null
       ]);
     }
     function phoiIntroPanel(id, d, redraw) {
@@ -14476,6 +14550,7 @@
       },
       destroy: function () {
         destroyed = true; stopMelPlay(); stopPractice(); omrStopRun(); omrClearSel();
+        if (g.document && g.document.removeEventListener) g.document.removeEventListener('keydown', phoiKbKeydown);
         if (g.document && g.document.removeEventListener) g.document.removeEventListener('visibilitychange', onMelHidden);
         if (g.removeEventListener) g.removeEventListener('pagehide', onMelHidden);
       },
