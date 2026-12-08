@@ -436,6 +436,15 @@
   .pr-row.c { border-bottom-color: rgba(128,128,128,.5); }
   .pr-bar { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(128,128,128,.6); pointer-events: none; }
   .pr-note { position: absolute; box-sizing: border-box; background: var(--accent, #4a90e2); border: 1px solid rgba(255,255,255,.55); border-radius: 4px; color: #fff; font-size: 11px; line-height: 16px; overflow: hidden; touch-action: none; cursor: grab; z-index: 2; min-width: 8px; }
+  .pr-note.lh { background: #e0892b; }
+  .pr-note.dim { opacity: .33; pointer-events: none; z-index: 0; }
+  .pr-note.ghost { border-style: dotted; }
+  .pr-bh.lead .pc { color: #e0892b; }
+  .pr-legend { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  .pr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--accent, #4a90e2); }
+  .pr-dot.lh { background: #e0892b; margin-left: 6px; }
+  .phoi-lh-list { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .phoi-lh-bar b { min-width: 7.5em; }
   .pr-note.sel { outline: 3px solid #ffd54a; z-index: 3; }
   .pr-note.cross { border-style: dashed; }
   .pr-note .pn { padding-left: 3px; pointer-events: none; }
@@ -8096,6 +8105,54 @@
       .map(function (n) { return { beat: n.beat, hand: 'R', notes: [n.midi + (shift || 0)], dur: n.dur, vel: vel || 80, lead: true }; });
   }
 
+  // ---- Task 27: tay trái tự xếp (intro.lh: [{ bar (-1 = ô dạo trước, 0–7 = ô 1–8), beat, dur, midi, tie? }], nhiều nốt cùng lúc = hợp âm; intro.lhMode 'auto' | 'custom') ----
+  function cleanLh(list) {
+    var ns = [];
+    (Array.isArray(list) ? list : []).slice(0, 512).forEach(function (n) {
+      var o = Array.isArray(n) ? { bar: n[0], beat: n[1], dur: n[2], midi: n[3], tie: n[4] } : n;
+      if (isObj(o) && Number.isInteger(o.bar) && o.bar >= -1 && o.bar < 8 && isNum(o.beat) && o.beat >= 0 && o.beat < 4 && isNum(o.dur) && o.dur > 0 && o.dur <= 8 &&
+        Number.isInteger(o.midi) && o.midi >= 21 && o.midi <= 108) {
+        var q = { bar: o.bar, beat: o.beat, dur: o.dur, midi: o.midi };
+        if (o.tie === true) q.tie = true;
+        ns.push(q);
+      }
+    });
+    return ns.sort(function (a, b) { return (a.bar * 4 + a.beat) - (b.bar * 4 + b.beat) || a.midi - b.midi; });
+  }
+  // luyến nhiều bè: nốt có tie + nốt cùng cao độ bắt đầu đúng chỗ nốt trước kết thúc → một nốt dài
+  function lhMerge(notes) {
+    var out = [];
+    cleanLh(notes).forEach(function (n) {
+      for (var i = out.length - 1; i >= 0; i--) {
+        var p = out[i];
+        if (!p.tie || p.midi !== n.midi) continue;
+        if (Math.abs((p.bar * 4 + p.beat + p.dur) - (n.bar * 4 + n.beat)) < 0.02) { p.dur = R3(p.dur + n.dur); if (n.tie) p.tie = true; else delete p.tie; return; }
+      }
+      out.push(Object.assign({}, n));
+    });
+    return out;
+  }
+  function lhCustom(intro) { return !!(intro && intro.lhMode === 'custom' && Array.isArray(intro.lh)); }
+  // các bước tay trái của một ô (bar -1 = dạo trước): nốt cùng phách = một bước (hợp âm); trường độ = nốt ngắn nhất của bước
+  function introLhSteps(intro, bar, shift, vel) {
+    var g = {};
+    lhMerge(intro && intro.lh).filter(function (n) { return n.bar === bar; }).forEach(function (n) { (g[n.beat] = g[n.beat] || []).push(n); });
+    return Object.keys(g).map(Number).sort(function (a, b) { return a - b; }).map(function (b) {
+      var ns = g[b];
+      return { beat: b, hand: 'L', notes: ns.map(function (n) { return n.midi + (shift || 0); }).sort(function (x, y) { return x - y; }),
+        dur: ns.reduce(function (m, n) { return Math.min(m, n.dur); }, 99), vel: vel || 55 };
+    });
+  }
+  // tay trái tự động (hình hiện tại) → danh sách nốt để sao chép sang intro.lh; opt: { leadIn, lastBar }
+  function genLh(opt) {
+    opt = opt || {};
+    var chords = chordsOf(0), o = { split: '22', bossa: 'A', chat4: false, shift: 0, lastBar: opt.lastBar === '4' || opt.lastBar === 'hold' ? opt.lastBar : '8' }, out = [];
+    function add(bar, steps) { steps.forEach(function (st) { if (st.hand === 'L') st.notes.forEach(function (m) { out.push({ bar: bar, beat: st.beat, dur: st.dur, midi: m }); }); }); }
+    if (opt.leadIn !== false) add(-1, r2t(chords[0], Object.assign({}, o, { split: 'L4', pos: 0 })));
+    for (var i = 0; i < 8; i++) add(i, introLH(chords[i], i, Object.assign({}, o, { pos: i })));
+    return cleanLh(out);
+  }
+
   // ---- bố cục cả bài ----
   function defaultLayout() {
     return [
@@ -8132,7 +8189,7 @@
     var chords = chordsOf(shift);
     var opt = { split: SPLITS.indexOf(cfg.split) >= 0 ? cfg.split : '22', bossa: BOSSA[cfg.bossa] ? cfg.bossa : 'A', chat4: !!cfg.chat4, shift: shift,
       lastBar: cfg.lastBar === '4' || cfg.lastBar === 'hold' ? cfg.lastBar : '8' };
-    var bars = [], sb = {}, mb = {}, secs = [], scale = {}, ff = {};
+    var bars = [], sb = {}, mb = {}, secs = [], scale = {}, ff = {}, custom = lhCustom(cfg.intro);
     // ngón hợp âm tay phải theo thế: 1-3-5 (quãng 3 + quãng 3), 1-2-5 (quãng 3 + quãng 4: C–E–A, B–D–G), 1-3-5 cho D–G–B (quãng 4 + quãng 3)
     function triadFingers(steps, k) {
       steps.forEach(function (st) {
@@ -8143,7 +8200,7 @@
       });
     }
     function push(kind, sym, i, o, introBar) {
-      var steps = barSteps(kind, sym, i, o);
+      var steps = kind === 'intro' && custom ? introLhSteps(cfg.intro, introBar, shift, o.vel || 55) : barSteps(kind, sym, i, o);
       if (kind === 'intro') steps = steps.concat(introSteps(cfg.intro, introBar, shift, Math.min(127, (o.vel || 70) + 15)));
       var k = bars.length;
       // cùng thứ tự với patterns.melodyBarSteps (theo phách, tay trái trước) — chỉ số bước khớp runner / giao diện
@@ -8169,9 +8226,9 @@
     } else {
       // Task 25: Câu Intro — "Tay trái dạo trước 1 ô" (mặc định bật): một hình tay trái hợp âm đầu trước ô 1, tay phải vào ở ô 1
       if (cfg.kind === 'intro' && cfg.leadIn !== false) {
-        var lead = r2t(chords[0], Object.assign({}, opt, { split: 'L4', pos: 0 }));
+        var lead = custom ? introLhSteps(cfg.intro, -1, shift, 55) : r2t(chords[0], Object.assign({}, opt, { split: 'L4', pos: 0 }));
         bars.push(chords[0]); sb[0] = lead; mb[0] = [];
-        secs.push({ name: 'Tay trái dạo trước', kind: 'lead', start: 0, end: 0 });
+        secs.push({ name: 'Dạo trước · tay trái', kind: 'lead', start: 0, end: 0 });
       }
       for (var i2 = 0; i2 < 8; i2++) push(cfg.kind, chords[i2], i2, Object.assign({}, opt), i2);
     }
@@ -8180,6 +8237,8 @@
       stage: 6, title: KIND_NAMES[cfg.kind] || cfg.kind, type: 'pattern', pattern: 'ballad44', timeSig: '4/4', bpm: cfg.bpm || 72,
       bars: bars, repeat: 1, soloBars: sb, melodyBars: mb, soloLevel: 3, phoi: { kind: cfg.kind, sections: secs, split: opt.split, bossa: opt.bossa }
     };
+    if (cfg.kind === 'intro' && secs.length && secs[0].kind === 'lead') lesson.phoi.leadBar = true;      // ô 0 = "Dạo trước · tay trái"; ô giai điệu đánh số 1–8
+    if (custom) lesson.phoi.lhCustom = true;
     if (Object.keys(scale).length) lesson.barScale = scale;
     lesson.fingerFix = ff;
     return lesson;
@@ -8278,6 +8337,8 @@
         ns = ns.filter(function (n) { return n.bar >= sh; }).map(function (n) { return { bar: n.bar - sh, beat: n.beat, dur: n.dur, midi: n.midi }; });
       }
       out.intro = { v: 2, notes: ns };
+      if (raw.intro.lhMode === 'custom' && Array.isArray(raw.intro.lh)) { out.intro.lh = cleanLh(raw.intro.lh); out.intro.lhMode = 'custom'; }
+      else if (Array.isArray(raw.intro.lh) && raw.intro.lh.length) out.intro.lh = cleanLh(raw.intro.lh);
     }
     if (raw.leadIn === false) out.leadIn = false;
     if (raw.lastBar === '4' || raw.lastBar === '8' || raw.lastBar === 'hold') out.lastBar = raw.lastBar;
@@ -8618,11 +8679,12 @@
     return out;
   }
   // nốt k thắng: các nốt khác chồng lên nó bị cắt / bỏ. → { abs (đã sắp), sel }
-  function rollSettle(abs, k) {
+  function rollSettle(abs, k, poly) {
     var w = abs[k], ws = w.t, we = R3(w.t + w.d), out = [];
     abs.forEach(function (n, i) {
       if (i === k) { out.push(Object.assign({ _w: 1 }, n)); return; }
       var s = n.t, e = R3(n.t + n.d), c = Object.assign({}, n);
+      if (poly && n.midi !== w.midi) { out.push(c); return; }      // tay trái: khác cao độ được cùng lúc (hợp âm)
       if (e <= ws + 1e-6 || s >= we - 1e-6) { out.push(c); return; }
       if (s < ws - 1e-6) { c.d = R3(ws - s); if (c.d >= 0.2) out.push(c); }
       else if (e > we + 1e-6) { c.t = we; c.d = R3(e - we); if (c.d >= 0.2) out.push(c); }
@@ -8633,34 +8695,34 @@
     return { abs: out, sel: sel };
   }
   function rollClampMidi(m) { return Math.max(21, Math.min(108, m)); }
-  function rollAdd(abs, t, midi, d, q) {
+  function rollAdd(abs, t, midi, d, q, o) {
     q = q || 0.5;
-    t = Math.max(0, Math.min(ROLL_BEATS - q, rollSnap(t, q, true)));
+    t = Math.max(o && isNum(o.minT) ? o.minT : 0, Math.min(ROLL_BEATS - q, rollSnap(t, q, true)));
     d = Math.max(0.25, Math.min(d || q, ROLL_BEATS - t));
     var list = (abs || []).map(function (n) { return Object.assign({}, n); });
     list.push({ t: t, d: R3(d), midi: rollClampMidi(midi) });
-    return rollSettle(list, list.length - 1);
+    return rollSettle(list, list.length - 1, o && o.poly);
   }
-  function rollMove(abs, i, dt, dp, q) {
+  function rollMove(abs, i, dt, dp, q, o) {
     var list = abs.map(function (n) { return Object.assign({}, n); }), n = list[i];
     if (!n) return { abs: list, sel: -1 };
-    n.t = Math.max(0, Math.min(ROLL_BEATS - n.d, rollSnap(n.t + dt, q || 0.5)));
+    n.t = Math.max(o && isNum(o.minT) ? o.minT : 0, Math.min(ROLL_BEATS - n.d, rollSnap(n.t + dt, q || 0.5)));
     n.midi = rollClampMidi(n.midi + dp);
-    return rollSettle(list, i);
+    return rollSettle(list, i, o && o.poly);
   }
   // kéo mép phải tới phách tuyệt đối `end`
-  function rollResize(abs, i, end, q) {
+  function rollResize(abs, i, end, q, o) {
     q = q || 0.5;
     var list = abs.map(function (n) { return Object.assign({}, n); }), n = list[i];
     if (!n) return { abs: list, sel: -1 };
     n.d = R3(Math.max(q, Math.min(ROLL_BEATS - n.t, rollSnap(end, q) - n.t)));
-    return rollSettle(list, i);
+    return rollSettle(list, i, o && o.poly);
   }
-  function rollSetDur(abs, i, d) {
+  function rollSetDur(abs, i, d, o) {
     var list = abs.map(function (n) { return Object.assign({}, n); });
     if (!list[i]) return { abs: list, sel: -1 };
     list[i].d = R3(Math.max(0.25, Math.min(ROLL_BEATS - list[i].t, d)));
-    return rollSettle(list, i);
+    return rollSettle(list, i, o && o.poly);
   }
   function rollTranspose(abs, i, semi) {
     var list = abs.map(function (n) { return Object.assign({}, n); });
@@ -8681,15 +8743,32 @@
       return { abs: list, sel: i, changed: true };
     }
     list = rollSort(list);
-    var nx = list[i + 1]; n = list[i];
-    if (nx && nx.midi === n.midi && Math.abs(n.t + n.d - nx.t) < 0.02) {
-      n.d = R3(n.d + nx.d); list.splice(i + 1, 1);
-      return { abs: list, sel: i, changed: true };
+    n = list[i];
+    for (var j = i + 1; j < list.length; j++) {
+      var nx = list[j];
+      if (nx.midi === n.midi && Math.abs(n.t + n.d - nx.t) < 0.02) {
+        n.d = R3(n.d + nx.d); list.splice(j, 1);
+        return { abs: list, sel: i, changed: true };
+      }
     }
     return { abs: list, sel: i, changed: false };
   }
-  function rollRange(abs) {
-    var lo = ROLL_LO, hi = ROLL_HI;
+  // tay trái (nhiều nốt cùng lúc): nốt tuyệt đối ⇄ nốt lưu; bar -1 = dạo trước (t âm)
+  function lhToAbs(notes) { return rollSort(lhMerge(notes).map(function (n) { return { t: R3(n.bar * 4 + n.beat), d: n.dur, midi: n.midi }; })); }
+  function lhFromAbs(abs, minT) {
+    var out = [], lo = isNum(minT) ? minT : 0;
+    rollSort(abs).forEach(function (n) {
+      var t = Math.max(lo, n.t), end = Math.min(ROLL_BEATS, R3(n.t + n.d));
+      while (t < end - 1e-6) {
+        var bar = Math.floor(t / 4 + 1e-9), pe = Math.min(end, (bar + 1) * 4), p = { bar: bar, beat: R3(t - bar * 4), dur: R3(pe - t), midi: n.midi };
+        if (pe < end - 1e-6) p.tie = true;
+        out.push(p); t = pe;
+      }
+    });
+    return out;
+  }
+  function rollRange(abs, lo0, hi0) {
+    var lo = isNum(lo0) ? lo0 : ROLL_LO, hi = isNum(hi0) ? hi0 : ROLL_HI;
     (abs || []).forEach(function (n) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); });
     return { lo: lo, hi: hi };
   }
@@ -8701,7 +8780,7 @@
     phoiNormIntro: normIntro, phoiBarSums: barSums, phoiReflow: reflow, phoiFillGaps: fillGaps, phoiSetNote: setNoteAt, phoiDeleteNote: deleteNoteAt, phoiInsertNote: insertNote,
     phoiInsertRest: insertRest, phoiToggleTie: toggleTie, phoiClearBar: clearBar, phoiAppendToBar: appendToBar, phoiUndoPush: undoPush, phoiUndoPop: undoPop, PHOI_UNDO_MAX: UNDO_MAX, phoiTieMerge: tieMerge,
     phoiSuggestPad: suggestPad, phoiPadBar: padBar, phoiRollFromNotes: rollFromNotes, phoiRollToNotes: rollToNotes, phoiRollSnap: rollSnap, phoiRollAdd: rollAdd, phoiRollMove: rollMove, phoiRollResize: rollResize,
-    phoiRollSetDur: rollSetDur, phoiRollTranspose: rollTranspose, phoiRollDelete: rollDelete, phoiRollTie: rollTie, phoiRollRange: rollRange, PHOI_ROLL: { lo: ROLL_LO, hi: ROLL_HI, beats: ROLL_BEATS, snap: ROLL_SNAP },
+    phoiRollSetDur: rollSetDur, phoiRollTranspose: rollTranspose, phoiRollDelete: rollDelete, phoiRollTie: rollTie, phoiRollRange: rollRange, phoiLhToAbs: lhToAbs, phoiLhFromAbs: lhFromAbs, phoiLhMerge: lhMerge, phoiCleanLh: cleanLh, phoiGenLh: genLh, phoiIntroLhSteps: introLhSteps, phoiLhCustom: lhCustom, PHOI_ROLL: { lo: ROLL_LO, hi: ROLL_HI, beats: ROLL_BEATS, snap: ROLL_SNAP },
     phoiQuantize: quantize, phoiParseNotes: parseNotes, phoiNotesToIntro: notesToIntro, phoiTapRhythm: tapRhythm, cleanPhoi: cleanPhoi
   };
   g.PDH = g.PDH || {};
@@ -14159,14 +14238,26 @@
     var phoiState = { introOpen: false, layoutOpen: false, typeText: '', grid: '8', recBpm: 60, sel: -1, msg: null, edit: 'intro', hist: {}, pk: null, newDur: 1, selBar: -1, editMsg: null, view: 'grid', redo: {}, roll: { snap: '8', len: 0.5, zoom: 1, sel: -1 }, rollPlay: null };
     var phoiRec = null;      // { mode: 'rec' | 'tap', sch, events, taps, open: {}, bpm, timer }
     function phoiData(id) { return prog.phoi ? (prog.phoi(id) || {}) : {}; }
+    // Task 27: sửa nốt tay phải (intro: { v, notes }) không làm mất tay trái tự xếp (lh / lhMode) đã lưu
+    function withLh(old, intro) {
+      if (!intro || !old || ('lh' in intro) || !(old.lh || old.lhMode)) return intro;
+      var o = Object.assign({}, intro);
+      if (old.lh) o.lh = old.lh;
+      if (old.lhMode) o.lhMode = old.lhMode;
+      return o;
+    }
     function phoiSave(id, patch) {
-      var d = Object.assign({}, phoiData(id), patch, { updatedAt: Date.now() });
+      var cur = phoiData(id);
+      if (patch.intro) patch = Object.assign({}, patch, { intro: withLh(cur.intro, patch.intro) });
+      var d = Object.assign({}, cur, patch, { updatedAt: Date.now() });
       if (prog.setPhoi && prog.setPhoi(id, d)) scheduleBackup();
     }
     function phoiCfg(id, kind, extra) {
       var d = phoiData(id);
-      return Object.assign({ songId: id, kind: kind, shift: d.shift || 0, bpm: d.bpm || 72, split: d.split || '22', bossa: d.bossa || 'A', chat4: !!d.chat4, intro: d.intro || null, layout: d.layout || null,
+      var cfg = Object.assign({ songId: id, kind: kind, shift: d.shift || 0, bpm: d.bpm || 72, split: d.split || '22', bossa: d.bossa || 'A', chat4: !!d.chat4, intro: d.intro || null, layout: d.layout || null,
         leadIn: d.leadIn !== false, lastBar: d.lastBar || '8' }, extra || {});
+      if (extra && extra.intro) cfg.intro = withLh(d.intro, extra.intro);       // "Nghe thử" một bản nháp: vẫn dùng tay trái tự xếp đã lưu
+      return cfg;
     }
     function hasIntro(id) { var d = phoiData(id); return !!(d.intro && d.intro.notes && d.intro.notes.length); }
     // mở một bài phối (màn chuẩn bị; demo: nghe thử ngay)
@@ -14418,45 +14509,87 @@
           if (!ui.ph.isConnected) { phoiRollStopPlay(); return; }
           var beat = (now() - origin) / bm;
           if (beat > P.PHOI_ROLL.beats + 0.5 || now() > sch.endMs + 300) { phoiRollStopPlay(); return; }
-          if (beat < 0) { ui.ph.style.display = 'none'; return; }
-          ui.ph.style.display = 'block'; ui.ph.style.left = (beat * ui.pb) + 'px';
-          var sc = ui.scroll, x = PR_KEYW + beat * ui.pb;
+          var bx = beat + (ui.off || 0);        // Task 27: cột "Dạo trước" (tay trái tự xếp) nằm trước ô 1
+          if (bx < 0) { ui.ph.style.display = 'none'; return; }
+          ui.ph.style.display = 'block'; ui.ph.style.left = (bx * ui.pb) + 'px';
+          var sc = ui.scroll, x = PR_KEYW + bx * ui.pb;
           if (x > sc.scrollLeft + sc.clientWidth - 40 || x < sc.scrollLeft + PR_KEYW) sc.scrollLeft = Math.max(0, x - sc.clientWidth / 3);
         }, 40);
       });
     }
+    // Task 27: lưu tay trái tự xếp (intro.lh) — mỗi thao tác một bước hoàn tác riêng ('lh')
+    function phoiLhNotes(id) { var d = phoiData(id); return d.intro && Array.isArray(d.intro.lh) ? d.intro.lh : []; }
+    function phoiLhCommit(id, ns, noUndo) {
+      var st = phoiState, d = phoiData(id);
+      if (!noUndo) { st.hist = st.hist || {}; st.hist.lh = P.phoiUndoPush(st.hist.lh, phoiLhNotes(id)); st.redo = st.redo || {}; st.redo.lh = []; }
+      phoiSave(id, { intro: Object.assign({}, d.intro || { v: 2, notes: [] }, { v: 2, lh: ns, lhMode: 'custom' }) });
+    }
+    // "Tự xếp tay trái": sao chép tay trái tự động hiện tại thành nốt của bạn
+    function phoiLhStart(id) {
+      var d = phoiData(id), st = phoiState;
+      st.hist = st.hist || {}; st.redo = st.redo || {}; st.hist.lh = []; st.redo.lh = [];
+      phoiSave(id, { intro: Object.assign({}, d.intro || { v: 2, notes: [] }, { v: 2, lh: P.phoiGenLh({ leadIn: d.leadIn !== false, lastBar: d.lastBar }), lhMode: 'custom' }) });
+      st.roll.hand = 'L'; st.roll.sel = -1; st.lhConfirm = false;
+      st.editMsg = 'Đã chép tay trái tự động thành nốt của bạn — kéo, thêm, xoá nốt (cả hợp âm) ở chế độ "Tay trái".';
+    }
+    // "Về tay trái tự động": bỏ nốt tay trái đã xếp
+    function phoiLhRevert(id) {
+      var d = phoiData(id), st = phoiState, it = Object.assign({}, d.intro || { v: 2, notes: [] });
+      it.lh = null; delete it.lhMode;       // lh: null = đã chủ ý bỏ (withLh không chép lại bản cũ; cleanPhoi bỏ)
+      st.hist = st.hist || {}; st.redo = st.redo || {}; st.hist.lh = []; st.redo.lh = [];
+      phoiSave(id, { intro: Object.assign(it, { v: 2 }) });
+      st.roll.sel = -1; st.lhConfirm = false; st.editMsg = 'Tay trái đã về tự động.';
+    }
     function phoiRollEditor(id, key, redraw) {
       var st = phoiState, rs = st.roll, Zs = PR_Z[rs.zoom] || PR_Z[1], pb = Zs.pb, rh = Zs.rh;
       var q = P.PHOI_ROLL.snap[rs.snap] || 0.5;
-      var abs = P.phoiRollFromNotes(phoiEditNotes(id, key));
-      var rg = P.phoiRollRange(abs), lo = rg.lo, hi = rg.hi, nRows = hi - lo + 1;
+      var d0 = phoiData(id), both = key === 'intro', intro = d0.intro || { v: 2, notes: [] };
+      var custom = both && P.phoiLhCustom(intro), off = custom && d0.leadIn !== false ? 4 : 0, minL = off ? -4 : 0;
+      var isL = both && rs.hand === 'L', hk = isL ? 'lh' : key, canEdit = !isL || custom;
+      var O = isL ? { poly: true, minT: minL } : undefined, lowT = isL ? minL : 0;
+      var rhAbs = P.phoiRollFromNotes(phoiEditNotes(id, key));
+      var lhAbs = custom ? P.phoiLhToAbs(intro.lh) : [];
+      var ghost = both && !custom ? P.phoiLhToAbs(P.phoiGenLh({ leadIn: false, lastBar: d0.lastBar })) : [];
+      var abs = isL ? lhAbs : rhAbs;                       // nốt của tay đang xếp
+      var rg = P.phoiRollRange(rhAbs.concat(lhAbs, ghost), both ? 36 : undefined, both ? 84 : undefined), lo = rg.lo, hi = rg.hi, nRows = hi - lo + 1;
       var sel = rs.sel >= 0 && rs.sel < abs.length ? rs.sel : -1, n = sel >= 0 ? abs[sel] : null;
-      var hist = (st.hist && st.hist[key]) || [], redo = (st.redo && st.redo[key]) || [];
-      var chords = P.PHOI_LOOP;
+      var hist = (st.hist && st.hist[hk]) || [], redo = (st.redo && st.redo[hk]) || [];
+      var chords = P.PHOI_LOOP, totalB = P.PHOI_ROLL.beats + off;
       function yOf(m) { return (hi - m) * rh; }
+      function getNotes() { return isL ? phoiLhNotes(id) : phoiEditNotes(id, key); }
+      function setNotes(ns, noUndo) { if (isL) phoiLhCommit(id, ns, noUndo); else phoiCommit(id, key, ns, -1, noUndo); }
+      function barTxt(t) { var b = Math.floor(t / 4 + 1e-9); return b < 0 ? 'Dạo trước' : 'ô ' + (b + 1); }
       function commit(r) {
         phoiRollStopPlay();
-        phoiCommit(id, key, P.phoiFillGaps(P.phoiRollToNotes(r.abs)), -1);
+        setNotes(isL ? P.phoiLhFromAbs(r.abs, minL) : P.phoiFillGaps(P.phoiRollToNotes(r.abs)));
         rs.sel = r.sel; st.editMsg = null; redraw();
       }
-      var stageW = P.PHOI_ROLL.beats * pb;
+      var stageW = totalB * pb;
       // nền: hàng cao độ, vạch ô, vạch phách / nét
       var body = h('div', { class: 'pr-body', 'data-phoi-roll-body': '', style: 'width:' + stageW + 'px;height:' + (nRows * rh) + 'px;background-image:linear-gradient(to right,rgba(128,128,128,.28) 1px,transparent 1px),linear-gradient(to right,rgba(128,128,128,.12) 1px,transparent 1px);background-size:' + pb + 'px 100%,' + (q * pb) + 'px 100%' });
       for (var m = hi; m >= lo; m--) body.appendChild(h('div', { class: 'pr-row' + (PR_BLACK[m % 12] ? ' pbk' : '') + (m % 12 === 0 ? ' c' : ''), style: 'top:' + yOf(m) + 'px;height:' + rh + 'px' }));
-      for (var b = 0; b <= 8; b++) body.appendChild(h('div', { class: 'pr-bar', style: 'left:' + (b * 4 * pb) + 'px' }));
-      abs.forEach(function (x, i) {
-        var cross = Math.floor(x.t / 4 + 1e-9) !== Math.floor((x.t + x.d - 1e-6) / 4 + 1e-9);
-        body.appendChild(h('div', { class: 'pr-note' + (i === sel ? ' sel' : '') + (cross ? ' cross' : ''), 'data-pr-note': String(i), 'data-midi': String(x.midi), 'data-t': String(x.t), 'data-d': String(x.d),
-          'aria-label': prettyNote(noteName(x.midi)), style: 'left:' + (x.t * pb) + 'px;top:' + yOf(x.midi) + 'px;width:' + Math.max(8, x.d * pb - 1) + 'px;height:' + rh + 'px' },
-          [h('span', { class: 'pn' }, prettyNote(noteName(x.midi))), h('span', { class: 'pr-h', 'data-pr-handle': String(i) })]));
-      });
+      for (var b = 0; b <= 8 + (off ? 1 : 0); b++) body.appendChild(h('div', { class: 'pr-bar', style: 'left:' + (b * 4 * pb) + 'px' }));
+      // mỗi nốt: nốt của tay đang xếp kéo được (data-pr-note); tay kia mờ, chỉ để nhìn (data-pr-dim)
+      function noteEl(x, i, hnd, mode) {
+        var cross = Math.floor(x.t / 4 + 1e-9) !== Math.floor((x.t + x.d - 1e-6) / 4 + 1e-9), act = mode === 'act';
+        var at = { class: 'pr-note' + (hnd === 'L' ? ' lh' : '') + (act ? '' : ' dim') + (mode === 'ghost' ? ' ghost' : '') + (act && i === sel ? ' sel' : '') + (cross ? ' cross' : ''),
+          'data-midi': String(x.midi), 'data-t': String(x.t), 'data-d': String(x.d), 'data-pr-hand': hnd, 'aria-label': prettyNote(noteName(x.midi)),
+          style: 'left:' + ((x.t + off) * pb) + 'px;top:' + yOf(x.midi) + 'px;width:' + Math.max(8, x.d * pb - 1) + 'px;height:' + rh + 'px' };
+        if (act) at['data-pr-note'] = String(i); else at[mode === 'ghost' ? 'data-pr-ghost' : 'data-pr-dim'] = String(i);
+        return h('div', at, act ? [h('span', { class: 'pn' }, prettyNote(noteName(x.midi))), h('span', { class: 'pr-h', 'data-pr-handle': String(i) })] : [h('span', { class: 'pn' }, prettyNote(noteName(x.midi)))]);
+      }
+      if (both) {
+        ghost.forEach(function (x, i) { body.appendChild(noteEl(x, i, 'L', 'ghost')); });
+        (isL ? rhAbs : lhAbs).forEach(function (x, i) { body.appendChild(noteEl(x, i, isL ? 'R' : 'L', 'dim')); });
+      }
+      abs.forEach(function (x, i) { body.appendChild(noteEl(x, i, isL ? 'L' : 'R', 'act')); });
       var ph = h('div', { class: 'pr-playhead', style: 'display:none' });
       body.appendChild(ph);
       // kéo-thả (chuột + chạm): chạm ô trống = thêm nốt; kéo thân nốt = dời; kéo mép phải = đổi độ dài; chạm nốt = chọn
       var drag = null;
       body.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'mouse' && e.button > 0) return;
-        var el = e.target && e.target.closest ? e.target.closest('.pr-note') : null, rc = body.getBoundingClientRect();
+        var el = e.target && e.target.closest ? e.target.closest('.pr-note[data-pr-note]') : null, rc = body.getBoundingClientRect();
         var i = el ? Number(el.getAttribute('data-pr-note')) : -1;
         drag = { i: i, el: el, mode: !el ? 'add' : (e.target.classList.contains('pr-h') ? 'resize' : 'move'), x0: e.clientX, y0: e.clientY, rc: rc, moved: false, id: e.pointerId };
         if (el) { try { body.setPointerCapture(e.pointerId); } catch (er) { /* bỏ qua */ } }
@@ -14469,8 +14602,8 @@
         dg.moved = true;
         var x = abs[dg.i];
         if (dg.mode === 'move') {
-          var nt = Math.max(0, Math.min(P.PHOI_ROLL.beats - x.d, P.phoiRollSnap(x.t + dx / pb, q))), nm = Math.max(lo, Math.min(hi, x.midi - Math.round(dy / rh)));
-          dg.el.style.left = (nt * pb) + 'px'; dg.el.style.top = yOf(nm) + 'px';
+          var nt = Math.max(lowT, Math.min(P.PHOI_ROLL.beats - x.d, P.phoiRollSnap(x.t + dx / pb, q))), nm = Math.max(lo, Math.min(hi, x.midi - Math.round(dy / rh)));
+          dg.el.style.left = ((nt + off) * pb) + 'px'; dg.el.style.top = yOf(nm) + 'px';
         } else {
           var ne = Math.max(x.t + q, Math.min(P.PHOI_ROLL.beats, P.phoiRollSnap(x.t + x.d + dx / pb, q)));
           dg.el.style.width = Math.max(8, (ne - x.t) * pb - 1) + 'px';
@@ -14484,16 +14617,18 @@
         var dx = e.clientX - dg.x0, dy = e.clientY - dg.y0;
         if (!dg.moved) {
           if (dg.mode === 'add') {
-            var rcx = dg.rc, midi = hi - Math.floor((e.clientY - rcx.top) / rh), t = (e.clientX - rcx.left) / pb;
-            if (midi < lo || midi > hi || t < 0 || t >= P.PHOI_ROLL.beats) return;
+            var rcx = dg.rc, midi = hi - Math.floor((e.clientY - rcx.top) / rh), t = (e.clientX - rcx.left) / pb - off;
+            if (midi < lo || midi > hi || t >= P.PHOI_ROLL.beats) return;
+            if (t < lowT) { st.editMsg = 'Ô dạo trước chỉ có tay trái — đổi sang "Tay trái" (đã "Tự xếp tay trái") để xếp ở đây.'; redraw(); return; }
+            if (!canEdit) { st.editMsg = 'Tay trái đang tự động (hiện mờ). Bấm "Tự xếp tay trái" để sao chép rồi tự xếp.'; redraw(); return; }
             phoiKbPreview(midi);
-            commit(P.phoiRollAdd(abs, t, midi, rs.len, q));
+            commit(P.phoiRollAdd(abs, t, midi, rs.len, q, O));
           } else { rs.sel = rs.sel === dg.i ? -1 : dg.i; if (rs.sel === dg.i) phoiKbPreview(abs[dg.i].midi); redraw(); }
           return;
         }
         var r;
-        if (dg.mode === 'move') { r = P.phoiRollMove(abs, dg.i, dx / pb, -Math.round(dy / rh), q); if (r.sel >= 0) phoiKbPreview(r.abs[r.sel].midi); }
-        else r = P.phoiRollResize(abs, dg.i, abs[dg.i].t + abs[dg.i].d + dx / pb, q);
+        if (dg.mode === 'move') { r = P.phoiRollMove(abs, dg.i, dx / pb, -Math.round(dy / rh), q, O); if (r.sel >= 0) phoiKbPreview(r.abs[r.sel].midi); }
+        else r = P.phoiRollResize(abs, dg.i, abs[dg.i].t + abs[dg.i].d + dx / pb, q, O);
         commit(r);
       });
       body.addEventListener('pointercancel', function () { if (drag && drag.moved) { drag = null; redraw(); } else drag = null; });
@@ -14501,16 +14636,19 @@
       var keycol = h('div', { class: 'pr-keys', style: 'width:' + PR_KEYW + 'px' }, [h('div', { class: 'pr-corner', style: 'height:' + PR_HDR + 'px' })]);
       for (var m2 = hi; m2 >= lo; m2--) keycol.appendChild(h('div', { class: 'pr-key' + (PR_BLACK[m2 % 12] ? ' pbk' : ''), style: 'height:' + rh + 'px;line-height:' + rh + 'px', 'data-pr-key': String(m2),
         onclick: (function (mm) { return function () { phoiKbPreview(mm); }; })(m2) }, prettyNote(noteName(m2))));
-      var hdr = h('div', { class: 'pr-hdr', style: 'height:' + PR_HDR + 'px;width:' + stageW + 'px' }, chords.map(function (c, i) {
-        return h('div', { class: 'pr-bh', 'data-pr-bar': String(i), style: 'left:' + (i * 4 * pb) + 'px;width:' + (4 * pb) + 'px' }, [h('b', {}, 'Ô ' + (i + 1)), h('span', { class: 'pc' }, ' ' + c)]);
-      }));
+      var hdrCells = chords.map(function (c, i) {
+        return h('div', { class: 'pr-bh', 'data-pr-bar': String(i), style: 'left:' + ((i * 4 + off) * pb) + 'px;width:' + (4 * pb) + 'px' }, [h('b', {}, 'Ô ' + (i + 1)), h('span', { class: 'pc' }, ' ' + c)]);
+      });
+      if (off) hdrCells.unshift(h('div', { class: 'pr-bh lead', 'data-pr-bar': 'lead', style: 'left:0;width:' + (4 * pb) + 'px' }, [h('b', {}, 'Dạo trước'), h('span', { class: 'pc' }, ' · tay trái')]));
+      var hdr = h('div', { class: 'pr-hdr', style: 'height:' + PR_HDR + 'px;width:' + stageW + 'px' }, hdrCells);
       var scroll = h('div', { class: 'phoi-roll-scroll', 'data-phoi-roll-scroll': '' }, [h('div', { class: 'pr-inner' }, [keycol, h('div', { class: 'pr-stage' }, [hdr, body])])]);
       scroll.addEventListener('scroll', function () { rs.sx = scroll.scrollLeft; rs.sy = scroll.scrollTop; });
       g.setTimeout(function () {
         if (!scroll.isConnected) return;
         scroll.scrollLeft = rs.sx || 0;
         if (rs.sy === undefined) {
-          var mid = abs.length ? (abs.reduce(function (a, x) { return Math.min(a, x.midi); }, 127) + abs.reduce(function (a, x) { return Math.max(a, x.midi); }, 0)) / 2 : 62;
+          var allN = rhAbs.concat(lhAbs, ghost);
+          var mid = allN.length ? (allN.reduce(function (a, x) { return Math.min(a, x.midi); }, 127) + allN.reduce(function (a, x) { return Math.max(a, x.midi); }, 0)) / 2 : 62;
           scroll.scrollTop = Math.max(0, PR_HDR + (hi - mid + 0.5) * rh - scroll.clientHeight / 2);
           rs.sy = scroll.scrollTop;
         } else scroll.scrollTop = rs.sy;
@@ -14518,13 +14656,28 @@
       function fmtD(d) { for (var k = 0; k < DUR_OPTS.length; k++) if (Math.abs(DUR_OPTS[k][0] - d) < 0.01) return DUR_OPTS[k][1]; return P.melodyFmtNum(d) + ' phách'; }
       var playBtn = btn(st.rollPlay ? '■ Dừng' : '▶ Nghe', 'small primary', function () {
         if (phoiState.rollPlay) { phoiRollStopPlay(); return; }
-        phoiRollPlay(id, P.phoiRollToNotes(abs), { btn: playBtn, ph: ph, scroll: scroll, pb: pb });
+        phoiRollPlay(id, P.phoiRollToNotes(rhAbs), { btn: playBtn, ph: ph, scroll: scroll, pb: pb, off: off });
       }, { 'data-action': 'phoi-roll-play' });
-      st.rollApi = { del: function () { if (sel >= 0) commit(P.phoiRollDelete(abs, sel)); }, has: function () { return sel >= 0; } };
+      st.rollApi = { del: function () { if (sel >= 0 && canEdit) commit(P.phoiRollDelete(abs, sel)); }, has: function () { return sel >= 0 && canEdit; } };
       var cross = n && Math.floor(n.t / 4 + 1e-9) !== Math.floor((n.t + n.d - 1e-6) / 4 + 1e-9);
-      var tieOk = n && (cross || (abs[sel + 1] && abs[sel + 1].midi === n.midi && Math.abs(n.t + n.d - abs[sel + 1].t) < 0.02));
-      function setLen(d) { rs.len = d; if (n) commit(P.phoiRollSetDur(abs, sel, d)); else redraw(); }
-      return h('div', { class: 'phoi-roll', 'data-phoi-roll': key, 'data-phoi-roll-notes': String(abs.length) }, [
+      var tieOk = n && (cross || abs.some(function (x, j) { return j !== sel && x.midi === n.midi && Math.abs(n.t + n.d - x.t) < 0.02; }));
+      function setLen(d) { rs.len = d; if (n) commit(P.phoiRollSetDur(abs, sel, d, O)); else redraw(); }
+      // tay đang xếp + tay trái tự động / tự xếp
+      var handRow = both ? h('div', { class: 'row tight wrap', 'data-phoi-hand-row': isL ? 'L' : 'R' }, [
+        h('span', { class: 'label' }, 'Đang xếp:'),
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Đang xếp tay nào' }, [['R', 'Tay phải'], ['L', 'Tay trái']].map(function (o) {
+          return btn(o[1], 'small', function () { phoiRollStopPlay(); rs.hand = o[0]; rs.sel = -1; st.editMsg = null; redraw(); }, { 'aria-pressed': (isL ? 'L' : 'R') === o[0] ? 'true' : 'false', 'data-phoi-hand': o[0] });
+        })),
+        h('span', { class: 'pr-legend' }, [h('i', { class: 'pr-dot rh' }), 'Tay phải ', h('i', { class: 'pr-dot lh' }), 'Tay trái' + (custom ? '' : ' (tự động, mờ)')]),
+        custom ? (st.lhConfirm
+          ? h('span', { class: 'row tight', 'data-phoi-lh-confirm': '' }, [h('span', { class: 'sub' }, 'Bỏ các nốt tay trái đã xếp và dùng lại tay trái tự động?'),
+            btn('Về tự động', 'small danger', function () { phoiRollStopPlay(); phoiLhRevert(id); redraw(); }, { 'data-action': 'phoi-lh-auto-yes' }),
+            btn('Huỷ', 'small', function () { st.lhConfirm = false; redraw(); }, { 'data-action': 'phoi-lh-auto-no' })])
+          : btn('Về tay trái tự động', 'small', function () { st.lhConfirm = true; redraw(); }, { 'data-action': 'phoi-lh-auto' }))
+          : btn('Tự xếp tay trái', 'small primary', function () { phoiRollStopPlay(); phoiLhStart(id); redraw(); }, { 'data-action': 'phoi-lh-custom', title: 'Chép tay trái tự động (gồm ô dạo trước) thành nốt của bạn để sửa' })
+      ]) : null;
+      return h('div', { class: 'phoi-roll', 'data-phoi-roll': key, 'data-phoi-roll-notes': String(rhAbs.length), 'data-phoi-roll-lh-notes': String(lhAbs.length), 'data-phoi-roll-hand': isL ? 'L' : 'R', 'data-phoi-lh-mode': custom ? 'custom' : 'auto' }, [
+        handRow,
         h('div', { class: 'row tight wrap' }, [
           h('span', { class: 'label' }, 'Nét'),
           h('div', { class: 'seg' }, [['16', '1/16'], ['8', '1/8'], ['4', '1/4']].map(function (o) { return btn(o[1], 'small', function () { rs.snap = o[0]; redraw(); }, { 'aria-pressed': rs.snap === o[0] ? 'true' : 'false', 'data-phoi-snap': o[0] }); })),
@@ -14535,14 +14688,14 @@
           btn('Hoàn tác' + (hist.length ? ' (' + hist.length + ')' : ''), 'small', function () {
             var u = P.phoiUndoPop(hist); if (!u) return;
             phoiRollStopPlay();
-            st.redo = st.redo || {}; st.redo[key] = P.phoiUndoPush(st.redo[key], phoiEditNotes(id, key));
-            st.hist[key] = u.stack; phoiCommit(id, key, u.notes, -1, true); rs.sel = -1; redraw();
+            st.redo = st.redo || {}; st.redo[hk] = P.phoiUndoPush(st.redo[hk], getNotes());
+            st.hist[hk] = u.stack; setNotes(u.notes, true); rs.sel = -1; redraw();
           }, { 'data-action': 'phoi-roll-undo', 'data-phoi-undo': String(hist.length), disabled: hist.length ? null : true }),
           btn('Làm lại', 'small', function () {
             var u = P.phoiUndoPop(redo); if (!u) return;
             phoiRollStopPlay();
-            st.hist[key] = P.phoiUndoPush(st.hist[key], phoiEditNotes(id, key)); st.redo[key] = u.stack;
-            phoiCommit(id, key, u.notes, -1, true); rs.sel = -1; redraw();
+            st.hist[hk] = P.phoiUndoPush(st.hist[hk], getNotes()); st.redo[hk] = u.stack;
+            setNotes(u.notes, true); rs.sel = -1; redraw();
           }, { 'data-action': 'phoi-roll-redo', 'data-phoi-redo': String(redo.length), disabled: redo.length ? null : true }),
           btn('Áp dụng', 'small primary', function () {
             phoiRollStopPlay();
@@ -14550,7 +14703,7 @@
               st.hist.intro = P.phoiUndoPush(st.hist.intro, phoiEditNotes(id, 'intro'));
               phoiSave(id, { intro: { v: 2, notes: phoiEditNotes(id, key).map(function (x) { return Object.assign({}, x); }) } });
               st.msg = 'Đã dùng ' + PHOI_EDIT_NAMES[key].toLowerCase() + ' làm câu Intro.'; phoiEditOpen('intro');
-            } else st.msg = 'Đã áp dụng câu Intro (' + abs.length + ' nốt).';
+            } else st.msg = 'Đã áp dụng câu Intro (' + rhAbs.length + ' nốt' + (custom ? ', tay trái tự xếp ' + lhAbs.length + ' nốt' : '') + ').';
             st.view = 'grid'; redraw();
           }, { 'data-action': 'phoi-roll-apply' })
         ]),
@@ -14558,15 +14711,30 @@
           return btn(o[1], 'small', function () { setLen(o[0]); }, { 'data-phoi-dur': String(o[0]), 'aria-pressed': Math.abs((n ? n.d : rs.len) - o[0]) < 0.01 ? 'true' : 'false' });
         }))),
         n ? h('div', { class: 'row tight wrap', 'data-phoi-roll-sel': String(sel) }, [
-          h('b', {}, prettyNote(noteName(n.midi)) + ' · ô ' + (Math.floor(n.t / 4 + 1e-9) + 1) + ' · phách ' + P.melodyFmtNum(n.t - Math.floor(n.t / 4 + 1e-9) * 4 + 1) + ' · ' + fmtD(n.d)),
+          h('b', {}, (isL ? 'Tay trái · ' : '') + prettyNote(noteName(n.midi)) + ' · ' + barTxt(n.t) + ' · phách ' + P.melodyFmtNum(n.t - Math.floor(n.t / 4 + 1e-9) * 4 + 1) + ' · ' + fmtD(n.d)),
           btn('▲', 'small', function () { commit(P.phoiRollTranspose(abs, sel, 1)); phoiKbPreview(n.midi + 1); }, { 'aria-label': 'Lên nửa cung', 'data-action': 'phoi-roll-up' }),
           btn('▼', 'small', function () { commit(P.phoiRollTranspose(abs, sel, -1)); phoiKbPreview(n.midi - 1); }, { 'aria-label': 'Xuống nửa cung', 'data-action': 'phoi-roll-down' }),
           btn('Nối', 'small', function () { commit(P.phoiRollTie(abs, sel)); }, { 'data-action': 'phoi-roll-tie', 'aria-pressed': cross ? 'true' : 'false', disabled: tieOk ? null : true, title: cross ? 'Nốt vắt qua vạch ô (đang nối luyến) — bấm để cắt rời tại vạch ô' : 'Nối với nốt liền sau cùng cao độ' }),
           btn('Xoá', 'small danger', function () { commit(P.phoiRollDelete(abs, sel)); }, { 'data-action': 'phoi-roll-del' })
-        ]) : h('p', { class: 'sub', 'data-phoi-roll-hint': '' }, 'Chạm ô trống để thêm nốt · kéo thân nốt để dời · kéo mép phải để đổi độ dài · chạm nốt để chọn (Delete xoá).'),
+        ]) : h('p', { class: 'sub', 'data-phoi-roll-hint': '' }, (both ? 'Chọn tay đang xếp ở trên. ' : '') + 'Chạm ô trống để thêm nốt' + (isL && custom ? ' (tay trái: nhiều nốt cùng phách = hợp âm)' : '') + ' · kéo thân nốt để dời · kéo mép phải để đổi độ dài · chạm nốt để chọn (Delete xoá).'),
         st.editMsg ? h('p', { class: 'callout hint small', 'data-phoi-editmsg': '' }, st.editMsg) : null,
         scroll
       ]);
+    }
+    // Task 27: danh sách tay trái tự xếp theo ô (chỉ đọc — sửa trong "Tự xếp nốt")
+    function phoiLhList(id, d) {
+      var lh = P.phoiLhMerge(d.intro && d.intro.lh), bars = [];
+      for (var b = d.leadIn !== false ? -1 : 0; b < 8; b++) bars.push(b);
+      return h('div', { class: 'phoi-lh-list', 'data-phoi-lh-list': String(lh.length) }, [
+        h('div', { class: 'row tight wrap' }, [h('b', {}, 'Tay trái (tự xếp)'), h('span', { class: 'sub' }, 'Chỉ đọc — sửa ở "Tự xếp nốt", chọn "Đang xếp: Tay trái".')])
+      ].concat(bars.map(function (b) {
+        var g = {};
+        lh.filter(function (x) { return x.bar === b; }).forEach(function (x) { (g[x.beat] = g[x.beat] || []).push(x); });
+        var txt = Object.keys(g).map(Number).sort(function (a, c) { return a - c; }).map(function (bt) {
+          return 'p' + P.melodyFmtNum(bt + 1) + ' ' + g[bt].map(function (x) { return prettyNote(noteName(x.midi)); }).join('+') + ' (' + P.melodyFmtNum(Math.min.apply(null, g[bt].map(function (x) { return x.dur; }))) + ')';
+        }).join(' · ');
+        return h('div', { class: 'row tight wrap phoi-lh-bar', 'data-phoi-lh-bar': String(b) }, [h('b', {}, b < 0 ? 'Dạo trước · tay trái' : 'Ô ' + (b + 1)), h('span', { class: 'sub' }, txt || '— không có nốt —')]);
+      })));
     }
     function R3s(x) { return Math.round(x * 1000) / 1000; }
     function phoiGridEditor(id, d, redraw) {
@@ -14654,6 +14822,7 @@
           }, { 'data-action': 'phoi-undo', 'data-phoi-undo': String(hist.length), disabled: hist.length ? null : true })
         ].concat(candBtns)),
         h('div', { class: 'phoi-grid', 'data-phoi-intro-notes': String(phoiEditNotes(id, key).length) }, rows),
+        key === 'intro' && P.phoiLhCustom(d.intro) ? phoiLhList(id, d) : null,
         st.editMsg ? h('p', { class: 'callout hint small', 'data-phoi-editmsg': '' }, st.editMsg) : null,
         pkRow, noteRow, barRow,
         h('div', { class: 'row tight wrap', 'data-phoi-kb-bar': '' }, [
@@ -15990,7 +16159,7 @@
       return h('div', { class: 'arr-picker-wrap' }, [h('div', { class: 'arr-picker', role: 'dialog', 'aria-label': 'Sửa số ngón', 'data-finger-editor': String(bar) }, [
         h('div', { class: 'ap-head' }, [
           btn('‹', 'small', function () { go(-1); }, { 'aria-label': 'Ô trước', disabled: k <= 0 ? true : null, 'data-action': 'fing-prev' }),
-          h('b', {}, 'Số ngón · Ô ' + (bar + 1) + ' (chạm một nốt rồi chọn ngón; * là ngón bạn tự đặt)'),
+          h('b', {}, 'Số ngón · ' + barLabel(bar).replace(/\/\d+$/, '') + ' (chạm một nốt rồi chọn ngón; * là ngón bạn tự đặt)'),
           btn('›', 'small', function () { go(1); }, { 'aria-label': 'Ô sau', disabled: k >= bars.length - 1 ? true : null, 'data-action': 'fing-next' }),
           btn('Đóng', 'small ghost', function () { fingEd = null; renderSetup(); }, { 'data-action': 'fing-close' })
         ])
@@ -16127,6 +16296,12 @@
         lane.blocks[st.idx] = b;
       });
     }
+    // Task 27: bài Câu Intro có ô dạo trước — ô 0 gọi là "Dạo trước · tay trái", ô giai điệu đánh số 1–8
+    function barLabel(bar) {
+      var n = l.bars.length, b = bar % n;
+      if (l.phoi && l.phoi.leadBar) return b === 0 ? 'Dạo trước · tay trái' : 'Ô ' + b + '/' + (n - 1);
+      return 'Ô ' + (b + 1) + '/' + n;
+    }
     function paintLane(s) {
       if (!ui.lane) return;
       var bar = Math.max(0, Math.min(nBars - 1, s.done ? nBars - 1 : laneBar(s)));
@@ -16134,7 +16309,7 @@
         shownBar = bar;
         ui.laneFilled = true;
         fillLane(ui.lane, bar);
-        ui.barNo.textContent = 'Ô ' + (bar % l.bars.length + 1) + '/' + l.bars.length;
+        ui.barNo.textContent = barLabel(bar);
       }
       var group = s.done ? [] : s.group;
       Object.keys(ui.lane.blocks).forEach(function (k) {
@@ -17127,7 +17302,7 @@
           shownBar = bar;
           ui.laneFilled = true;
           fillLane(ui.lane, bar);
-          ui.barNo.textContent = 'Ô ' + (bar % l.bars.length + 1) + '/' + l.bars.length;
+          ui.barNo.textContent = barLabel(bar);
         }
         var grp = playing ? pos.group : [];
         var g0 = grp.length ? grp[0] : (playing ? Infinity : -1);
