@@ -435,14 +435,16 @@
   .pr-row.pbk { background: rgba(0,0,0,.28); }
   .pr-row.c { border-bottom-color: rgba(128,128,128,.5); }
   .pr-bar { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(128,128,128,.6); pointer-events: none; }
-  .pr-note { position: absolute; box-sizing: border-box; background: var(--accent, #4a90e2); border: 1px solid rgba(255,255,255,.55); border-radius: 4px; color: #fff; font-size: 11px; line-height: 16px; overflow: hidden; touch-action: none; cursor: grab; z-index: 2; min-width: 8px; }
-  .pr-note.lh { background: #e0892b; }
+  .pr-note { position: absolute; box-sizing: border-box; background: var(--hand-r); border: 1px solid rgba(255,255,255,.55); border-radius: 4px; color: #1a1205; font-weight: 700; font-size: 11px; line-height: 16px; overflow: hidden; touch-action: none; cursor: grab; z-index: 2; min-width: 8px; }
+  .pr-note.lh { background: var(--hand-l); color: #081a33; }
   .pr-note.dim { opacity: .33; pointer-events: none; z-index: 0; }
   .pr-note.ghost { border-style: dotted; }
   .pr-bh.lead .pc { color: #e0892b; }
-  .pr-legend { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
-  .pr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--accent, #4a90e2); }
-  .pr-dot.lh { background: #e0892b; margin-left: 6px; }
+  .pr-legend { font-size: 15px; display: inline-flex; align-items: center; gap: 4px; }
+  .pr-dot { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: var(--hand-r); }
+  .seg .btn[data-phoi-hand="R"][aria-pressed="true"] { background: var(--hand-r) !important; color: #1a1205 !important; border-color: var(--hand-r) !important; }
+  .seg .btn[data-phoi-hand="L"][aria-pressed="true"] { background: var(--hand-l) !important; color: #081a33 !important; border-color: var(--hand-l) !important; }
+  .pr-dot.lh { background: var(--hand-l); margin-left: 6px; }
   .phoi-lh-list { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
   .phoi-lh-bar b { min-width: 7.5em; }
   .pr-note.sel { outline: 3px solid #ffd54a; z-index: 3; }
