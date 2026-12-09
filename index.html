@@ -8181,7 +8181,7 @@
   }
   function t8p4(sym, opt, half) {
     var R = lhRoot(sym), t3 = third(sym), v = opt.vel || 70;
-    var seq = half ? [R + t3, R + 7, R, R + 7] : [R, R + 7, R, R + 7];      // R–5–R–5 | 3–5–R–5
+    var seq = half ? [R + 12 + t3, R + 7, R + 12, R + 7] : [R, R + 7, R + 12, R + 7];      // hướng dẫn: 1–5–8–5 | 10–5–8–5 (mỗi hợp âm 2 ô)
     var out = seq.map(function (m, i) { return { beat: i, hand: 'L', notes: [m], dur: 1, vel: v }; });
     [0, 2].forEach(function (b) { out.push({ beat: b, hand: 'R', notes: rhTriad(sym, opt), dur: 2, vel: v }); });
     return out;
@@ -8225,8 +8225,12 @@
   // ô cuối (ô 8) theo lựa chọn: '4' rải 4 nốt đen · '8' rải 8 móc đơn lên–xuống · 'hold' bấm cả hình rồi ngân
   function introLH(sym, i, opt) {
     var f = r2t(sym, Object.assign({}, opt, { split: 'L4' }));
-    if (i !== 7 || !opt.lastBar || opt.lastBar === '4') return f;
+    if (i !== 7 || opt.lastBar === '4') return f;
     var ns = f.map(function (x) { return x.notes[0]; }), v = f[0].vel;
+    if (!opt.lastBar || opt.lastBar === '9') {      // Rải 9 kéo lên: 9 nốt hợp âm đi lên, đều trong 4 phách (nonuplet móc đơn), nốt cuối ngân tới hết ô; cả 9 là tay trái
+      var R = ns[0], t3 = ns[3] - ns[2] === 4 ? 4 : 3, q = 4 / 9;
+      return [0, t3, 7, 12, 12 + t3, 19, 24, 24 + t3, 31].map(function (d, k) { return { beat: R3(k * q), hand: 'L', notes: [R + d], dur: R3(k === 8 ? 4 - k * q : q), vel: v }; });
+    }
     if (opt.lastBar === 'hold') return [{ beat: 0, hand: 'L', notes: ns.slice(), dur: 4, vel: v }];
     var seq = [ns[0], ns[1], ns[2], ns[3], ns[2], ns[1], ns[0], ns[1]];
     return seq.map(function (m, k) { return { beat: k / 2, hand: 'L', notes: [m], dur: 0.5, vel: v }; });
@@ -8393,7 +8397,7 @@
   // tay trái tự động (hình hiện tại) → danh sách nốt để sao chép sang intro.lh; opt: { leadIn, lastBar }
   function genLh(opt) {
     opt = opt || {};
-    var chords = chordsOf(0), o = { split: '22', bossa: 'A', chat4: false, shift: 0, lastBar: opt.lastBar === '4' || opt.lastBar === 'hold' ? opt.lastBar : '8' }, out = [];
+    var chords = chordsOf(0), o = { split: '22', bossa: 'A', chat4: false, shift: 0, lastBar: opt.lastBar === '4' || opt.lastBar === '8' || opt.lastBar === 'hold' ? opt.lastBar : '9' }, out = [];
     function add(bar, steps) { steps.forEach(function (st) { if (st.hand === 'L') st.notes.forEach(function (m) { out.push({ bar: bar, beat: st.beat, dur: st.dur, midi: m }); }); }); }
     if (opt.leadIn !== false) add(-1, r2t(chords[0], Object.assign({}, o, { split: 'L4', pos: 0 })));
     for (var i = 0; i < 8; i++) add(i, introLH(chords[i], i, Object.assign({}, o, { pos: i })));
@@ -8468,7 +8472,7 @@
     var shift = cfg.shift || 0;
     var chords = chordsOf(shift);
     var opt = { split: SPLITS.indexOf(cfg.split) >= 0 ? cfg.split : '22', bossa: BOSSA[cfg.bossa] ? cfg.bossa : 'A', chat4: !!cfg.chat4, shift: shift,
-      lastBar: cfg.lastBar === '4' || cfg.lastBar === 'hold' ? cfg.lastBar : '8' };
+      lastBar: cfg.lastBar === '4' || cfg.lastBar === '8' || cfg.lastBar === 'hold' ? cfg.lastBar : '9' };
     var tk = cleanTech(cfg.tech);
     if (Object.keys(tk).length) { opt.tech = tk; opt.techCache = typeof Map === 'function' ? new Map() : null; }
     var bars = [], sb = {}, mb = {}, secs = [], scale = {}, ff = {}, custom = lhCustom(cfg.intro);
@@ -8638,7 +8642,7 @@
     var tcl = cleanTech(raw.tech);
     if (Object.keys(tcl).length) out.tech = tcl;
     if (raw.leadIn === false) out.leadIn = false;
-    if (raw.lastBar === '4' || raw.lastBar === '8' || raw.lastBar === 'hold') out.lastBar = raw.lastBar;
+    if (raw.lastBar === '4' || raw.lastBar === '8' || raw.lastBar === '9' || raw.lastBar === 'hold') out.lastBar = raw.lastBar;
     // ứng viên để kiểm tra chéo: từ ảnh / file bản nhạc và từ văn bản
     if (isObj(raw.cands)) {
       var cs = {};
@@ -10150,6 +10154,7 @@
       this._lastToneOn = null;    // F4
       this._lastOn = { L: null, R: null };   // B-MUST-1: note-on gần nhất mỗi tay { hit, pc, used }
       this._tail = { L: null, R: null };     // B-MUST-2: bước hợp âm vừa xong mỗi tay { at, pcs }
+      this._pressH = {};
       this._carry = { L: [], R: [] };       // Task 20: phím đang giữ lúc tay đó xong bước trước (được ngân sang)
       this._handTally = { L: new Tally(), R: new Tally() };   // R27
     }
@@ -10542,10 +10547,15 @@
     // ---- bài pattern ----
     // Task 20 (fix): ô theo bản nhạc có điểm chia riêng (tg.split) hoặc 'staff' (hai tay chồng nhau: gán tay theo nốt viết
     // của các bước đang mở — đúng cao độ trước, rồi đúng tên nốt); ngoài ra theo điểm chia của người học.
-    _hand(midi) {
+    // Phím đang giữ ở ô 'staff' giữ tay đã gán lúc bấm (D5 ngân tay phải không bị tính sang tay trái khi tay trái rải lên D5 sau đó);
+    // note-on mới gán lại (_handOn).
+    _handOn(midi) { var h = this._hand(midi, true); if (this._pressH) this._pressH[midi] = this._staffNow ? h : undefined; return h; }
+    _hand(midi, fresh) {
       var tg = this.targets[Math.min(this._index, this.targets.length - 1)];
       var sp = tg && tg.split !== null && tg.split !== undefined ? tg.split : this.keyState.splitPoint;
+      this._staffNow = sp === 'staff';
       if (sp !== 'staff') return midi < sp ? 'L' : 'R';
+      if (!fresh && this._pressH && this._pressH[midi]) return this._pressH[midi];
       var self = this, exact = null, pcH = {};
       for (var j = this._index; j < this.targets.length && j < this._index + 16; j++) {
         var t = this.targets[j];
@@ -10560,7 +10570,7 @@
       if (pcH.R && !pcH.L) return 'R';
       return midi < this.keyState.splitPoint ? 'L' : 'R';
     }
-    _heldH(hand) { var self = this; return this.keyState.held().filter(function (m) { return self._hand(m) === hand; }); }
+    _heldH(hand) { var self = this; return this.keyState.held().filter(function (m) { return self._hand(m) === hand || (self._staffNow && self._dupHand(m, hand)); }); }
     _heldPcsH(hand) { var out = []; this._heldH(hand).forEach(function (m) { var p = pcOf(m); if (out.indexOf(p) < 0) out.push(p); }); return out; }
 
     // Bước j có được note-on này hoàn thành không (nốt đơn: đúng pitch class; hợp âm: tập nốt tay đó khớp).
@@ -10628,9 +10638,32 @@
       }
     }
 
+    // Một phím vừa là nốt của tay này vừa là nốt của tay kia ở cùng thời điểm (vd. C4 tay trái trùng nốt thấp nhất hợp âm tay phải):
+    // một lần bấm tính cho cả hai tay.
+    _dupHand(midi, hand) {
+      var tg = this.targets[Math.min(this._index, this.targets.length - 1)];
+      if (!tg || this.targets.length === 0) return false;
+      var lo = Math.max(0, this._index - 16), hi = Math.min(this.targets.length, this._index + 16), mine = null, other = false, k, t;
+      for (k = lo; k < hi; k++) {
+        t = this.targets[k];
+        if (t.bar !== tg.bar || t.play !== 'notes' || t.notes.indexOf(midi) < 0) continue;
+        if (t.hand === hand && this._judged[k] === null && k >= this._index) { mine = t; break; }
+      }
+      if (mine && mine.at - tg.at > 1e-6) return false;      // chỉ bước đang tới lượt (cùng thời điểm với bước hiện tại)
+      if (!mine) return false;
+      for (k = lo; k < hi; k++) {
+        t = this.targets[k];
+        if (t.bar === mine.bar && t.hand !== hand && t.play === 'notes' && Math.abs(t.at - mine.at) < 1e-6 && t.notes.indexOf(midi) >= 0) other = true;
+      }
+      return other;
+    }
     _patWaitNote(ev, nowMs) {
+      var hand = ev.type === 'on' ? this._handOn(ev.midi) : this._hand(ev.midi), o = hand === 'L' ? 'R' : 'L';
+      this._patWaitNoteH(ev, nowMs, hand);
+      if (ev.type === 'on' && this._staffNow && this._dupHand(ev.midi, o)) this._patWaitNoteH(ev, nowMs, o);
+    }
+    _patWaitNoteH(ev, nowMs, hand) {
       var self = this;
-      var hand = this._hand(ev.midi);
       if (this.hands !== 'both' && hand !== this.hands) return;     // Task 19: tay đang tắt — bỏ qua
       var grp = this._groupOf(this._index);
       if (ev.type !== 'on') {
@@ -10736,7 +10769,11 @@
     // đánh và note-on thoả (M2). Không bước nào thoả nhưng có cửa sổ mở → nháy phím sai (M9),
     // trừ nốt hợp âm đang rải.
     _patTempoNote(ev, nowMs) {
-      var hand = this._hand(ev.midi);
+      var hand = ev.type === 'on' ? this._handOn(ev.midi) : this._hand(ev.midi), o = hand === 'L' ? 'R' : 'L';
+      this._patTempoNoteH(ev, nowMs, hand);
+      if (ev.type === 'on' && this._staffNow && this._dupHand(ev.midi, o)) this._patTempoNoteH(ev, nowMs, o);
+    }
+    _patTempoNoteH(ev, nowMs, hand) {
       if (this.hands !== 'both' && hand !== this.hands) return;     // Task 19: tay đang tắt — bỏ qua
       var hit = (typeof ev.timeMs === 'number' ? ev.timeMs : nowMs) - this.latencyMs;
       var j, tg;
@@ -10840,7 +10877,7 @@
         var tj = this.targets[j];
         if (tj.mel) {
           // Task 18: nốt giai điệu — note-on đúng tay, đúng tên nốt; lấy mục tiêu SỚM NHẤT có cửa sổ chứa lúc đánh
-          if (best < 0 && ev.type === 'on' && this._hand(ev.midi) === tj.hand && pcOf(ev.midi) === tj.pcs[0]) { best = j; bestD = -1; bestHit = evHit; }
+          if (best < 0 && ev.type === 'on' && (ev.type === 'on' ? this._handOn(ev.midi) : this._hand(ev.midi)) === tj.hand && pcOf(ev.midi) === tj.pcs[0]) { best = j; bestD = -1; bestHit = evHit; }
           continue;
         }
         if (this._freshOn && bestD >= 0 && Math.abs(d) < bestD && matchTarget(tj.chord, held, this._opts())) { best = j; bestD = Math.abs(d); bestHit = hit; }
@@ -14555,7 +14592,7 @@
     function phoiCfg(id, kind, extra) {
       var d = phoiData(id);
       var cfg = Object.assign({ songId: id, kind: kind, shift: d.shift || 0, bpm: d.bpm || 72, split: d.split || '22', bossa: d.bossa || 'A', chat4: !!d.chat4, intro: d.intro || null, layout: d.layout || null,
-        leadIn: d.leadIn !== false, lastBar: d.lastBar || '8', fingers: d.fingers || null, tech: d.tech || null }, extra || {});
+        leadIn: d.leadIn !== false, lastBar: d.lastBar || '9', fingers: d.fingers || null, tech: d.tech || null }, extra || {});
       if (extra && extra.intro) cfg.intro = withLh(d.intro, extra.intro);       // "Nghe thử" một bản nháp: vẫn dùng tay trái tự xếp đã lưu
       return cfg;
     }
@@ -15321,8 +15358,8 @@
           h('button', { class: 'switch compact', type: 'button', role: 'switch', 'aria-checked': d.leadIn !== false ? 'true' : 'false', 'data-action': 'phoi-leadin',
             onclick: function () { phoiSave(id, { leadIn: d.leadIn === false }); redraw(); } }, [h('span', { class: 'state' }, 'Tay trái dạo trước 1 ô'), h('span', { class: 'track' })]),
           h('span', { class: 'label' }, 'Ô cuối tay trái'),
-          h('div', { class: 'seg' }, [['4', 'Rải 4'], ['8', 'Rải 8'], ['hold', 'Ngân']].map(function (o) {
-            return btn(o[1], 'small', function () { phoiSave(id, { lastBar: o[0] }); redraw(); }, { 'aria-pressed': (d.lastBar || '8') === o[0] ? 'true' : 'false', 'data-phoi-lastbar': o[0] });
+          h('div', { class: 'seg' }, [['9', 'Rải 9 kéo lên'], ['4', 'Rải 4'], ['8', 'Rải 8'], ['hold', 'Ngân']].map(function (o) {
+            return btn(o[1], 'small', function () { phoiSave(id, { lastBar: o[0] }); redraw(); }, { 'aria-pressed': (d.lastBar || '9') === o[0] ? 'true' : 'false', 'data-phoi-lastbar': o[0] });
           }))
         ]),
         // nguồn: ảnh / PDF (chuyển qua kho GitHub riêng), file .mxl, văn bản
