@@ -496,6 +496,14 @@
   .song-item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 56px; padding: 12px 18px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; min-width: 0; }
   .song-item:active { background: var(--surface-2); }
   .song-item.mine { border-color: var(--hand-l); }
+  .song-item.ver { margin-left: 18px; }
+  .vers { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ver-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 14px; font-weight: 700; background: var(--surface-2); }
+  .ver-chip.cur { border-color: var(--hand-l); }
+  .ver-chip[role=link] { cursor: pointer; }
+  .phoi-go { margin-bottom: 10px; }
+  .phoi-go .btn { width: 100%; }
+  .phoi-note a { font-weight: 700; }
   .song-item .st { font-size: 24px; font-weight: 800; line-height: 1.15; }
   .song-item .sa, .song-item .sm { font-size: 17px; color: var(--text-dim); }
   .lvstars { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 18px; }
@@ -13021,15 +13029,39 @@
         btn('Thêm bài', 'primary', function () { renderAdd(); }, { 'data-action': 'add-song' })
       ]));
       var list = h('div', { class: 'song-list', 'data-song-list': '' });
-      songs.forEach(function (song) {
+      var byId = {}; songs.forEach(function (x) { byId[x.id] = x; });
+      var baseOf = function (x) { var b = x.phoiOf || x.pianoOf; return b && byId[b] ? b : null; };
+      var ordered = [];
+      songs.forEach(function (x) {
+        if (baseOf(x)) return;
+        ordered.push(x);
+        songs.forEach(function (y) { if (baseOf(y) === x.id && y.pianoOf) ordered.push(y); });
+        songs.forEach(function (y) { if (baseOf(y) === x.id && y.phoiOf) ordered.push(y); });
+      });
+      songs.forEach(function (x) { if (ordered.indexOf(x) < 0) ordered.push(x); });
+      ordered.forEach(function (song) {
+        var chips = null;
+        if (!baseOf(song) && !song.phoiOf && !song.pianoOf) {
+          var pi = pianoOfSong(song.id), ph = phoiSongOfBase(song.id);
+          if (pi || ph) {
+            var chip = function (label, sid, kind) {
+              return h('span', { class: 'ver-chip', role: 'link', tabindex: '0', 'data-ver': kind, 'data-ver-go': sid,
+                onclick: function (e) { e.stopPropagation(); renderDetail(sid); },
+                onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); renderDetail(sid); } } }, label);
+            };
+            chips = h('span', { class: 'vers', 'data-vers': '' }, [h('span', { class: 'ver-chip cur', 'data-ver': 'accomp' }, 'Đệm')]
+              .concat(pi ? [chip('Piano', pi.id, 'piano')] : []).concat(ph ? [chip('Phối', ph.id, 'phoi')] : []));
+          }
+        }
         list.appendChild(h('button', {
-          class: 'song-item' + (song.mine ? ' mine' : ''), type: 'button', 'data-song': song.id,
+          class: 'song-item' + (song.mine ? ' mine' : '') + (baseOf(song) ? ' ver' : ''), type: 'button', 'data-song': song.id,
           onclick: function () { renderDetail(song.id); }
         }, [
           h('span', { class: 'st' }, song.title),
           h('span', { class: 'sa' }, song.artist || ' '),
           h('span', { class: 'sm', 'data-song-meta': '' }, [listMeta(song.phoiOf ? effSong(song) : song)]),
           h('span', { class: 'tags' }, songBadges(song)),
+          chips,
           starRow(song)
         ]));
       });
@@ -13180,6 +13212,16 @@
       });
       var mn = meterNote(song);
       if (mn) levels.appendChild(h('p', { class: 'help meter', 'data-meter-note': '' }, mn));
+      // bản Phối: lối vào ngay trên thẻ Mức (bài gốc, bài piano) / ghi chú (bài Phối)
+      var pbase = song0.phoiOf ? null : (song0.pianoOf || song0.id), pz0 = pbase ? phoiSongOfBase(pbase) : null;
+      if (pbase && (pz0 || phoiData(pbase).layout || (P.PHOI_SONGS || []).indexOf(pbase) >= 0)) {
+        levels.insertBefore(h('div', { class: 'phoi-go', 'data-phoi-go': pz0 ? '1' : '0' }, [pz0
+          ? btn('▶ Tập bản Phối (mức 1–4)', 'primary', function () { renderDetail(pz0.id); }, { 'data-action': 'phoi-go-open' })
+          : btn('Tạo bài Phối từ bản phối của bạn', 'primary', function () { makePhoiSong(pbase); }, { 'data-action': 'phoi-go-make' })]), levels.firstChild.nextSibling);
+      } else if (song0.phoiOf) {
+        levels.appendChild(h('p', { class: 'help phoi-note', 'data-phoi-note': '' }, ['Bản phối: mỗi đoạn một kiểu đệm — sửa ở ',
+          h('a', { href: '#', onclick: function (e) { e.preventDefault(); renderPhoi(song0.phoiOf); } }, 'Mở các bài phối')]));
+      }
 
       var about = h('div', { class: 'card about', 'data-about': '' }, [h('h3', {}, 'Về bài này')]);
       if (song.difficultyNote) about.appendChild(h('p', { class: 'help' }, [h('b', {}, (DIFF_WORD[song.level] || '') + ': '), song.difficultyNote]));
