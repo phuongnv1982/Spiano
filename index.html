@@ -69,7 +69,13 @@
   /* --- băng thông báo --- */
   #banner { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--bad); color: var(--bad-ink); font-size: 22px; font-weight: 700; }
   #banner .ico { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--bad-ink); color: var(--bad); display: grid; place-items: center; font-size: 24px; font-weight: 900; }
-  #sync-toast { position: fixed; right: 16px; top: 76px; z-index: 50; max-width: min(420px, 90vw); padding: 12px 16px; border-radius: 10px; background: var(--card, #fff); border: 2px solid var(--ok, #2a7); font-size: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  #sync-toast { position: fixed; right: 16px; top: 76px; z-index: 50; max-width: min(420px, 90vw); padding: 12px 16px; border-radius: 10px; background: var(--surface); color: var(--text); border: 2px solid var(--ok, #2a7); font-size: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  #hist-dlg { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #hist-dlg .hist-body { background: var(--surface); color: var(--text); border-radius: 14px; padding: 16px 20px; width: min(760px, 100%); max-height: 100%; overflow: auto; }
+  .hist-head { justify-content: space-between; } .hist-head h2 { margin: 0; font-size: 22px; }
+  .hist-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line, #ccc); }
+  .hist-row .ht { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .hist-row .hv { overflow-wrap: anywhere; }
+  .hist-row .btn { flex: none; }
   #sync-toast.bad { border-color: var(--bad, #c33); }
   #btn-sync { min-width: 56px; font-size: 26px; }
   #btn-sync.spin { opacity: .6; }
@@ -3238,15 +3244,18 @@
   function cleanStamps(raw) {
     var o = {};
     if (!isObj(raw)) return o;
-    Object.keys(raw).slice(0, 4000).forEach(function (k) { if (k.length <= 100 && /^(song|lyrics|prefs|lsync):/.test(k) && isNum(raw[k]) && raw[k] > 0) o[k] = raw[k]; });
+    Object.keys(raw).slice(0, 4000).forEach(function (k) { if (k.length <= 100 && /^((del:)?(song|lyrics|lsync)|prefs):/.test(k) && isNum(raw[k]) && raw[k] > 0) o[k] = raw[k]; });
     return o;
   }
   function maxNum(a, b) { return Math.max(isNum(a) ? a : 0, isNum(b) ? b : 0); }
-  function newerMelody(a, b) {
+  function newerMelody(a, b, tie) {
     if (!isObj(a)) return b;
     if (!isObj(b)) return a;
-    return (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
+    var ta = a.updatedAt || 0, tb = b.updatedAt || 0;
+    return tb > ta || (tb === ta && tie === 'b') ? b : a;
   }
+  // Task 37: dữ liệu phối gộp theo từng mục (phoi.js)
+  function mergePhoi(a, b, tie) { var f = phoiApi().phoiMergeRec; return f ? f(a, b, tie) : newerMelody(a, b, tie); }
 
   // coach.js nạp sau progress.js trong trang: lấy lúc gọi.
   function coachApi() {
@@ -3550,7 +3559,7 @@
     out.lyricSync = merge3Map(base.lyricSync, mine.lyricSync, theirs.lyricSync);
     out.melodies = merge3Map(base.melodies, mine.melodies, theirs.melodies, newerMelody);
     out.arrangements = merge3Map(base.arrangements, mine.arrangements, theirs.arrangements, newerMelody);
-    out.phoi = merge3Map(base.phoi, mine.phoi, theirs.phoi, newerMelody);
+    out.phoi = merge3Map(base.phoi, mine.phoi, theirs.phoi, function (m, t) { return mergePhoi(m, t); });
     out.stamps = merge3Map(base.stamps, mine.stamps, theirs.stamps, maxNum);
     out.stats = merge3Whole(base.stats, mine.stats, theirs.stats, function (m, t) { return ST.importStats(m, t, {}); });
     out.coach = merge3Whole(base.coach, mine.coach, theirs.coach);
@@ -3738,7 +3747,13 @@
         this._mergeStored();
         var snap = this._snapshot();
         var text = JSON.stringify(snap);
-        this._storage.setItem(KEY, text);
+        try { this._storage.setItem(KEY, text); } catch (e) {
+          // Task 37: bộ nhớ đầy → bỏ bớt lịch sử chỉnh sửa cho tới khi lưu được (tiến độ quan trọng hơn)
+          for (var room = false; !room;) {
+            if (typeof this.onNoRoom !== 'function' || !this.onNoRoom()) throw e;
+            try { this._storage.setItem(KEY, text); room = true; } catch (e2) { /* bỏ thêm */ }
+          }
+        }
         this._setBase(text, snap);
         ok = true; this._statsDirty = false; this._log = [];
       } catch (e) { ok = false; }
@@ -3748,6 +3763,44 @@
   };
 
   Progress.prototype.saveSettings = function () { this._save(); };
+
+  // Task 37: Lịch sử chỉnh sửa. onHistory(kind, songId, prev, next, why) được gọi TRƯỚC khi một bản bị thay / xoá.
+  // kind: 'phoi' | 'arr' | 'mel' | 'lyr' | 'song'; why: 'edit' | 'delete' | 'import' | 'sync' | 'restore'
+  Progress.prototype._hist = function (kind, id, prev, next, why) {
+    if (typeof this.onHistory !== 'function' || prev === undefined || prev === null || prev === '' || prev.deleted) return;
+    if (stable(prev) === stable(next)) return;
+    try { this.onHistory(kind, id, copy(prev), next === undefined ? null : copy(next), this._why || why); } catch (e) { /* lịch sử hỏng không được chặn việc lưu */ }
+  };
+  // Khôi phục: phoi → chỉ các mục trong `units` ({ mục: giá trị | null = về mặc định }); còn lại → cả bản ghi
+  Progress.prototype.restoreRecord = function (kind, id, value) {
+    if (!okKey(id) || id.length > 80) return false;
+    var at = this.now();
+    this._why = 'restore';
+    try {
+      if (kind === 'phoi') {
+        var A = phoiApi(), cur = this.phoi(id) || { updatedAt: 0 }, u = A.phoiUnits(cur);
+        Object.keys(value).forEach(function (k) { if (value[k] === null || value[k] === undefined) delete u[k]; else u[k] = value[k]; });
+        return this.setPhoi(id, Object.assign({}, A.phoiFromUnits(u, at, null, cur.cands), { updatedAt: at }));
+      }
+      if (kind === 'lyr') { this.setSongLyrics(id, String(value)); return true; }
+      if (kind === 'song') { this.addSong(value); return true; }
+      if (kind === 'arr' || kind === 'mel') {
+        var m = this._map(kind === 'arr' ? 'arrangements' : 'melodies'), old = has(m, id) ? m[id] : null;
+        var one = {}; one[id] = Object.assign({}, value, { updatedAt: Math.max(at, ((old && old.updatedAt) || 0) + 1) });
+        var c = (kind === 'arr' ? cleanArrangements(one) : cleanMelodies(one))[id];
+        if (!c || c.deleted) return false;
+        if (old) this._hist(kind, id, old, c, 'restore');
+        m[id] = c;
+        this._save();
+        return this.lastSaveOk !== false;
+      }
+      return false;
+    } finally { this._why = null; }
+  };
+  // Nội dung đồng bộ của máy này có giống bản `text` không (không kể thứ tự khoá)
+  Progress.prototype.sameSync = function (text) {
+    try { return stable(JSON.parse(text)) === stable(JSON.parse(this.export({ sync: true }))); } catch (e) { return false; }
+  };
 
   // Đồng hồ (ms epoch) — tách ra để kiểm thử có thể thay.
   Progress.prototype.now = function () { return Date.now(); };
@@ -3827,7 +3880,10 @@
   // Sao và chặng bỏ qua của giáo trình: lấy mức cao hơn, không bao giờ hạ (D-S3).
   // Bài hát, sao bài hát, lựa chọn theo bài, lời: gộp — mục trùng id lấy theo bản sao lưu, mục chỉ có trên máy được giữ.
   // Lưu hỏng (vd. dữ liệu quá lớn) → hoàn tác trong bộ nhớ và ném lỗi code 'save_failed' (D-S2).
-  Progress.prototype.import = function (json) {
+  // opts.sync (Task 37, kho chung): bằng giờ thì theo kho (hai máy luôn về cùng một bản, không đẩy qua đẩy lại).
+  Progress.prototype.import = function (json, opts) {
+    var tie = opts && opts.sync ? 'b' : 'a';
+    var self = this;
     var raw;
     try { raw = JSON.parse(String(json)); } catch (e) {
       throw new Error('Dữ liệu trống hoặc không phải JSON — hãy dán toàn bộ bản sao lưu');
@@ -3858,38 +3914,65 @@
     n.theory = mergeTheory(cleanTheory(d.theory), n.theory);
     // Task 28: cùng id → bản sửa MỚI HƠN thắng (stamps); bằng nhau / không có dấu → giữ bản của máy này
     var ds = isObj(d.stamps) ? d.stamps : {}, ns = n.stamps || {};
-    function localWins(key) { return (ds[key] || 0) >= (ns[key] || 0); }
+    function localWins(key) { var l = ds[key] || 0, r = ns[key] || 0; return l > r || (l === r && tie === 'a'); }
+    // dấu xoá (del:…) mới hơn lần sửa cuối ở cả hai bên → mục đó đã bị xoá, bản cũ của máy kia không mang quay lại
+    // (chỉ khi đồng bộ; tự tay nhập bản sao lưu là muốn lấy lại → cho sống lại, đóng giờ mới để lần đồng bộ sau không xoá nữa)
+    var revive = {};
+    function deleted(key) {
+      var x = Math.max(ds['del:' + key] || 0, ns['del:' + key] || 0);
+      if (!(x > 0 && x > Math.max(ds[key] || 0, ns[key] || 0))) return false;
+      if (tie === 'b') return true;
+      revive[key] = x + 1;
+      return false;
+    }
     var localSongs = Array.isArray(d.songs) ? d.songs : [];
     var localById = songsById(localSongs);
     n.songs = n.songs.map(function (x) { return has(localById, x.id) && localWins('song:' + x.id) ? localById[x.id] : x; });
-    n.songs = n.songs.concat(localSongs.filter(function (x) { return !has(ids, x.id); }));
-    n.songStars = (function () { var m = {}; keysOf(d.songStars).forEach(function (id) { m[id] = d.songStars[id]; }); keysOf(n.songStars).forEach(function (id) { m[id] = n.songStars[id]; }); return m; })();
+    n.songs = n.songs.concat(localSongs.filter(function (x) { return !has(ids, x.id); })).filter(function (x) { return !deleted('song:' + x.id); });
+    // sao bài hát: từng mức lấy cao hơn, không bao giờ hạ
+    n.songStars = (function () {
+      var m = {};
+      [d.songStars, n.songStars].forEach(function (o) {
+        keysOf(o).forEach(function (id) {
+          if (!isObj(o[id])) return;
+          m[id] = Object.assign({}, m[id]);
+          Object.keys(o[id]).forEach(function (lv) { m[id][lv] = maxStars(m[id][lv], o[id][lv]); });
+        });
+      });
+      return m;
+    })();
     [['songPrefs', 'prefs:'], ['lyrics', 'lyrics:'], ['lyricSync', 'lsync:']].forEach(function (kp) {
       var k = kp[0], merged = {};
       keysOf(d[k]).forEach(function (id) { merged[id] = d[k][id]; });
       keysOf(n[k]).forEach(function (id) { if (!has(merged, id) || !localWins(kp[1] + id)) merged[id] = n[k][id]; });
+      Object.keys(merged).forEach(function (id) { if (deleted(kp[1] + id)) delete merged[id]; });
       n[k] = merged;
     });
     var st = {};
     [ds, ns].forEach(function (o) { Object.keys(o).forEach(function (k) { st[k] = maxNum(st[k], o[k]); }); });
+    Object.keys(revive).forEach(function (k) { st[k] = Math.max(st[k] || 0, revive[k]); });
     n.stamps = st;
+    // bài sống lại từ bản sao lưu: giai điệu và bản nhạc của bài cũng lấy lại
+    ['melodies', 'arrangements'].forEach(function (k) {
+      keysOf(n[k]).forEach(function (id) {
+        var l = d[k] && d[k][id];
+        if (revive['song:' + id] && l && l.deleted && !n[k][id].deleted) n[k][id] = Object.assign({}, n[k][id], { updatedAt: Math.max(n[k][id].updatedAt || 0, (l.updatedAt || 0) + 1) });
+      });
+    });
     // Task 14: giai điệu — theo từng bài, bản ghi sau cùng thắng (nhập lại cùng bản không đổi gì; dấu xoá cũng tính)
     var mel = {};
     keysOf(d.melodies).forEach(function (id) { mel[id] = d.melodies[id]; });
-    keysOf(n.melodies).forEach(function (id) { mel[id] = has(mel, id) ? newerMelody(mel[id], n.melodies[id]) : n.melodies[id]; });
+    keysOf(n.melodies).forEach(function (id) { mel[id] = has(mel, id) ? newerMelody(mel[id], n.melodies[id], tie) : n.melodies[id]; });
     n.melodies = mel;
     // Task 16: bài học theo bản nhạc — như giai điệu (theo bài, sau cùng thắng, dấu xoá cũng tính)
     var arrs = {};
     keysOf(d.arrangements).forEach(function (id) { arrs[id] = d.arrangements[id]; });
-    keysOf(n.arrangements).forEach(function (id) { arrs[id] = has(arrs, id) ? newerMelody(arrs[id], n.arrangements[id]) : n.arrangements[id]; });
+    keysOf(n.arrangements).forEach(function (id) { arrs[id] = has(arrs, id) ? newerMelody(arrs[id], n.arrangements[id], tie) : n.arrangements[id]; });
     n.arrangements = arrs;
     var ph = {};
     keysOf(d.phoi).forEach(function (id) { ph[id] = d.phoi[id]; });
     keysOf(n.phoi).forEach(function (id) {
-      var loc = has(ph, id) ? ph[id] : null;
-      ph[id] = loc ? newerMelody(loc, n.phoi[id]) : n.phoi[id];
-      // ứng viên nháp (cands) là của máy này và không đi theo đồng bộ: bản trên kho thắng thì vẫn giữ nháp của máy, trừ khi bản đó có nháp riêng
-      if (loc && loc.cands && ph[id] !== loc && !ph[id].cands) ph[id] = Object.assign({}, ph[id], { cands: loc.cands });
+      ph[id] = has(ph, id) ? mergePhoi(ph[id], n.phoi[id], tie) : n.phoi[id];
     });
     n.phoi = ph;
     // A-TRIAGE T11-(3): tối đa 30 bài Claude gửi sau khi gộp (bỏ bài Claude gửi cũ nhất, không đụng bài của người dùng)
@@ -3898,6 +3981,13 @@
       n.songs = n.songs.filter(function (x) { return x.id !== old; });
       ['songStars', 'songPrefs', 'lyrics', 'lyricSync', 'melodies', 'arrangements'].forEach(function (k) { delete n[k][old]; });
     }
+    // Task 37: giữ lại bản của máy này trước khi bị thay (Lịch sử chỉnh sửa)
+    var why = tie === 'b' ? 'sync' : 'import';
+    keysOf(d.phoi).forEach(function (id) { self._hist('phoi', id, d.phoi[id], n.phoi[id], why); });
+    keysOf(d.arrangements).forEach(function (id) { self._hist('arr', id, d.arrangements[id], n.arrangements[id], why); });
+    keysOf(d.melodies).forEach(function (id) { self._hist('mel', id, d.melodies[id], n.melodies[id], why); });
+    keysOf(d.lyrics).forEach(function (id) { self._hist('lyr', id, d.lyrics[id], n.lyrics[id], why); });
+    localSongs.forEach(function (x) { self._hist('song', x.id, x, songsById(n.songs)[x.id], why); });
     this.saveBlocked = false;
     this._apply(n, false);
     this._statsDirty = false;
@@ -3998,7 +4088,7 @@
     if (!Array.isArray(this._data.songs)) this._data.songs = [];
     return this._data.songs;
   };
-  Progress.prototype._stamp = function (key) { this._map('stamps')[key] = this.now(); };
+  Progress.prototype._stamp = function (key) { var m = this._map('stamps'); m[key] = Math.max(this.now(), (m[key] || 0) + 1, key.indexOf('del:') === 0 ? (m[key.slice(4)] || 0) + 1 : (m['del:' + key] || 0) + 1); };
   Progress.prototype._map = function (name) {
     if (!isObj(this._data[name])) this._data[name] = {};
     return this._data[name];
@@ -4064,6 +4154,13 @@
     var arr = this._songsArr();
     var next = arr.filter(function (x) { return x.id !== id; });
     if (next.length === arr.length) return;
+    this._hist('song', id, arr.filter(function (x) { return x.id === id; })[0], null, 'delete');
+    if (!songApi().SAMPLE_SONGS.some(function (s) { return s.id === id; })) {
+      this._hist('arr', id, this._map('arrangements')[id], null, 'delete');
+      this._hist('mel', id, this._map('melodies')[id], null, 'delete');
+      this._hist('lyr', id, this._map('lyrics')[id], '', 'delete');
+    }
+    this._stamp('del:song:' + id);
     this._data.songs = next;
     var co = this._coach();
     var cs = co.claudeSongs;
@@ -4087,8 +4184,9 @@
       delete this._map('songPrefs')[id];
       delete this._map('lyrics')[id];
       delete this._map('lyricSync')[id];
-      delete this._map('melodies')[id];
-      delete this._map('arrangements')[id];
+      var tomb = this;
+      ['melodies', 'arrangements'].forEach(function (k) { var m = tomb._map(k); if (has(m, id)) m[id] = Object.assign({ version: 1, deleted: true, updatedAt: Math.max(tomb.now(), (m[id].updatedAt || 0) + 1) }, k === 'melodies' ? { songId: id } : {}); });
+      this._stamp('del:lyrics:' + id); this._stamp('del:lsync:' + id);
     }
     this._save();
   };
@@ -4160,13 +4258,16 @@
   // Lưu lời riêng; chuỗi rỗng là xoá lời một cách tường minh. clearSongLyrics bỏ hẳn lời riêng.
   Progress.prototype.setSongLyrics = function (songId, text) {
     if (!okKey(songId) || typeof text !== 'string') return;
+    this._hist('lyr', songId, this._map('lyrics')[songId], text.slice(0, MAX_LYRICS), 'edit');
     this._map('lyrics')[songId] = text.slice(0, MAX_LYRICS);
     this._stamp('lyrics:' + songId);
     this._save();
   };
   Progress.prototype.clearSongLyrics = function (songId) {
     if (!okKey(songId)) return;
+    this._hist('lyr', songId, this._map('lyrics')[songId], '', 'delete');
     delete this._map('lyrics')[songId];
+    this._stamp('del:lyrics:' + songId);
     this._save();
   };
 
@@ -4189,6 +4290,7 @@
   Progress.prototype.clearLyricSync = function (songId) {
     if (!okKey(songId)) return;
     delete this._map('lyricSync')[songId];
+    this._stamp('del:lsync:' + songId);
     this._save();
   };
 
@@ -4208,6 +4310,7 @@
     if (!isNum(m2.updatedAt)) m2.updatedAt = this.now();
     var c = MA.cleanMelody(MA.packMelody(m2));
     if (!c) return false;
+    this._hist('mel', songId, this._map('melodies')[songId], c, 'edit');
     this._map('melodies')[songId] = c;
     this._save();
     return true;
@@ -4217,6 +4320,7 @@
     if (!okKey(songId) || songId.length > 80) return;
     var m = this._map('melodies');
     if (!has(m, songId)) return;
+    this._hist('mel', songId, m[songId], null, 'delete');
     m[songId] = { version: 1, songId: songId, deleted: true, updatedAt: Math.max(this.now(), (m[songId].updatedAt || 0) + 1) };
     this._save();
   };
@@ -4237,6 +4341,9 @@
     if (!okKey(songId) || songId.length > 80 || !isObj(obj)) return false;
     var c = phoiApi().cleanPhoi(Object.assign({}, obj, { updatedAt: isNum(obj.updatedAt) ? obj.updatedAt : this.now() }));
     if (!c) return false;
+    var prev = this._map('phoi')[songId];
+    if (phoiApi().phoiStamp) c = phoiApi().phoiStamp(prev, c);
+    this._hist('phoi', songId, prev || { updatedAt: 0 }, c, 'edit');
     this._map('phoi')[songId] = c;
     this._save();
     return true;
@@ -4247,6 +4354,7 @@
     if (!isNum(a2.updatedAt)) a2.updatedAt = this.now();
     var c = arrangeApi().packArrangement(a2);
     if (!c || c.deleted) return false;
+    this._hist('arr', songId, this._map('arrangements')[songId], c, 'edit');
     this._map('arrangements')[songId] = c;
     this._save();
     return true;
@@ -4255,6 +4363,7 @@
     if (!okKey(songId) || songId.length > 80) return;
     var m = this._map('arrangements');
     if (!has(m, songId)) return;
+    this._hist('arr', songId, m[songId], null, 'delete');
     m[songId] = { version: 1, deleted: true, updatedAt: Math.max(this.now(), (m[songId].updatedAt || 0) + 1) };
     this._save();
   };
@@ -6841,13 +6950,13 @@
       }, function () { throw fail('http', 'Phản hồi của GitHub không đọc được — thử lại sau.'); });
     });
   }
-  // → true | 'conflict' (sha cũ: có người ghi trước)
+  // → { sha } | 'conflict' (sha cũ: có người ghi trước)
   function syncPush(e, text, sha, message) {
     var url = '/repos/' + encPath(e.rp.full) + '/contents/' + encPath(SYNC_PATH);
     var body = { message: message, content: toBase64(utf8(text)) };
     if (sha) body.sha = sha;
     return call(e, 'PUT', url, body, { noConflictRetry: true }).then(function (res) {
-      if (res.status === 200 || res.status === 201) return true;
+      if (res.status === 200 || res.status === 201) return res.json().then(function (j) { return { sha: j && j.content && typeof j.content.sha === 'string' ? j.content.sha : null }; }, function () { return { sha: null }; });
       if (res.status === 409 || res.status === 422) return 'conflict';
       return resError(res).then(function (ae) { throw ae || fail('http', 'Đẩy bản đồng bộ không được (GitHub trả lỗi ' + res.status + ').'); });
     });
@@ -6859,17 +6968,18 @@
     var e;
     try { e = env(cfg); } catch (x) { return Promise.reject(x); }
     var msg = 'sync: ' + String(opts.device || 'máy').replace(/[\r\n]+/g, ' ').slice(0, 40);
+    var changed = false;      // máy này vừa nhận thêm gì từ kho
     function attempt(n) {
       return syncPull(e).then(function (remote) {
         if (remote) {
-          try { prog.import(remote.text); } catch (x) {
+          try { if (!prog.sameSync(remote.text)) { var had = prog.export({ sync: true }); prog.import(remote.text, { sync: true }); changed = changed || !prog.sameSync(had); } } catch (x) {
             throw fail('format', x && x.code === 'save_failed' ? 'Không lưu được bản gộp trên máy này (dữ liệu quá lớn) — dữ liệu máy giữ nguyên.' : 'Bản đồng bộ trên GitHub không đọc được — dữ liệu máy này giữ nguyên.');
           }
         }
         var text = prog.export({ sync: true });
-        if (remote && remote.text === text) return { pulled: !!remote, pushed: false, tries: n };
+        if (remote && prog.sameSync(remote.text)) return { pulled: !!remote, pushed: false, tries: n, sha: remote.sha, changed: changed };
         return syncPush(e, text, remote ? remote.sha : null, msg).then(function (r) {
-          if (r === true) return { pulled: !!remote, pushed: true, tries: n };
+          if (r !== 'conflict') return { pulled: !!remote, pushed: true, tries: n, sha: r.sha, changed: changed };
           if (n >= SYNC_TRIES) throw fail('conflict', 'Máy khác đang đồng bộ cùng lúc — chờ một chút rồi bấm Đồng bộ lại.');
           return attempt(n + 1);
         });
@@ -6877,11 +6987,43 @@
     }
     return ensureAccess(cfg).then(function () { return attempt(1); });
   }
+  // Task 37: xem nhanh kho chung có bản mới không (chỉ liệt kê thư mục sync/, không tải nội dung). → sha | null
+  function syncPeek(cfg) {
+    var e;
+    try { e = env(cfg); } catch (x) { return Promise.reject(x); }
+    return ensureAccess(cfg).then(function () { return call(e, 'GET', '/repos/' + encPath(e.rp.full) + '/contents/sync'); }).then(function (res) {
+      if (res.status === 404) return null;
+      if (!res.ok) return resError(res).then(function (ae) { throw ae || fail('http', 'GitHub trả lỗi ' + res.status + '.'); });
+      return res.json().then(function (l) { var f = (Array.isArray(l) ? l : []).filter(function (x) { return x && x.path === SYNC_PATH; })[0]; return f ? f.sha : null; });
+    });
+  }
+  // Các bản đã lưu trên kho chung (mỗi lần đồng bộ là một bản). → [{ id, at (ms), msg }]
+  function syncVersions(cfg, page) {
+    var e;
+    try { e = env(cfg); } catch (x) { return Promise.reject(x); }
+    return ensureAccess(cfg).then(function () { return call(e, 'GET', '/repos/' + encPath(e.rp.full) + '/commits?path=' + encodeURIComponent(SYNC_PATH) + '&per_page=30&page=' + (page || 1)); }).then(function (res) {
+      if (!res.ok) return resError(res).then(function (ae) { throw ae || fail('http', 'GitHub trả lỗi ' + res.status + ' khi đọc lịch sử.'); });
+      return res.json();
+    }).then(function (l) {
+      return (Array.isArray(l) ? l : []).map(function (c) { return { id: c.sha, at: Date.parse(c.commit && c.commit.committer && c.commit.committer.date) || 0, msg: String(c.commit && c.commit.message || '').split('\n')[0].slice(0, 80) }; })
+        .filter(function (c) { return /^[0-9a-f]{7,64}$/.test(c.id); });
+    });
+  }
+  function syncVersionText(cfg, id) {
+    var e;
+    try { e = env(cfg); } catch (x) { return Promise.reject(x); }
+    if (!/^[0-9a-f]{7,64}$/.test(id)) return Promise.reject(fail('http', 'Bản không hợp lệ.'));
+    return ensureAccess(cfg).then(function () { return call(e, 'GET', '/repos/' + encPath(e.rp.full) + '/contents/' + encPath(SYNC_PATH) + '?ref=' + id, undefined, { accept: 'application/vnd.github.raw' }); }).then(function (res) {
+      if (!res.ok) return resError(res).then(function (ae) { throw ae || fail('http', 'GitHub trả lỗi ' + res.status + ' khi tải bản cũ.'); });
+      return res.text();
+    });
+  }
+  // live (tự cập nhật) mặc định bật; `auto` của bản cũ (mặc định tắt) không còn dùng. sha: bản trên kho máy này đã gộp.
   function syncLoadPrefs(storage) {
     var o = {};
     try { var t = storage && storage.getItem(SYNC_KEY); o = t ? JSON.parse(t) : {}; } catch (x) { o = {}; }
     if (!isObj(o)) o = {};
-    return { device: typeof o.device === 'string' ? o.device.slice(0, 30) : '', auto: o.auto === true, last: isFinite(o.last) ? Number(o.last) : 0 };
+    return { device: typeof o.device === 'string' ? o.device.slice(0, 30) : '', live: o.live !== false, sha: typeof o.sha === 'string' ? o.sha.slice(0, 64) : '', last: isFinite(o.last) ? Number(o.last) : 0 };
   }
   function syncSavePrefs(storage, p) {
     try { storage.setItem(SYNC_KEY, JSON.stringify(syncLoadPrefs({ getItem: function () { return JSON.stringify(p); } }))); return true; } catch (x) { return false; }
@@ -6899,7 +7041,7 @@
     omrFitSize: fitSize, omrCheckAccess: checkAccess, omrSubmitJob: submitJob, omrPollJob: pollJob, omrFetchResult: fetchResult,
     omrParseResult: parseResult, omrReadTexts: readTexts, omrJoinTexts: joinTexts, omrRateLimitMinutes: rateLimitMinutes, omrLoadStore: loadStore, omrSaveStore: saveStore, omrAddPending: addPending, omrRemovePending: removePending,
     omrPendingFor: pendingFor,
-    syncRun: syncRun, syncPull: function (cfg) { return Promise.resolve().then(function () { return syncPull(env(cfg)); }); }, syncLoadPrefs: syncLoadPrefs, syncSavePrefs: syncSavePrefs, syncDeviceDefault: syncDeviceDefault, SYNC_PATH: SYNC_PATH
+    syncRun: syncRun, syncPull: function (cfg) { return Promise.resolve().then(function () { return syncPull(env(cfg)); }); }, syncPeek: syncPeek, syncVersions: syncVersions, syncVersionText: syncVersionText, syncLoadPrefs: syncLoadPrefs, syncSavePrefs: syncSavePrefs, syncDeviceDefault: syncDeviceDefault, SYNC_PATH: SYNC_PATH
   };
   g.PDH = g.PDH || {};
   Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
@@ -8972,6 +9114,79 @@
     return quantize(ev, bpm, grid, { startBar: startBar || 0 });
   }
 
+  // ---- Task 37: dữ liệu phối chia thành từng mục, mỗi mục có giờ sửa riêng (ft) — gộp hai máy theo mục, không đè cả bài ----
+  // mục: bossa, split, chat4, shift, bpm, layout, over, lyr, intro.rh, intro.lh, fingers:<khoá>, tech:<khoá>, leadIn, lastBar. (cands = nháp của máy, không tính)
+  var UNIT_RE = /^(bossa|split|chat4|shift|bpm|layout|over|lyr|leadIn|lastBar|intro\.(rh|lh)|(fingers|tech):[A-Za-z0-9:]{1,24})$/;
+  function phoiUnits(rec) {
+    var u = {};
+    if (!isObj(rec)) return u;
+    ['bossa', 'split', 'chat4', 'shift', 'bpm', 'layout', 'over', 'lyr', 'leadIn', 'lastBar'].forEach(function (k) { if (rec[k] !== undefined && rec[k] !== null) u[k] = rec[k]; });
+    if (isObj(rec.intro)) {
+      if (Array.isArray(rec.intro.notes) && rec.intro.notes.length) u['intro.rh'] = rec.intro.notes;
+      if (Array.isArray(rec.intro.lh) && (rec.intro.lh.length || rec.intro.lhMode === 'custom')) u['intro.lh'] = { lh: rec.intro.lh, mode: rec.intro.lhMode === 'custom' ? 'custom' : 'auto' };
+    }
+    ['fingers', 'tech'].forEach(function (g0) { if (isObj(rec[g0])) Object.keys(rec[g0]).forEach(function (k) { u[g0 + ':' + k] = rec[g0][k]; }); });
+    return u;
+  }
+  function phoiFromUnits(u, updatedAt, ft, cands) {
+    var r = { updatedAt: updatedAt };
+    Object.keys(u).forEach(function (k) {
+      if (!UNIT_RE.test(k) || u[k] === null || u[k] === undefined) return;
+      if (k === 'intro.rh') { r.intro = r.intro || { v: 2, notes: [] }; r.intro.notes = u[k]; return; }
+      if (k === 'intro.lh') { r.intro = r.intro || { v: 2, notes: [] }; r.intro.lh = u[k].lh; if (u[k].mode === 'custom') r.intro.lhMode = 'custom'; return; }
+      var i = k.indexOf(':');
+      if (i > 0) { var g0 = k.slice(0, i); r[g0] = r[g0] || {}; r[g0][k.slice(i + 1)] = u[k]; return; }
+      r[k] = u[k];
+    });
+    if (ft && Object.keys(ft).length) r.ft = ft;
+    if (cands) r.cands = cands;
+    return cleanPhoi(r);
+  }
+  function cleanFt(raw) {
+    var o = {};
+    if (isObj(raw)) Object.keys(raw).sort().slice(0, 200).forEach(function (k) { if (UNIT_RE.test(k) && isNum(raw[k]) && raw[k] > 0) o[k] = raw[k]; });
+    return o;
+  }
+  // giờ của một mục: ghi rõ; bản cũ chưa ghi → giờ của cả bài nếu có mục đó, 0 nếu không có (không coi là đã xoá)
+  function unitTime(rec, units, k) { return rec && rec.ft && isNum(rec.ft[k]) ? rec.ft[k] : units[k] !== undefined ? rec.updatedAt || 0 : 0; }
+  function unitSame(a, b) { return a === b || sortedJson(a) === sortedJson(b); }
+  function sortedJson(v) {
+    if (Array.isArray(v)) return '[' + v.map(sortedJson).join() + ']';
+    if (isObj(v)) return '{' + Object.keys(v).sort().map(function (k) { return k + ':' + sortedJson(v[k]); }).join() + '}';
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  // các mục khác nhau giữa hai bản
+  function phoiChanged(a, b) {
+    var A = phoiUnits(a), B = phoiUnits(b), out = [];
+    Object.keys(Object.assign({}, A, B)).forEach(function (k) { if (!unitSame(A[k], B[k])) out.push(k); });
+    return out.sort();
+  }
+  // người học vừa lưu `next` (đã làm sạch) trên bản `prev`: đóng giờ cho mục đổi, giữ giờ cũ của mục không đổi
+  function phoiStamp(prev, next) {
+    var A = phoiUnits(prev), ft = {};
+    Object.keys(Object.assign({}, A, phoiUnits(next), prev && prev.ft || {})).forEach(function (k) { var t = prev ? unitTime(prev, A, k) : 0; if (t) ft[k] = t; });
+    phoiChanged(prev, next).forEach(function (k) { ft[k] = Math.max(next.updatedAt, (ft[k] || 0) + 1); });
+    var out = Object.assign({}, next);
+    delete out.ft;
+    ft = cleanFt(ft);
+    if (Object.keys(ft).length) out.ft = ft;
+    return out;
+  }
+  // gộp hai bản của cùng một bài: mục nào mới hơn thì lấy; bằng nhau → a (tie = 'b' → b). Nháp cands: của a, không có thì của b.
+  function phoiMergeRec(a, b, tie) {
+    if (!isObj(a)) return b;
+    if (!isObj(b)) return a;
+    var A = phoiUnits(a), B = phoiUnits(b), u = {}, ft = {};
+    Object.keys(Object.assign({}, A, B, a.ft || {}, b.ft || {})).forEach(function (k) {
+      var ta = unitTime(a, A, k), tb = unitTime(b, B, k);
+      var useB = tb > ta || (tb === ta && tie === 'b' && B[k] !== undefined);
+      var v = useB ? B[k] : A[k];
+      if (v !== undefined) u[k] = v;
+      ft[k] = Math.max(ta, tb);
+    });
+    return phoiFromUnits(u, Math.max(a.updatedAt || 0, b.updatedAt || 0), ft, a.cands || b.cands);
+  }
+
   // ---- dữ liệu lưu theo bài (máy người học; xuất / nhập cùng bản sao lưu) ----
   function cleanPhoi(raw) {
     if (!isObj(raw) || !isNum(raw.updatedAt)) return null;
@@ -9019,6 +9234,8 @@
       ['image', 'text'].forEach(function (k) { if (Array.isArray(raw.cands[k])) { var c = cleanNotes(raw.cands[k]); if (c.length) cs[k] = c; } });
       if (Object.keys(cs).length) out.cands = cs;
     }
+    var ft = cleanFt(raw.ft);
+    if (Object.keys(ft).length) out.ft = ft;
     return out;
   }
 
@@ -9447,6 +9664,7 @@
 
   var api = {
     phoiIntroFromParsed: introFromParsed, phoiParseIntroText: parseIntroText, phoiCompareIntros: compareIntros, phoiMergeIntros: mergeIntros,
+    phoiUnits: phoiUnits, phoiFromUnits: phoiFromUnits, phoiChanged: phoiChanged, phoiStamp: phoiStamp, phoiMergeRec: phoiMergeRec,
     PHOI_SONGS: SONGS, PHOI_LOOP: LOOP, PHOI_KINDS: KINDS, PHOI_KIND_NAMES: KIND_NAMES, PHOI_BOSSA: BOSSA, PHOI_BOSSA_NAMES: BOSSA_NAMES, PHOI_VEL: VEL,
     phoiBarSteps: barSteps, phoiDefaultLayout: defaultLayout, phoiCleanLayout: cleanLayout, phoiLayoutBars: layoutBars, phoiLesson: buildLesson,
     phoiNormIntro: normIntro, phoiBarSums: barSums, phoiReflow: reflow, phoiFillGaps: fillGaps, phoiSetNote: setNoteAt, phoiDeleteNote: deleteNoteAt, phoiInsertNote: insertNote,
@@ -9459,6 +9677,144 @@
     phoiSongLesson: songLesson, phoiSongView: songView, phoiLyricDefault: lyricDefault, phoiLyricResolve: lyricResolve, phoiCleanLyr: cleanLyr, phoiLyricKaraoke: lyricKaraoke, phoiMoveBoundary: moveBoundary, phoiSecStatsId: secStatsId, phoiSecStarKey: secStarKey,
     phoiQuantize: quantize, phoiParseNotes: parseNotes, phoiNotesToIntro: notesToIntro, phoiTapRhythm: tapRhythm, cleanPhoi: cleanPhoi, phoiSetFinger: setPhoiFinger, phoiCleanFingers: cleanFingers
   };
+  g.PDH = g.PDH || {};
+  Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
+  if (typeof module !== 'undefined') module.exports = api;
+})();
+
+</script>
+<script>/* hist.js */
+/* hist.js — Task 37: Lịch sử chỉnh sửa. Giữ bản TRƯỚC khi một mục bị thay / xoá / đồng bộ đè, để người học tự khôi phục.
+   Chỉ nằm trên máy (khoá pdh.hist.v1), không vào bản xuất hay bản đồng bộ. Có trần dung lượng: đầy thì bỏ bản cũ nhất. */
+(function () {
+  'use strict';
+  var g = typeof window !== 'undefined' ? window : globalThis;
+  var KEY = 'pdh.hist.v1';
+  var MAX_ITEMS = 200, MAX_CHARS = 900000, MAX_PER = 15, MERGE_MS = 60000;
+  function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function phoiApi() { return typeof require === 'function' && typeof module !== 'undefined' ? require('./phoi.js') : g.PDH; }
+  function noteApi() { return typeof require === 'function' && typeof module !== 'undefined' ? require('./music.js') : g.PDH; }
+  function stable(v) {
+    if (Array.isArray(v)) return '[' + v.map(stable).join() + ']';
+    if (isObj(v)) return '{' + Object.keys(v).sort().map(function (k) { return k + ':' + stable(v[k]); }).join() + '}';
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  function bare(o) { if (!isObj(o)) return o; var r = Object.assign({}, o); delete r.updatedAt; return r; }
+
+  // phần bị thay của một bản ghi: phoi → { mục: giá trị trước }, còn lại → cả bản ghi. null = không có gì đáng giữ.
+  // Đồng bộ / nhập: chỉ giữ mục máy này đang có (mục mới thêm vào không làm mất gì).
+  function lostPart(kind, prev, next) {
+    if (kind !== 'phoi') {
+      if (prev === null || prev === undefined || prev === '' || prev.deleted) return null;
+      return stable(bare(prev)) === stable(bare(next)) ? null : prev;
+    }
+    var A = phoiApi(), u = A.phoiUnits(prev), out = {};
+    A.phoiChanged(prev, next).forEach(function (k) { if (u[k] !== undefined) out[k] = u[k]; });
+    return Object.keys(out).length ? out : null;
+  }
+
+  function createHistory(opts) {
+    var storage = opts.storage || null, now = opts.now || Date.now;
+    function load() {
+      var o = null;
+      try { o = JSON.parse(storage.getItem(KEY)); } catch (e) { o = null; }
+      return o && Array.isArray(o.items) ? o.items.filter(function (x) { return isObj(x) && typeof x.id === 'string' && typeof x.kind === 'string' && typeof x.song === 'string' && x.t > 0; }) : [];
+    }
+    function store(items) {
+      items = items.slice(0, MAX_ITEMS);
+      for (;;) {
+        var text = JSON.stringify({ v: 1, items: items });
+        if (text.length <= MAX_CHARS || items.length <= 1) {
+          try { storage.setItem(KEY, text); return true; } catch (e) { if (!items.length) return false; }
+        }
+        items = items.slice(0, Math.floor(items.length * 0.7));
+      }
+    }
+    function sig(x) { return x.kind + '|' + x.song + '|' + (x.kind === 'phoi' ? Object.keys(x.data).sort().join() : ''); }
+    return {
+      // gọi trước khi thay. title: tên bài (để đọc lại khi bài đã xoá)
+      add: function (kind, song, prev, next, why, title) {
+        if (!storage) return false;
+        var data = lostPart(kind, prev, next);
+        if (data === null) return false;
+        var t = now(), items = load();
+        var x = { id: t.toString(36) + '-' + Math.random().toString(36).slice(2, 6), t: t, kind: kind, song: song, title: String(title || song).slice(0, 80), why: why, dev: opts.device ? opts.device() : '', data: data };
+        var s = sig(x), nu = kind === 'phoi' ? phoiApi().phoiUnits(next) : null;
+        var gone = nu ? Object.keys(data).some(function (k) { return nu[k] === undefined || k.indexOf('tech:') === 0; }) : next === null || next === '';
+        // sửa liên tục cùng một mục (kéo thả nốt…): giữ bản đầu của mỗi phút; xoá / về mặc định / cách đệm / đồng bộ thì luôn giữ
+        var last = items.filter(function (y) { return sig(y) === s; })[0];
+        if (last && why === 'edit' && last.why === 'edit' && !gone && t - last.t < MERGE_MS) return false;
+        if (last && stable(last.data) === stable(data)) items = items.filter(function (y) { return y !== last; });   // cùng nội dung: chỉ giữ một dòng, giờ mới
+        var n = 0;
+        items = items.filter(function (y) { return sig(y) !== s || ++n < MAX_PER; });
+        items.unshift(x);
+        return store(items);
+      },
+      list: function (f) { f = f || {}; return load().filter(function (x) { return (!f.song || x.song === f.song) && (!f.unit || (x.kind === 'phoi' && Object.keys(x.data).some(function (k) { return k === f.unit || k.indexOf(f.unit) === 0; }))); }); },
+      get: function (id) { return load().filter(function (x) { return x.id === id; })[0] || null; },
+      // nhường chỗ khi bộ nhớ trình duyệt đầy (tiến độ quan trọng hơn lịch sử). → còn gì để bỏ không
+      shrink: function () { var a = load(); if (!a.length) return false; if (a.length === 1) { try { storage.removeItem(KEY); return true; } catch (e) { return false; } } return store(a.slice(0, Math.floor(a.length / 2))); },
+      clear: function () { try { storage.removeItem(KEY); } catch (e) { /* bỏ qua */ } }
+    };
+  }
+
+  // ---- chữ hiện cho người học ----
+  var UNIT = { bossa: 'Nhịp bossanova', split: 'Chia tay (Cách 1)', chat4: 'Nốt Chát 4', shift: 'Tone', bpm: 'Tốc độ', layout: 'Bố cục', over: 'Nốt riêng từng đoạn', lyr: 'Gắn lời', leadIn: 'Tay trái dạo trước', lastBar: 'Ô cuối vòng', 'intro.rh': 'Câu Intro — tay phải', 'intro.lh': 'Câu Intro — tay trái' };
+  var TECH = { r2t: 'Cách 1 — Rải hai tay', t8p4: 'Cách 2 — Trái rải 8, phải bấm 4', dan: 'Cách 3 — Dằn hợp âm', bcb: 'Cách 3 — Bùm–Chát–Bùm', bossa: 'Cách 4 — Bossanova', intro: 'Câu Intro', danbcb: 'Cách 3', layout: 'Ghép cả bài' };
+  function unitName(k) {
+    if (UNIT[k]) return UNIT[k];
+    var p = k.split(':');
+    return (p[0] === 'tech' ? '' : 'Số ngón: ') + (TECH[p[1]] || p[1] || '') + (p[2] ? ' ' + p[2] : '');
+  }
+  var KIND = { arr: 'Bản nhạc (bài học)', mel: 'Giai điệu', lyr: 'Lời bài hát', song: 'Bài hát' };
+  function histName(x) { return x.kind === 'phoi' ? Object.keys(x.data).map(unitName).join(', ') : KIND[x.kind] || x.kind; }
+  var WHY = { edit: 'trước khi sửa', 'delete': 'trước khi xoá', 'import': 'trước khi nhập bản sao lưu', sync: 'trước khi nhận bản từ máy khác', restore: 'trước khi khôi phục' };
+  function histWhy(x) { return WHY[x.why] || ''; }
+  function nn(m) { return noteApi().noteName(m); }
+  // mô tả ngắn một giá trị để nhận ra đúng bản cần tìm
+  function unitText(k, v) {
+    if (v === null || v === undefined) return 'mặc định';
+    if (k === 'shift') return v === 2 ? 'D' : 'C';
+    if (k === 'leadIn') return v ? 'bật' : 'tắt';
+    if (k.indexOf('tech:') === 0) {
+      return ['L', 'R'].map(function (hd) {
+        var by = [];
+        (v.C || []).filter(function (n) { return n.h === hd; }).forEach(function (n) { var l = by[by.length - 1]; if (l && l.t === n.t) l.n.push(nn(n.midi)); else by.push({ t: n.t, n: [nn(n.midi)] }); });
+        return by.length ? (hd === 'L' ? 'Trái ' : 'Phải ') + by.slice(0, 8).map(function (b) { return b.n.join('+'); }).join(' ') + (by.length > 8 ? ' …' : '') : '';
+      }).filter(Boolean).join(' · ');
+    }
+    if (k === 'intro.rh') return v.length + ' nốt';
+    if (k === 'intro.lh') return v.mode === 'custom' ? v.lh.length + ' nốt tự xếp' : 'tự động';
+    if (k === 'layout') return v.length + ' phần';
+    if (k.indexOf('fingers:') === 0) return v.length + ' nốt tự đặt ngón';
+    if (isObj(v)) return Object.keys(v).length + ' đoạn';
+    return String(v);
+  }
+  function histText(x) {
+    if (x.kind === 'phoi') return Object.keys(x.data).map(function (k) { return unitText(k, x.data[k]); }).join(' · ');
+    if (x.kind === 'lyr') return String(x.data).split('\n').filter(function (l) { return l.trim(); }).length + ' dòng';
+    if (x.kind === 'arr') return ((x.data.sections || []).length || '?') + ' đoạn';
+    if (x.kind === 'mel') return (x.data.notes || []).length + ' nốt';
+    return x.title;
+  }
+
+  // So một bản trên kho chung với dữ liệu hiện tại → danh sách mục khác nhau, cùng dạng với lịch sử (khôi phục được từng mục).
+  // cur, old: đối tượng JSON của bản đồng bộ. Chỉ nêu mục bản cũ có.
+  function diffVersions(cur, old, titleOf) {
+    var out = [];
+    function put(kind, song, data) { out.push({ id: kind + '|' + song + '|' + out.length, t: 0, kind: kind, song: song, title: titleOf(song), why: 'repo', data: data }); }
+    function each(o, f) { if (isObj(o)) Object.keys(o).forEach(function (k) { f(k, o[k]); }); }
+    each(old.phoi, function (id, v) { var l = lostPart('phoi', v, (cur.phoi || {})[id]); if (l) Object.keys(l).forEach(function (k) { var one = {}; one[k] = l[k]; put('phoi', id, one); }); });
+    [['arrangements', 'arr'], ['melodies', 'mel'], ['lyrics', 'lyr']].forEach(function (p) {
+      each(old[p[0]], function (id, v) { var l = lostPart(p[1], v, (cur[p[0]] || {})[id]); if (l) put(p[1], id, l); });
+    });
+    var by = {};
+    (cur.songs || []).forEach(function (s) { by[s.id] = s; });
+    (old.songs || []).forEach(function (s) { if (!by[s.id]) put('song', s.id, s); });
+    return out;
+  }
+
+  var api = { HIST_KEY: KEY, createHistory: createHistory, histName: histName, histWhy: histWhy, histText: histText, histDiff: diffVersions, histUnitName: unitName };
   g.PDH = g.PDH || {};
   Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
   if (typeof module !== 'undefined') module.exports = api;
@@ -13235,7 +13591,7 @@
       var song0 = findSong(id);
       if (!song0) { renderList(); return; }
       var song = effSong(song0);      // Task 16: theo bản nhạc khi đang bật
-      view = 'detail';
+      view = 'detail'; detailOpen = id;
       app.setKeyboardVisible(false);
       var keepScroll = opts && opts.keepScroll ? sec.scrollTop : 0;
       root.textContent = '';
@@ -13349,6 +13705,7 @@
         about.appendChild(h('div', { class: 'sources' }, [h('div', { class: 'label sub' }, 'Nguồn đã đối chiếu:')].concat(
           song.sources.map(function (src) { return h('div', { class: 'src' }, src); }))));
       }
+      if (app.hist && app.hist.list({ song: song0.id }).length) about.appendChild(h('div', { class: 'row' }, [btn('Lịch sử chỉnh sửa', 'small', function () { openHistory({ song: song0.id, name: song0.title }); }, { 'data-action': 'hist-open' })]));
       if (song.mine) about.appendChild(deleteBox(song));
       // Task 24: bộ "Cách phối May Piano"
       if ((P.PHOI_SONGS || []).indexOf(song0.id) >= 0) {
@@ -15021,6 +15378,7 @@
     }
     // ===== Task 24: "Cách phối May Piano" =====
     var phoiState = { introOpen: false, layoutOpen: false, typeText: '', grid: '8', recBpm: 60, sel: -1, msg: null, edit: 'intro', hist: {}, pk: null, newDur: 1, selBar: -1, editMsg: null, view: 'grid', redo: {}, roll: { snap: '8', len: 0.5, zoom: 1, sel: -1 }, rollPlay: null };
+    var phoiOpen = null, detailOpen = null;     // bài đang mở trang phối / trang bài
     var phoiRec = null;      // { mode: 'rec' | 'tap', sch, events, taps, open: {}, bpm, timer }
     function phoiData(id) { return prog.phoi ? (prog.phoi(id) || {}) : {}; }
     // Task 27: sửa nốt tay phải (intro: { v, notes }) không làm mất tay trái tự xếp (lh / lhMode) đã lưu
@@ -15094,7 +15452,7 @@
       if (!song) { renderList(); return; }
       stopPractice();
       phoiRollStopPlay();
-      view = 'phoi';
+      view = 'phoi'; phoiOpen = id;
       phoiState.edShown = null;
       app.setKeyboardVisible(!!phoiRec);
       root.textContent = '';
@@ -15104,7 +15462,8 @@
       root.appendChild(h('div', { class: 'arr-head' }, [
         ibtn('back', 'Về bài hát', 'ghost small', function () { phoiStop(); renderDetail(id); }, { 'data-action': 'phoi-back' }, 'Về bài hát'),
         h('div', { class: 'ah-txt' }, [h('h1', { class: 'arr-title' }, 'Cách phối May Piano'),
-          h('div', { class: 'sub' }, song.title + ' · vòng ' + P.PHOI_LOOP.join(' ') + ' (mỗi hợp âm 2 ô)')])
+          h('div', { class: 'sub' }, song.title + ' · vòng ' + P.PHOI_LOOP.join(' ') + ' (mỗi hợp âm 2 ô)')]),
+        btn('Lịch sử', 'small', function () { phoiRollStopPlay(); openHistory({ song: id, name: song.title }); }, { 'data-action': 'hist-open' })
       ]));
       // Tone, nhịp bossa
       root.appendChild(h('div', { class: 'arr-controls phoi-ctl' }, [
@@ -15479,6 +15838,7 @@
             btn('Về mặc định', 'small danger', revert, { 'data-action': 'phoi-tech-revert-yes' }),
             btn('Huỷ', 'small', function () { te.confirm = false; redraw(); }, { 'data-action': 'phoi-tech-revert-no' })])
             : btn('Về mặc định', 'small', function () { stop(); te.confirm = true; redraw(); }, { 'data-action': 'phoi-tech-revert', disabled: te.has ? null : true }),
+          btn('Lịch sử', 'small', function () { stop(); openHistory({ song: id, unit: 'tech:' + te.key, name: P.PHOI_KIND_NAMES[te.kind] }); }, { 'data-action': 'phoi-tech-hist' }),
           btn('Đóng', 'small', function () { stop(); st.techEd = null; redraw(); }, { 'data-action': 'phoi-tech-close' })
         ])
       ]);
@@ -16390,7 +16750,22 @@
       },
       get melody() { return melState; },
       get melodyPlaying() { return melPlay ? { ev: melPlay.ev, kind: melPlay.kind, range: melPlay.range } : null; },
-      onProgress: function () { if (view === 'list') renderList(); },
+      get busy() { return !!(phoiRec || melPlay || phoiState.rollPlay); },
+      // khôi phục từ lịch sử: khung "Sửa cách đệm" đang mở nạp lại từ dữ liệu
+      onRestore: function () { if (view === 'phoi' && phoiState.techEd) phoiState.techEd.dirty = false; },
+      onProgress: function () {
+        if (view === 'list') { renderList(); return; }
+        // Task 37: máy khác vừa sửa → vẽ lại chỗ đang xem; đang gõ chữ hay có nháp chưa lưu thì để yên
+        var ae = g.document && g.document.activeElement;
+        if (hooks || phoiRec || melPlay || phoiState.rollPlay || (ae && root.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+        if (view === 'detail' && detailOpen) renderDetail(detailOpen, { keepScroll: true });
+        else if (view === 'phoi' && phoiOpen && !phoiState.secEd) {
+          var te = phoiState.techEd, top = sec.scrollTop;
+          if (te && !te.dirty) techLoad(phoiOpen, te);
+          phoiState.roll.sel = -1; phoiState.sel = -1;
+          renderPhoi(phoiOpen); sec.scrollTop = top;
+        }
+      },
       // cho kiểm thử
       get view() { return view; },
       get lesson() { return hooks; },
@@ -16645,6 +17020,9 @@
     renderSync();
     coach.settingsCard = syncCard;
     grid.appendChild(syncCard);
+    grid.appendChild(h('div', { class: 'card', 'data-card': 'history' }, [h('h3', {}, 'Lịch sử chỉnh sửa'),
+      h('p', { class: 'help' }, 'App giữ bản cũ mỗi khi bạn sửa, xoá, về mặc định, nhập hoặc nhận bản từ máy khác. Lỡ tay thì mở ra và khôi phục từng mục.'),
+      h('div', { class: 'row' }, [btn('Mở lịch sử', '', function () { openHistory(); }, { 'data-action': 'hist-open' })])]));
 
     // sao lưu
     var exportArea = h('textarea', { readonly: true, 'aria-label': 'Dữ liệu tiến độ', 'data-field': 'export', hidden: true });
@@ -16740,7 +17118,7 @@
             renderOmrCard();
           });
         }, { 'data-action': 'omr-check' }) : null,
-        st.token ? btn('Xoá mã', 'danger', function () { st.token = ''; P.omrSaveStore(g.localStorage, st); omrMsg = { text: 'Đã xoá mã khỏi máy này.' }; renderOmrCard(); }, { 'data-action': 'omr-clear' }) : null
+        st.token ? btn('Xoá mã', 'danger', function () { st.token = ''; P.omrSaveStore(g.localStorage, st); omrMsg = { text: 'Đã xoá mã khỏi máy này.' }; renderOmrCard(); syncRefreshUi(); }, { 'data-action': 'omr-clear' }) : null
       ]);
       omrCard.appendChild(row);
       if (omrMsg) omrCard.appendChild(h('div', { class: 'msg' + (omrMsg.ok ? ' ok' : omrMsg.bad ? ' bad' : ''), 'data-omr-msg': omrMsg.ok ? 'ok' : omrMsg.bad ? 'bad' : 'info', role: 'status' }, omrMsg.text));
@@ -16760,7 +17138,7 @@
           if (tok) st.token = tok;
           tokIn.value = '';
           omrMsg = P.omrSaveStore(g.localStorage, st) ? { ok: true, text: 'Đã lưu. Bấm “Kiểm tra” để thử mã.' } : { bad: true, text: 'Không lưu được trên máy này.' };
-          renderOmrCard();
+          renderOmrCard(); syncCtl.waitUntil = 0; syncRefreshUi(); syncSchedule();      // có mã mới → nối vào kho chung luôn
         }, { 'data-action': 'omr-save' })])
       ]));
       omrCard.appendChild(h('ol', { class: 'omr-help', 'data-omr-help': '' }, [
@@ -16790,9 +17168,9 @@
       });
       syncCard.appendChild(h('label', { class: 'field' }, [h('span', { class: 'label' }, 'Tên máy này'), nameIn]));
       var autoBox = h('input', { type: 'checkbox', 'data-field': 'sync-auto' });
-      autoBox.checked = pr.auto;
-      autoBox.addEventListener('change', function () { var p2 = P.syncLoadPrefs(g.localStorage); p2.auto = autoBox.checked; P.syncSavePrefs(g.localStorage, p2); if (p2.auto) syncSchedule(); });
-      syncCard.appendChild(h('label', { class: 'checkrow' }, [autoBox, h('span', {}, 'Tự đồng bộ khi mở app và sau mỗi buổi tập')]));
+      autoBox.checked = pr.live;
+      autoBox.addEventListener('change', function () { var p2 = P.syncLoadPrefs(g.localStorage); p2.live = autoBox.checked; P.syncSavePrefs(g.localStorage, p2); if (p2.live) syncSchedule(); });
+      syncCard.appendChild(h('label', { class: 'checkrow' }, [autoBox, h('span', {}, 'Tự cập nhật: sửa ở máy nào, các máy khác tự nhận')]));
       syncCard.appendChild(h('div', { class: 'row' }, [btn('Đồng bộ', 'primary', function () { syncNow(); }, { 'data-action': 'sync-now', disabled: !has || syncCtl.running ? true : null })]));
       syncCard.appendChild(h('div', { class: 'msg' + (syncCtl.err ? ' bad' : !syncCtl.running && pr.last ? ' ok' : ''), 'data-sync-status': syncCtl.err ? 'error' : syncCtl.running ? 'running' : pr.last ? 'ok' : 'none', role: 'status' }, syncStatusText()));
     }
@@ -18985,10 +19363,11 @@
   }
 
   // ---------- Task 28: Đồng bộ giữa các máy qua kho GitHub riêng (cùng mã / kho với "Chuyển bản nhạc") ----------
-  // Chỉ gọi mạng khi người học bấm Đồng bộ — hoặc đã bật "Tự đồng bộ" (khi mở app và sau mỗi buổi tập, gom 30 s). Mặc định tắt.
+  // Task 37: kho riêng là kho chung — có mã GitHub thì tự lấy bản mới (khi mở app, quay lại tab, và mỗi 20 s khi đang mở) và tự đẩy
+  // vài giây sau mỗi lần sửa. Tắt được trong Cài đặt. Không chen vào lúc đang tập / nghe thử / kéo nốt.
   function lsx() { try { return g.localStorage; } catch (e) { return null; } }     // bộ nhớ bị chặn → null (không ném lỗi)
-  var SYNC_DEBOUNCE_MS = 30000;
-  var syncCtl = { running: false, timer: null, err: null, onChange: null, toastTimer: null };
+  var SYNC_TIMING = P.SYNC_TIMING = { edit: 4000, poll: 20000, busy: 3000 };     // ms (kiểm thử đổi được)
+  var syncCtl = { running: false, timer: null, err: null, onChange: null, toastTimer: null, again: false, down: false, peeking: false, waitUntil: 0 };
   function syncCfg() { var st = P.omrLoadStore(lsx()); return st.token ? { repo: st.repo, token: st.token } : null; }
   function syncDeviceName() { var pr = P.syncLoadPrefs(lsx()); return pr.device || P.syncDeviceDefault(g.navigator && g.navigator.userAgent); }
   function two2(n) { return (n < 10 ? '0' : '') + n; }
@@ -19021,34 +19400,175 @@
     var m = x && x.message ? x.message : 'Không đồng bộ được.';
     return m + ' Dữ liệu trên máy này vẫn nguyên.';
   }
-  function syncNow() {
-    if (syncCtl.running) return Promise.resolve(false);
+  // quiet: chạy ngầm — chỉ báo khi nhận bản mới từ máy khác; lỗi ngầm hiện ở Cài đặt và nút ↻, không bật hộp
+  function syncNow(quiet) {
+    if (syncCtl.running) { syncCtl.again = true; return Promise.resolve(false); }
     var cfg = syncCfg();
     if (!cfg) { syncCtl.err = 'Chưa có mã GitHub — nhập ở thẻ “Chuyển bản nhạc (GitHub)” trước.'; syncRefreshUi(); return Promise.resolve(false); }
     if (g.navigator && g.navigator.onLine === false) {
-      syncCtl.err = 'Máy đang offline — chưa đồng bộ được. Dữ liệu trên máy này vẫn nguyên.'; syncRefreshUi(); syncToast(syncCtl.err, true);
+      syncCtl.err = 'Máy đang offline — chưa đồng bộ được. Dữ liệu trên máy này vẫn nguyên.'; syncRefreshUi(); if (!quiet) syncToast(syncCtl.err, true);
       return Promise.resolve(false);
     }
     if (syncCtl.timer !== null) { g.clearTimeout(syncCtl.timer); syncCtl.timer = null; }
-    syncCtl.running = true; syncCtl.err = null; syncRefreshUi();
-    return P.syncRun(cfg, app.progress, { device: syncDeviceName() }).then(function () {
-      var pr = P.syncLoadPrefs(lsx()); pr.last = Date.now(); P.syncSavePrefs(lsx(), pr);
-      syncCtl.running = false; syncRefreshUi();
-      syncToast(syncStatusText(), false);
-      var inst = app.current && app.current.instance;
-      if (inst && typeof inst.onProgress === 'function') { try { inst.onProgress(); } catch (e) { /* bỏ qua */ } }
+    syncCtl.running = true; syncCtl.err = null; syncCtl.again = false; syncRefreshUi();
+    function done() { syncCtl.running = false; syncRefreshUi(); if (syncCtl.again) { syncCtl.again = false; syncSchedule(); } }
+    return P.syncRun(cfg, app.progress, { device: syncDeviceName() }).then(function (r) {
+      var pr = P.syncLoadPrefs(lsx()); pr.last = Date.now(); pr.sha = r.sha || ''; P.syncSavePrefs(lsx(), pr);
+      done();
+      if (!quiet) syncToast(syncStatusText(), false); else if (r.changed) syncToast('Đã nhận bản mới từ máy khác.', false);
+      if (!quiet || r.changed) screenRefresh();
       return true;
     }, function (x) {
-      syncCtl.running = false; syncCtl.err = syncErrText(x); syncRefreshUi(); syncToast(syncCtl.err, true);
+      syncCtl.err = syncErrText(x);
+      if (x && x.code === 'ratelimit') syncCtl.waitUntil = Date.now() + (x.minutes || 1) * 60000;
+      if (x && (x.code === 'token' || x.code === 'public')) syncCtl.waitUntil = Date.now() + 600000;     // mã / kho hỏng: đừng hỏi lại liên tục
+      done();
+      if (!quiet) syncToast(syncCtl.err, true);
       return false;
     });
   }
-  function syncAutoOn() { return !!syncCfg() && P.syncLoadPrefs(lsx()).auto; }
-  // gọi sau mỗi lần tiến độ đổi đáng kể (cùng chỗ với bản sao trong trang): chỉ khi bật "Tự đồng bộ"
-  function syncSchedule() {
+  function screenRefresh() {
+    var inst = app.current && app.current.instance;
+    if (inst && typeof inst.onProgress === 'function') { try { inst.onProgress(); } catch (e) { if (g.console) g.console.warn(e); } }
+  }
+  function syncAutoOn() { return !!syncCfg() && P.syncLoadPrefs(lsx()).live; }
+  // đang tập / nghe thử / kéo nốt: đừng gộp dữ liệu hay vẽ lại màn
+  function syncBusy() {
+    if (syncCtl.down || (app.demoSound && app.demoSound.running)) return true;
+    var c = app.current || {}, inst = c.instance;
+    return c.name === 'lesson' || !!(inst && (inst.busy || inst.lesson));
+  }
+  // gọi sau mỗi lần dữ liệu đổi (cùng chỗ với bản sao trong trang): đẩy lên kho chung sau vài giây
+  function syncSchedule(ms) {
     if (!syncAutoOn()) return;
     if (syncCtl.timer !== null) g.clearTimeout(syncCtl.timer);
-    syncCtl.timer = g.setTimeout(function () { syncCtl.timer = null; if (syncAutoOn()) syncNow(); }, SYNC_DEBOUNCE_MS);
+    syncCtl.timer = g.setTimeout(function () {
+      syncCtl.timer = null;
+      if (!syncAutoOn()) return;
+      if (syncBusy()) { syncSchedule(SYNC_TIMING.busy); return; }
+      syncNow(true);
+    }, ms || SYNC_TIMING.edit);
+  }
+  // hỏi kho chung có bản mới không (một yêu cầu nhỏ); có thì mới tải về
+  function syncPoll() {
+    if (!syncAutoOn() || syncCtl.running || syncCtl.peeking || syncCtl.timer !== null || Date.now() < syncCtl.waitUntil) return;
+    if ((g.document && g.document.hidden) || (g.navigator && g.navigator.onLine === false) || syncBusy()) return;
+    syncCtl.peeking = true;
+    P.syncPeek(syncCfg()).then(function (sha) {
+      syncCtl.peeking = false;
+      if (syncCtl.err) { syncCtl.err = null; syncRefreshUi(); }
+      if ((sha || '') !== P.syncLoadPrefs(lsx()).sha && syncAutoOn() && !syncBusy()) syncNow(true);
+    }, function (x) {
+      syncCtl.peeking = false;
+      syncCtl.err = syncErrText(x);
+      if (x && x.code !== 'network') syncCtl.waitUntil = Date.now() + (x.code === 'ratelimit' ? (x.minutes || 1) * 60000 : 600000);
+      syncRefreshUi();
+    });
+  }
+  function syncStart() {
+    var d = g.document;
+    ['pointerup', 'pointercancel'].forEach(function (n) { g.addEventListener(n, function () { syncCtl.down = false; }, true); });
+    g.addEventListener('pointerdown', function () { syncCtl.down = true; }, true);
+    g.addEventListener('blur', function () { syncCtl.down = false; });
+    d.addEventListener('visibilitychange', function () {
+      if (!syncAutoOn()) return;
+      if (d.hidden) { if (syncCtl.timer !== null) syncNow(true); }       // rời app khi còn bản chưa đẩy → đẩy luôn
+      else syncPoll();
+    });
+    g.addEventListener('focus', syncPoll);
+    g.addEventListener('online', function () { if (syncAutoOn()) syncNow(true); });
+    g.setInterval(syncPoll, SYNC_TIMING.poll);
+    if (syncAutoOn()) g.setTimeout(function () { syncNow(true); }, 800);
+  }
+
+  // ---------- Task 37: Lịch sử chỉnh sửa ----------
+  function histTitle(id) {
+    var s = app.progress.allSongs().filter(function (x) { return x.id === id; })[0];
+    return s ? s.title : id;
+  }
+  function histInit() {
+    app.hist = P.createHistory({ storage: lsx(), device: syncDeviceName });
+    app.progress.onHistory = function (kind, id, prev, next, why) { app.hist.add(kind, id, prev, next, why, histTitle(id)); };
+    app.progress.onNoRoom = function () { return app.hist.shrink(); };
+  }
+  function histWhen(t) {
+    var d = new Date(t), n = new Date(), hm = two2(d.getHours()) + ':' + two2(d.getMinutes());
+    return d.toDateString() === n.toDateString() ? 'Hôm nay ' + hm : two2(d.getDate()) + '/' + two2(d.getMonth() + 1) + ' ' + hm;
+  }
+  // f: { song, unit, name } — lọc theo bài / mục; bỏ trống = mọi bài
+  function openHistory(f) {
+    f = f || {};
+    var doc = g.document, old = doc.getElementById('hist-dlg');
+    if (old) old.remove();
+    var st = { tab: 'local', msg: null, bad: false, vers: null, page: 1, more: false, ver: null, items: null, load: false }, opener = doc.activeElement;
+    var body = h('div', { class: 'hist-body' });
+    var dlg = h('div', { id: 'hist-dlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lịch sử chỉnh sửa' }, [body]);
+    function close() { doc.removeEventListener('keydown', key, true); dlg.remove(); try { if (opener && opener.isConnected) opener.focus(); } catch (e) { /* bỏ qua */ } }
+    function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    function fail(x) { st.load = false; st.bad = true; st.msg = x && x.message ? x.message : 'Không đọc được kho chung.'; draw(); }
+    function restore(x) {
+      var ok = false;
+      try { ok = app.progress.restoreRecord(x.kind, x.song, x.data); } catch (e) { if (g.console) g.console.warn(e); }
+      st.bad = !ok; st.msg = ok ? 'Đã khôi phục ' + P.histName(x) + ' — ' + x.title + '. Bản vừa bị thay cũng đã vào lịch sử.' : 'Không khôi phục được bản này.';
+      if (ok) { scheduleBackup(); if (st.ver) st.items = diff(st.ver.data); var inst = app.current && app.current.instance; if (inst && inst.onRestore) inst.onRestore(); screenRefresh(); }
+      draw(); body.scrollTop = 0;
+    }
+    function row(x) {
+      return h('div', { class: 'hist-row', 'data-hist': x.id, 'data-hist-kind': x.kind }, [
+        h('div', { class: 'ht' }, [
+          h('b', {}, P.histName(x)), f.song ? null : h('span', { class: 'sub' }, x.title),
+          h('span', { class: 'hv' }, P.histText(x)),
+          x.t ? h('span', { class: 'sub' }, histWhen(x.t) + ' · ' + P.histWhy(x) + (x.dev ? ' · ' + x.dev : '')) : null
+        ]),
+        btn('Khôi phục', 'small', function () { restore(x); }, { 'data-action': 'hist-restore' })
+      ]);
+    }
+    function hit(x) { return (!f.song || x.song === f.song) && (!f.unit || (x.kind === 'phoi' && Object.keys(x.data).some(function (k) { return k.indexOf(f.unit) === 0; }))); }
+    function diff(data) { return P.histDiff(JSON.parse(app.progress.export({ sync: true })), data, histTitle).filter(hit); }
+    function loadVers() {
+      st.load = true; st.msg = null; draw();
+      P.syncVersions(syncCfg(), st.page).then(function (l) { st.load = false; st.vers = (st.vers || []).concat(l); st.more = l.length === 30; draw(); }, fail);
+    }
+    function openVer(v) {
+      st.load = true; st.msg = null; draw();
+      P.syncVersionText(syncCfg(), v.id).then(function (t) {
+        var data;
+        try { data = JSON.parse(t); } catch (e) { fail(new Error('Bản này không đọc được.')); return; }
+        st.load = false; st.ver = { v: v, data: data }; st.items = diff(data); draw();
+      }).then(null, fail);
+    }
+    function draw() {
+      body.textContent = '';
+      body.appendChild(h('div', { class: 'row tight wrap hist-head' }, [h('h2', {}, 'Lịch sử chỉnh sửa' + (f.name ? ' — ' + f.name : '')), btn('Đóng', 'small', close, { 'data-action': 'hist-close' })]));
+      body.appendChild(h('div', { class: 'seg', role: 'group', 'aria-label': 'Nguồn' }, [['local', 'Trên máy này'], ['repo', 'Trên kho chung']].map(function (o) {
+        return btn(o[1], 'small', function () { st.tab = o[0]; st.msg = null; st.ver = null; if (o[0] === 'repo' && !st.vers && syncCfg()) loadVers(); else draw(); }, { 'aria-pressed': st.tab === o[0] ? 'true' : 'false', 'data-hist-tab': o[0] });
+      })));
+      if (st.msg) body.appendChild(h('p', { class: 'callout small' + (st.bad ? ' bad' : ' hint'), role: 'status', 'data-hist-msg': '' }, st.msg));
+      if (st.tab === 'local') {
+        var l = app.hist.list(f);
+        body.appendChild(h('p', { class: 'sub' }, 'Mỗi dòng là bản cũ, giữ lại ngay trước khi bị thay.'));
+        l.forEach(function (x) { body.appendChild(row(x)); });
+        if (!l.length) body.appendChild(h('p', { 'data-hist-empty': '' }, 'Chưa có bản nào. App bắt đầu ghi từ lần sửa tiếp theo.'));
+        return;
+      }
+      if (!syncCfg()) { body.appendChild(h('p', {}, 'Máy này chưa có mã GitHub — nhập ở Cài đặt để xem các bản trên kho chung.')); return; }
+      if (st.ver) {
+        body.appendChild(h('div', { class: 'row tight wrap' }, [btn('Danh sách bản', 'small', function () { st.ver = null; st.msg = null; draw(); }, { 'data-action': 'hist-vers' }), h('b', {}, 'Bản ' + histWhen(st.ver.v.at))]));
+        body.appendChild(h('p', { class: 'sub' }, st.items.length ? 'Những mục trong bản này khác với hiện tại:' : 'Bản này không có gì khác với hiện tại' + (f.song ? ' ở phần này.' : '.')));
+        st.items.forEach(function (x) { body.appendChild(row(x)); });
+      } else {
+        (st.vers || []).forEach(function (v) {
+          body.appendChild(h('div', { class: 'hist-row', 'data-hist-ver': v.id }, [h('div', { class: 'ht' }, [h('b', {}, histWhen(v.at)), h('span', { class: 'sub' }, v.msg.replace(/^sync:\s*/, 'từ '))]), btn('Xem', 'small', function () { openVer(v); }, { 'data-action': 'hist-ver' })]));
+        });
+        if (st.more && !st.load) body.appendChild(btn('Xem thêm bản cũ', 'small', function () { st.page++; loadVers(); }, { 'data-action': 'hist-more' }));
+      }
+      if (st.load) body.appendChild(h('p', { class: 'sub' }, 'Đang tải…'));
+    }
+    dlg.addEventListener('pointerdown', function (e) { if (e.target === dlg) close(); });
+    doc.addEventListener('keydown', key, true);
+    draw();
+    doc.body.appendChild(dlg);
+    var cb = dlg.querySelector('[data-action="hist-close"]'); if (cb) cb.focus();
   }
   // F1: dấu bản sao máy này ghi / khôi phục lần cuối (theo máy) — để biết bản đang lưu có phải của máy khác không
   var BACKUP_OWN_KEY = 'pdh.backup.v1';
@@ -19776,6 +20296,7 @@
       try { app.progress.flushStats(); } catch (e) { /* bỏ qua */ }
     });
     if (refs.saveWarn) refs.saveWarn.querySelector('button').addEventListener('click', function () { refs.saveWarn.hidden = true; });
+    histInit();
     app.keyState = new P.KeyState(app.progress.settings.splitPoint);
     app.virtualKeys = new P.KeyState(app.progress.settings.splitPoint);
     app.midi = new P.MidiInput();
@@ -19796,7 +20317,7 @@
     refs.settingsBtn.addEventListener('click', function () { showScreen('settings'); });
     if (refs.syncBtn) refs.syncBtn.addEventListener('click', function () { syncNow(); });
     syncRefreshUi();
-    if (syncAutoOn()) g.setTimeout(function () { syncNow(); }, 800);     // tự đồng bộ khi mở app
+    syncStart();
     if (refs.insightsBtn) refs.insightsBtn.addEventListener('click', function () { showScreen('insights'); });
     if (refs.theoryBtn) refs.theoryBtn.addEventListener('click', function () { showScreen('theory'); });
     refs.connectBtn.addEventListener('click', function () { app.connect(); });
