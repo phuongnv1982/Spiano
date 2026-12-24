@@ -5371,9 +5371,10 @@
       var pos = 0, maxPos = 0, lastStart = 0;
       var notes = [], harm = [];
       var info = { notes: notes, harm: harm, len: 0, nominal: barQ(curSig), implicit: meas.attrs.implicit === 'yes', repeatStart: false, repeatEnd: 0, ending: null, number: meas.attrs.number || String(mi + 1),
-        all: [], rests: [], lyr: [], words: [], sigSeen: timeSig !== null };
+        all: [], rests: [], lyr: [], words: [], sigSeen: timeSig !== null, jump: {} };
       var docOrder = 0;
       meas.children.forEach(function (c) {
+        if (c.name === 'direction' || c.name === 'sound') readJump(c, info.jump);
         if (c.name === 'attributes') {
           var dv = Number(txt(c, 'divisions'));
           if (dv > 0 && isFinite(dv)) divisions = dv;
@@ -5559,6 +5560,10 @@
       }
     }
 
+    var played = order;
+    order = playJump(M, order, pickup, warnings);
+    if (order !== played && order.length > MAX_BARS + 1) fail('Bản nhạc dài quá (hơn ' + MAX_BARS + ' ô sau khi mở các dấu nhắc lại).');
+
     var notes = [], harmonyByBar = [];
     var bars = 0;
     order.forEach(function (mi, k) {
@@ -5593,6 +5598,73 @@
     };
     if (opts && opts.score) res.score = scoreOf(M, order, pickup, timeSig, sigInferred, key, scoreNotes >= MAX_SCORE_NOTES);
     return res;
+  }
+
+  // Dấu nhảy của một ô: 𝄋 (segno), 𝄌 (coda), Fine, To Coda, D.S. / D.C. — từ <segno/>, <coda/>, <sound …> hoặc chữ trên khuông.
+  function readJump(node, out) {
+    var snd = node.name === 'sound' ? node : kid(node, 'sound');
+    if (snd) {
+      if (snd.attrs.segno) out.segno = true;
+      if (snd.attrs.coda) out.coda = true;
+      if (snd.attrs.fine) out.fine = true;
+      if (snd.attrs.tocoda) out.tocoda = true;
+      if (snd.attrs.dalsegno) out.go = out.go || 'segno';
+      if (snd.attrs.dacapo === 'yes') out.go = out.go || 'capo';
+    }
+    if (node.name !== 'direction') return;
+    kids(node, 'direction-type').forEach(function (dt) {
+      if (kid(dt, 'segno')) out.segno = true;
+      if (kid(dt, 'coda')) out.coda = true;
+      var t = kids(dt, 'words').map(deepText).join(' ').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 32) return;
+      var m = /^(d\.? ?s\b\.?|dal segno|d\.? ?c\b\.?|da capo)( al (fine|coda))?\.?$/i.exec(t);
+      if (m && (/\./.test(m[1]) || m[1].length > 2 || m[2])) { out.go = /^(d\.? ?s|dal)/i.test(m[1]) ? 'segno' : 'capo'; if (m[3]) out.until = m[3].toLowerCase(); }
+      else if (/^fine\.?$/i.test(t)) out.fine = true;
+      else if (/^to coda\b/i.test(t)) out.tocoda = true;
+    });
+  }
+  // D.S. / D.C. (al Fine / al Coda): nối thêm phần đánh lại vào thứ tự ô. Lượt đánh lại không nhắc |: :| nữa và vào khung cuối.
+  function playJump(M, order, pickup, warnings) {
+    var from = -1;
+    M.forEach(function (m, i) { if (m.jump.go) from = i; });
+    if (from < 0) return order;
+    var j = M[from].jump, first = pickup ? 1 : 0, start = first;
+    function find(key, a, b) { for (var i = a; i <= b; i++) if (M[i].jump[key]) return i; return -1; }
+    if (j.go === 'segno') {
+      start = find('segno', 0, from);
+      if (start < 0) {
+        for (var r = 0; r <= from; r++) if (M[r].repeatStart) { start = r; break; }      // bản quét hay mất dấu 𝄋: thường nằm ở đầu |:
+        if (start < 0) { warnings.push('Bản nhạc có D.S. nhưng không thấy dấu 𝄋 — app không đánh lại phần đó.'); return order; }
+        warnings.push('Không thấy dấu 𝄋 của D.S. — app quay lại ô ' + M[start].number + ' (chỗ bắt đầu nhắc lại).');
+      }
+    }
+    var toCoda = find('tocoda', start, from), coda = -1;
+    for (var q = from + 1; q < M.length; q++) if (M[q].jump.coda) { coda = q; break; }
+    var viaCoda = j.until !== 'fine' && coda >= 0;
+    // ký hiệu 𝄌 thứ nhất (trước D.S.) đóng vai "To Coda" khi không ghi chữ
+    if (viaCoda && toCoda < 0) toCoda = find('coda', start, from);
+    var fine = viaCoda ? -1 : find('fine', start, from);
+    var stop = viaCoda ? (toCoda >= 0 ? toCoda : from) : (fine >= 0 ? fine : from);
+    var lastEnd = null, cur = null, endOf = M.map(function (m) {
+      if (m.ending && m.ending.start) cur = m.ending.nums;
+      var e = cur;
+      if (m.ending && m.ending.stop) cur = null;
+      return e;
+    });
+    var cut = order.lastIndexOf(from);
+    var out = (viaCoda || j.until === 'fine' || fine >= 0) && cut >= 0 ? order.slice(0, cut + 1) : order.slice();
+    for (var i = start; i <= stop; i++) {
+      if (endOf[i] && endOf[i].length) {      // có khung sau nữa thì bỏ khung này
+        lastEnd = i;
+        while (lastEnd < M.length && endOf[lastEnd] === endOf[i]) lastEnd++;
+        if (lastEnd < M.length && endOf[lastEnd]) continue;
+      }
+      out.push(i);
+    }
+    if (viaCoda) for (var c = coda; c < M.length; c++) out.push(c);
+    warnings.push((j.go === 'segno' ? 'D.S.' : 'D.C.') + ': sau ô ' + M[from].number + ' quay lại ô ' + M[start].number + ', đánh tới ô ' + M[stop].number +
+      (viaCoda ? ' rồi sang Coda (ô ' + M[coda].number + ')' : fine >= 0 ? ' (Fine)' : '') + '.');
+    return out;
   }
 
   // Task 16: độ dài ô hay gặp nhất (nốt đen) → nhịp. 3 → 3/4, 1.5 / 6 móc → 6/8 không đoán được (coi 3/4), 2 → 2/4, còn lại 4/4.
@@ -7155,7 +7227,8 @@
         var verses = {};
         b.lyrics.forEach(function (l) { if (l.text) verses[l.verse] = true; });
         var vs = Object.keys(verses).map(Number).sort(function (x, y) { return x - y; });
-        var v = vs.indexOf(pass) >= 0 ? pass : (repeated && pass > 1 ? null : vs[0]);
+        // lời gắn nốt: chỉ in một lời dưới đoạn nhắc lại → lần sau hát lại đúng lời đó (chữ quét <words> thưa thì vẫn chỉ hiện lần đầu)
+        var v = vs.indexOf(pass) >= 0 ? pass : vs[0];
         var syl = v === null || v === undefined ? [] : b.lyrics.filter(function (l) { return l.verse === v && l.text; }).sort(function (x, y) { return x.pos - y.pos; }).map(function (l) {
           var n = b.notes.filter(function (m) { return m.staff === 1 && Math.abs(m.pos - l.pos) < 1e-3; })[0];
           return { pos: l.pos, text: l.text, syl: l.syl, extend: l.extend, dur: n ? n.dur : 1 };
@@ -7352,7 +7425,8 @@
   }
   // Gióng hợp âm của bài (dịch về giọng bản nhạc) với các ô của bản nhạc: thử mọi độ lệch (vòng và thẳng), lấy độ khớp cao nhất.
   // Khớp ≥ 60% trên ≥ 8 ô thì đánh dấu ô khác: bar.ref = hợp âm của bài ở ô đó, độ chắc ≤ 0,45. Không bao giờ tự thay.
-  function refCompare(arr, song) {
+  // sure[i]: tay trái ô i viết đủ hợp âm ba thế gốc → bản nhạc nói rõ, không hỏi lại dù khác bài mẫu.
+  function refCompare(arr, song, sure) {
     var flat;
     try { flat = songApi.flattenBars(song).map(function (f) { return f.bar; }); } catch (e) { return null; }
     var L = flat.length, n = arr.bars.length;
@@ -7376,9 +7450,43 @@
     arr.bars.forEach(function (b, i) {
       var j = best.map(i);
       if (j < 0 || j >= L) return;
-      if (cls[j] !== mine[i]) { b.ref = chart[j].join(' '); b.conf = Math.min(b.conf, 0.45); marked++; }
+      if (cls[j] !== mine[i] && !(sure && sure[i])) { b.ref = chart[j].join(' '); b.conf = Math.min(b.conf, 0.45); marked++; }
     });
     return { used: true, ratio: Math.round(best.ratio * 1000) / 1000, compared: best.cmp, marked: marked };
+  }
+
+  // Mọi lần bấm của khuông trái trong ô đều là hợp âm ba thế gốc đủ gốc – 3 – 5 (cả ô một hợp âm)
+  function spelledOut(bar, chords) {
+    if (chords.length !== 1) return false;
+    var lh = bar.notes.filter(function (n) { return n.staff === 2; });
+    if (lh.length < 3) return false;
+    var c;
+    try { c = music.parseChord(chords[0]); } catch (e) { return false; }
+    var third = /^(m|m7|dim)$/.test(c.quality) ? 3 : 4, fifth = c.quality === 'dim' ? 6 : 7;
+    var want = [0, third, fifth].join();
+    var at = {};
+    lh.forEach(function (n) { (at[r3(n.pos)] = at[r3(n.pos)] || []).push(n.midi); });
+    return Object.keys(at).every(function (k) {
+      var ms = at[k].sort(function (x, y) { return x - y; });
+      return mod12(ms[0]) === c.root && ms.map(function (m) { return m - ms[0]; }).join() === want;
+    });
+  }
+  // Đoạn hát được nhắc lại với cùng một lời (|: :|, D.S.) trong khi đoạn hát khác thì không → Điệp khúc; các lời còn lại đánh số lại từ 1
+  function nameChorus(sections, bars, texts) {
+    var times = {}, said = {};
+    bars.forEach(function (b, i) {
+      times[b.orig] = (times[b.orig] || 0) + 1;
+      var t = texts[i].text;
+      if (!t) return;
+      if (said[b.orig] === undefined) said[b.orig] = t;
+      else if (said[b.orig] !== t) times[b.orig] = -1e6;      // lời 1 / lời 2 khác nhau: phiên khúc
+    });
+    var sung = sections.filter(function (s) { return s.kind === 'verse' && /^Lời( \d+)?$/.test(s.name); });
+    var rep = sung.filter(function (s) { for (var i = s.start; i <= s.end; i++) if (times[bars[i].orig] < 2) return false; return true; });
+    if (!rep.length || rep.length === sung.length) return;
+    rep.forEach(function (s, i) { s.kind = 'chorus'; s.name = 'Điệp khúc' + (rep.length > 1 ? ' ' + (i + 1) : ''); });
+    var rest = sung.filter(function (s) { return rep.indexOf(s) < 0; });
+    rest.forEach(function (s, i) { s.name = 'Lời' + (rest.length > 1 ? ' ' + (i + 1) : ' 1'); });
   }
 
   // ---------- phân tích cả bản nhạc ----------
@@ -7431,7 +7539,10 @@
     bars.forEach(function (b, i) { if (b.overfull || (i < bars.length - 1 && isNum(b.len) && isNum(b.nominal) && Math.abs(b.len - b.nominal) > 0.02)) lenBad.push(i); });
     if (lenBad.length) arr.lenBad = lenBad;
     // F2: so với hợp âm có sẵn của bài (dịch về giọng bản nhạc, gióng theo độ lệch khớp nhất) — ô khác → "?" và gợi ý "Bài mẫu"
-    var ref = opts.refSong ? refCompare(arr, opts.refSong) : null;
+    var sure = bars.map(function (b, i) { return spelledOut(b, arr.bars[i].chords); });
+    arr.bars.forEach(function (b, i) { if (sure[i]) b.conf = Math.max(b.conf, 0.9); });
+    var ref = opts.refSong ? refCompare(arr, opts.refSong, sure) : null;
+    nameChorus(arr.sections, bars, texts);
     // ô lấy đà không thuộc bài học: báo nếu nó có lời / giai điệu
     if (score.pickup) {
       var pk = score.pickup;
