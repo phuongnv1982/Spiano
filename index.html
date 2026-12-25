@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="app-build" content="e628242" data-at="1798197347289">
+<meta name="app-build" content="5d2ddff" data-at="1798211122772">
 <title>Piano Đệm Hát</title>
 <style>
   :root {
@@ -255,6 +255,8 @@
   .cue { font-size: 26px; font-weight: 800; min-height: 36px; color: var(--accent); }
   .cue.lift { color: var(--accent-strong); }
   .cue.bad { color: var(--bad); }
+  .stuck-help { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-weight: 600; color: var(--text-dim); margin: 6px 0; }
+  .stuck-help[hidden] { display: none; }
   .cue.small { font-size: 20px; font-weight: 600; color: var(--text-dim); }
   .chord-next { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 22px; border-radius: 12px; background: var(--surface-2); min-width: 150px; }
   .chord-next .label { font-size: 20px; color: var(--text-dim); }
@@ -3368,6 +3370,7 @@
     if (st0 && st0.w) st.w = st0.w;
     if (st0 && st0.cur) st.cur = st0.cur;
     if (st0 && st0.m) st.m = st0.m;
+    if (st0 && st0.k) st.k = st0.k;
     var ev = 'none';
     if (task.kind === 'hoc') {
       var u = unitOf(plan, task.unit), r = applyUnit(plan, u, unitState(st0, u, task.tr), task, res, now);
@@ -3484,6 +3487,19 @@
     if (raw.m === 't' || raw.m === 'n') out.m = raw.m;
     if (isObj(raw.w) && isNum(raw.w.n)) out.w = { n: int(raw.w.n, 0, 2, 0), at: isNum(raw.w.at) ? raw.w.at : 0 };
     if (typeof raw.cur === 'string' && /^[A-Za-z0-9:_-]{1,60}$/.test(raw.cur)) out.cur = raw.cur;
+    if (Array.isArray(raw.k)) { var ks = raw.k.map(cleanStuck).filter(Boolean).slice(-STUCK_KEEP); if (ks.length) out.k = ks; }
+    return out;
+  }
+  // Task 47: nhật ký chỗ kẹt (chờ đánh đúng): ô, nốt cần, phím app đã nghe — chỉ giữ mấy lần gần nhất
+  var STUCK_KEEP = 8;
+  function cleanStuck(x) {
+    if (!isObj(x) || !isNum(x.at) || x.at <= 0) return null;
+    function notes(a) { return (Array.isArray(a) ? a : []).filter(function (m) { return isNum(m) && m >= 0 && m <= 127; }).slice(0, 12).map(Math.round); }
+    return { at: x.at, u: typeof x.u === 'string' && /^[A-Za-z0-9:_-]{1,60}$/.test(x.u) ? x.u : '', b: int(x.b, 0, 9999, 0), n: notes(x.n), h: notes(x.h), s: x.s === 'L' || x.s === 'R' ? x.s : 'both' };
+  }
+  function logStuck(st, e, nowMs) {
+    var out = Object.assign({}, st), c = cleanStuck(e);
+    if (c) { out.k = (st.k || []).concat([c]).slice(-STUCK_KEEP); out.at = nowMs; }
     return out;
   }
   // từng kiểu lấy bản mới hơn; bằng giờ: a (tie 'b' → b)
@@ -3497,12 +3513,15 @@
     var w = pick(a.w, b.w), n = pick(a, b); if (w) out.w = w;
     if (n.cur) out.cur = n.cur;
     if (n.m) out.m = n.m;
+    var seen = {}, ks = (a.k || []).concat(b.k || []).filter(function (x) { var y = x.at + ':' + x.u; if (seen[y]) return false; seen[y] = 1; return true; })
+      .sort(function (x, y) { return x.at - y.at; }).slice(-STUCK_KEEP);
+    if (ks.length) out.k = ks;
     return out;
   }
 
   var api = { PATH_RUNGS: RUNGS, PATH_PASS: PASS, PATH_SESSION: SESSION, pathPlan: makePlan, pathUnit: unitOf, pathUnitState: unitState, pathUnitTask: unitTask, pathNext: nextTask, pathReview: reviewTask,
     pathApply: applyTask, pathSetRung: setRung, pathSetMode: setMode, pathSetSlow: setSlow, pathMode: modeOf, PATH_ORDER: ORDER, PATH_MIN_BPM: MIN_BPM, pathSummary: summary, pathSeed: seed, pathJoins: joinsOf, pathJoinTask: joinTask, pathWhole: wholeTask, pathWeakChange: weakChange, pathSessionPart: sessionPart,
-    pathScoreTaps: scoreTaps, cleanPath: cleanPath, mergePath: mergePath, pathBaseBpm: baseBpm, pathRamp: ramp };
+    pathScoreTaps: scoreTaps, cleanPath: cleanPath, pathLogStuck: logStuck, mergePath: mergePath, pathBaseBpm: baseBpm, pathRamp: ramp };
   g.PDH = g.PDH || {};
   Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
   if (typeof module !== 'undefined') module.exports = api;
@@ -11228,6 +11247,8 @@
   var judge = scoring.judge;
   var Tally = scoring.Tally;
 
+  var MASH_MS = 120;     // Task 47: hai phím bấm cách nhau trong khoảng này là một lần đánh
+  var STALE_MS = 4000;   // Task 47: phím giữ lâu hơn không còn chặn hợp âm mới
   var WINDOW_MS = 300; // cửa sổ quanh mỗi hạn (chế độ theo nhịp)
   var LEGATO_GRACE_MS = 200; // F4: chờ thêm tối đa chừng này cho phím cũ được nhả (hợp âm đã bấm đủ trong cửa sổ)
 
@@ -11454,6 +11475,9 @@
       this._lastOn = { L: null, R: null };   // B-MUST-1: note-on gần nhất mỗi tay { hit, pc, used }
       this._tail = { L: null, R: null };     // B-MUST-2: bước hợp âm vừa xong mỗi tay { at, pcs }
       this._pressH = {};
+      this._seq = 0; this._seqOf = {}; this._carrySeq = { L: 0, R: 0 };   // thứ tự bấm: phím bấm trước / sau khi tay đó xong bước trước
+      this._down = {};        // Task 47: lúc bấm gần nhất của từng phím
+      this._tries = [];       // các phím đã bấm ở bước đang chờ mà chưa tiến được
       this._carry = { L: [], R: [] };       // Task 20: phím đang giữ lúc tay đó xong bước trước (được ngân sang)
       this._handTally = { L: new Tally(), R: new Tally() };   // R27
     }
@@ -11511,6 +11535,7 @@
         lastWrongNote: this._lastWrongNote ? { midi: this._lastWrongNote.midi, timeMs: this._lastWrongNote.timeMs } : null,
         wrongHeld: this._wrongHeldAll(),
         blockHeld: this._patBlockers(),
+        stuck: this._stuckInfo(),
         hitHeld: this._hitHeld.slice(),
         originMs: this._origin,
         pausedAtMs: this._pausedAt,
@@ -11622,9 +11647,14 @@
       if (typeof nowMs !== 'number') nowMs = ev.timeMs;
       this._lastNow = nowMs;
       if (this.isPattern) {
+        // Task 47: lúc bấm của từng phím (để phân biệt phím mới với phím cũ còn giữ)
+        if (ev.type === 'on') { this._down[ev.midi] = typeof ev.timeMs === 'number' ? ev.timeMs : nowMs; this._seqOf[ev.midi] = ++this._seq; }
         if (this.mode === 'tempo') this._patTempoNote(ev, nowMs);
         else {
+          var mk0 = this._stepMark();
           this._patWaitNote(ev, nowMs);
+          if (this._stepMark() !== mk0) this._tries = [];
+          else if (ev.type === 'on') { this._tries.push(ev.midi); if (this._tries.length > 12) this._tries.shift(); this._dirty = true; }
           var bk = this._patBlockers().join(',');
           if (bk !== this._lastBlock) { this._lastBlock = bk; this._dirty = true; }
         }
@@ -11855,11 +11885,12 @@
       var sp = tg && tg.split !== null && tg.split !== undefined ? tg.split : this.keyState.splitPoint;
       this._staffNow = sp === 'staff';
       if (sp !== 'staff') return midi < sp ? 'L' : 'R';
+      if (this.hands !== 'both') return this.hands;      // Task 47: tập một tay theo bản nhạc — mọi phím là của tay đang tập, không phím nào bị lờ đi
       if (!fresh && this._pressH && this._pressH[midi]) return this._pressH[midi];
       var self = this, exact = null, pcH = {};
       for (var j = this._index; j < this.targets.length && j < this._index + 16; j++) {
         var t = this.targets[j];
-        if (this._judged[j] !== null || t.play !== 'notes') continue;
+        if (!this._openStep(j) || t.play !== 'notes') continue;
         if (t.bar !== tg.bar && j > this._index) break;
         if (t.notes.indexOf(midi) >= 0) { exact = t.hand; break; }
         if (t.pcs.indexOf(pcOf(midi)) >= 0) pcH[t.hand] = true;
@@ -11870,6 +11901,8 @@
       if (pcH.R && !pcH.L) return 'R';
       return midi < this.keyState.splitPoint ? 'L' : 'R';
     }
+    // Task 47: chế độ chờ — bước đã bị chấm sai vẫn đang chờ đánh lại, nên vẫn phải dùng để biết phím thuộc tay nào
+    _openStep(j) { return this.mode === 'wait' ? !this._matched[j] : this._judged[j] === null; }
     _heldH(hand) { var self = this; return this.keyState.held().filter(function (m) { return self._hand(m) === hand || (self._staffNow && self._dupHand(m, hand)); }); }
     _heldPcsH(hand) { var out = []; this._heldH(hand).forEach(function (m) { var p = pcOf(m); if (out.indexOf(p) < 0) out.push(p); }); return out; }
 
@@ -11877,23 +11910,36 @@
     _stepHit(j, ev, hand) {
       var tg = this.targets[j];
       if (tg.hand !== hand) return false;
-      if (tg.play === 'notes') return this._notesOk(tg, hand, pcOf(ev.midi));
+      if (tg.play === 'notes') return this._notesOk(tg, hand, pcOf(ev.midi), this._down[ev.midi]);
       if (tg.play !== 'chord') return pcOf(ev.midi) === tg.pcs[0];
-      return matchTarget(tg.chord, this._heldH(hand), { lenient: this.lenient });
+      return matchTarget(tg.chord, this._heldLive(hand, tg, this._down[ev.midi]), { lenient: this.lenient });
     }
+    // Task 47: phím ngoài hợp âm đã "giữ" quá 4 giây (quên nhấc, hoặc đàn mất tín hiệu nhả phím) không chặn hợp âm mới
+    _heldLive(hand, tg, at) {
+      var self = this;
+      return this._heldH(hand).filter(function (m) { return tg.pcs.indexOf(pcOf(m)) >= 0 || !self._older(m, at, STALE_MS); });
+    }
+    _older(midi, at, ms) { var d = this._down[midi]; return typeof d !== 'number' || (typeof at === 'number' && at - d > ms); }
     // Task 20: bước "theo bản nhạc" — đủ mọi tên nốt của bước (đúng tay), nốt exact đúng cả quãng tám; phím khác đang giữ
     // chỉ được là phím còn giữ từ bước trước của tay đó (ngân sang). freshPc: nốt vừa bấm phải thuộc bước (bấm mới thật).
-    _notesOk(tg, hand, freshPc) {
+    _notesOk(tg, hand, freshPc, at) {
       var held = this._heldH(hand);
       if (freshPc !== undefined && freshPc !== null && tg.pcs.indexOf(freshPc) < 0) return false;
       var carry = this._carry[hand] || [];
-      var hp = held.map(pcOf);
+      // Task 47: phím ngân từ bước trước chỉ được tính vào bước này khi đúng là nốt viết (vd. đang giữ Rê thấp không thay cho Rê cao)
+      var seq0 = this._carrySeq[hand], seqs = this._seqOf;
+      var cand = held.filter(function (m) { return !tg.notes || tg.notes.indexOf(m) >= 0 || (seqs[m] || 0) > seq0; });
+      var hp = cand.map(pcOf);
       if (!tg.pcs.every(function (p) { return hp.indexOf(p) >= 0; })) return false;
       if (tg.exact && !tg.exact.every(function (m) { return held.indexOf(m) >= 0; })) return false;
-      if (!held.every(function (m) { return tg.pcs.indexOf(pcOf(m)) >= 0 || carry.indexOf(m) >= 0; })) return false;
+      // Task 47: phím ngoài bước chỉ chặn khi bấm gần như cùng lúc (đánh quẹt cả cụm). Phím bấm từ trước — ngân dài, lỡ chạm rồi
+      // chưa nhấc, mất tín hiệu nhả — không được chặn: trước đây một phím như vậy làm app đứng yên mãi. Nốt sai vẫn bị chấm sai lúc bấm.
+      var self = this;
+      var inGrp = function (m) { return self._groupOf(self._index).some(function (j) { var x = self.targets[j]; return !!x.notes && x.notes.indexOf(m) >= 0; }); };   // nốt viết của tay kia cùng lúc
+      if (!held.every(function (m) { return tg.pcs.indexOf(pcOf(m)) >= 0 || carry.indexOf(m) >= 0 || self._older(m, at, MASH_MS) || inGrp(m); })) return false;
       // quãng 8 / nốt trùng tên: đủ số phím của bước (vd. F2 + F3 là hai phím)
       var n = tg.notes ? tg.notes.length : tg.pcs.length;
-      return held.filter(function (m) { return tg.pcs.indexOf(pcOf(m)) >= 0; }).length >= n;
+      return cand.filter(function (m) { return tg.pcs.indexOf(pcOf(m)) >= 0; }).length >= n;
     }
     _isChordish(tg) { return tg.play === 'chord' || (tg.play === 'notes' && (tg.notes ? tg.notes.length : tg.pcs.length) > 1); }
 
@@ -11919,6 +11965,7 @@
         }
         this._tail[tg.hand] = { at: t, pcs: tg.pcs.slice(), keys: this._heldH(tg.hand), win: win };
       }
+      this._carrySeq[tg.hand] = this._seq;
       this._carry[tg.hand] = this._heldH(tg.hand);       // Task 20: phím còn giữ có thể ngân sang bước sau
     }
 
@@ -11947,7 +11994,7 @@
       for (k = lo; k < hi; k++) {
         t = this.targets[k];
         if (t.bar !== tg.bar || t.play !== 'notes' || t.notes.indexOf(midi) < 0) continue;
-        if (t.hand === hand && this._judged[k] === null && k >= this._index) { mine = t; break; }
+        if (t.hand === hand && this._openStep(k) && k >= this._index) { mine = t; break; }
       }
       if (mine && mine.at - tg.at > 1e-6) return false;      // chỉ bước đang tới lượt (cùng thời điểm với bước hiện tại)
       if (!mine) return false;
@@ -11974,7 +12021,7 @@
           for (var q = 0; q < grp.length; q++) {
             var tq = this.targets[grp[q]];
             if (this._matched[grp[q]] || tq.hand !== hand || !this._isChordish(tq)) continue;
-            if (tq.pcs.indexOf(lo.pc) >= 0 && (tq.play === 'notes' ? this._notesOk(tq, hand, lo.pc) : matchTarget(tq.chord, this._heldH(hand), { lenient: this.lenient }))) {
+            if (tq.pcs.indexOf(lo.pc) >= 0 && (tq.play === 'notes' ? this._notesOk(tq, hand, lo.pc, lo.at) : matchTarget(tq.chord, this._heldLive(hand, tq, lo.at), { lenient: this.lenient }))) {
               lo.used = true;
               this._patWaitMatch(grp[q], grp, nowMs, lo.hit);
             }
@@ -11987,7 +12034,7 @@
       }
       var pc = pcOf(ev.midi);
       if (this._patIsTail(hand, ev.midi, nowMs)) return;
-      this._lastOn[hand] = { hit: nowMs, pc: pc, used: false };
+      this._lastOn[hand] = { hit: nowMs, at: this._down[ev.midi], pc: pc, used: false };
       var pending = grp.filter(function (j) { return !self._matched[j] && self.targets[j].hand === hand; });
       if (!pending.length) { this._dirty = true; return; }   // tay này không còn bước nào trong nhóm: bỏ qua (cue tay kia có thể đổi)
       for (var a = 0; a < pending.length; a++) {
@@ -12007,6 +12054,37 @@
         this._groupMissH[hand] = true;
         pending.forEach(function (j) { if (self._judged[j] === null) self._record(j, 'miss'); });
       }
+    }
+
+    // Task 47: đang đứng ở bước nào (nhóm + bước đã khớp trong nhóm) — không đổi sau một note-on nghĩa là chưa tiến
+    _stepMark() {
+      var self = this;
+      return this._index + ':' + this._groupOf(this._index).map(function (j) { return self._matched[j] ? 1 : 0; }).join('');
+    }
+    // nốt / tên nốt bước đang chờ còn thiếu và các phím app đã nghe mà chưa tiến được
+    _stuckInfo() {
+      if (!this.isPattern || this.mode !== 'wait' || !this._started || this._done) return null;
+      var self = this, need = [], exact = [], pcs = [];
+      this._groupOf(this._index).forEach(function (j) {
+        if (self._matched[j]) return;
+        var t = self.targets[j];
+        t.pcs.forEach(function (p) { if (pcs.indexOf(p) < 0) pcs.push(p); });
+        if (t.play === 'notes') { need = need.concat(t.notes); if (t.exact) exact = exact.concat(t.exact); }
+      });
+      return { tries: this._tries.slice(), need: need, exact: exact, pcs: pcs, bar: this._index < this.targets.length ? this.targets[this._index].bar : null };
+    }
+    // bỏ qua bước đang kẹt: tính là sai rồi sang bước kế
+    skipStep(nowMs) {
+      if (!this.isPattern || this.mode !== 'wait' || !this._started || this._done || this._paused) return;
+      var self = this, grp = this._groupOf(this._index);
+      grp.forEach(function (j) { if (self._judged[j] === null) self._record(j, 'miss'); self._matched[j] = true; });
+      this._index = grp[grp.length - 1] + 1;
+      this._wrong = []; this._groupMissH = {}; this._tries = [];
+      if (this._index >= this.targets.length) this._done = true;
+      this._skipOffGroups();
+      this._lastNow = typeof nowMs === 'number' ? nowMs : this._lastNow;
+      this._dirty = true;
+      this._emit();
     }
 
     // Chế độ chờ: phím đang giữ ở tay có bước hợp âm chờ, nhưng không thuộc hợp âm đó → chặn khớp (M3).
@@ -12088,7 +12166,7 @@
           var dq = lo.hit - this._deadlines[j];
           if (dq < -WINDOW_MS) break;
           if (dq > WINDOW_MS || !this._isChordish(tg)) continue;
-          if (tg.pcs.indexOf(lo.pc) >= 0 && (tg.play === 'notes' ? this._notesOk(tg, hand, lo.pc) : matchTarget(tg.chord, this._heldH(hand), { lenient: this.lenient }))) {
+          if (tg.pcs.indexOf(lo.pc) >= 0 && (tg.play === 'notes' ? this._notesOk(tg, hand, lo.pc, lo.at) : matchTarget(tg.chord, this._heldLive(hand, tg, lo.at), { lenient: this.lenient }))) {
             lo.used = true;
             this._patTempoRecord(j, dq, lo.hit);
           }
@@ -12098,7 +12176,7 @@
       }
       var pc = pcOf(ev.midi);
       if (this._patIsTail(hand, ev.midi, hit)) return;
-      this._lastOn[hand] = { hit: hit, pc: pc, used: false };
+      this._lastOn[hand] = { hit: hit, at: this._down[ev.midi], pc: pc, used: false };
       var heldPcs = this._heldPcsH(hand);
       var best = -1;
       var open = false;
@@ -16367,6 +16445,10 @@
           if (prog.settings.melodyOn === false) return null;
           return P.melodyEvents(mel, song, sch.bpm, { startMs: sch.startMs, range: range, repeat: lesson.repeat, keyOffset: pr.keyOffset }).notes;
         } : null,
+        onStuck: function (k) {
+          ctx.st = P.pathLogStuck(ctx.st || { u: {}, j: {}, at: 0 }, { at: Date.now(), u: t.unit || t.kind, b: k.bar, n: k.need, h: k.heard, s: k.hands }, Date.now());
+          pathSave(ctx, ctx.st);
+        },
         onExit: back,
         onDemoEnd: function (why) { if (opts.then && why === 'end') startTask(ctx, t); else back(); },
         onRun: function (r) { return afterTask(ctx, t, r); }
@@ -19439,7 +19521,7 @@
         metro = new P.Metronome(actx);
         metro.onBeat = onBeat;
         beat = -1;
-        shownTotal = 0; missRun = 0; heard = 0;
+        shownTotal = 0; missRun = 0; heard = 0; lastHeardAt = now(); silentShown = false; stuckSent = '';
         fakeHint = false;
         stopReason = null;
         clearOnResume = false;
@@ -19466,6 +19548,7 @@
         if (destroyed || view !== 'play' || !runner) return;
         runner.tick(now());
         practiceTick();
+        silentTick();
         if (isPattern) movePlayhead();
         else if (!ui.fbCleared && ui.judgedAt !== undefined && now() - ui.judgedAt >= 500 && runner.state.needRestrike) update();
         if (view === 'play') raf = g.requestAnimationFrame(step);
@@ -19571,6 +19654,7 @@
         ui.nextBox,
         ui.fb
       ]));
+      if (isPattern && !demoMode) { ui.help = h('div', { class: 'stuck-help', 'data-stuck-help': '', hidden: true }); ui.helpKey = ''; root.appendChild(ui.help); } else ui.help = null;
       if (isPattern) {
         ui.lane = buildLane(false);
         ui.laneFilled = false;
@@ -19607,7 +19691,51 @@
       root.appendChild(ui.overlay);
     }
 
+    // Task 47: nói rõ app vừa nghe phím nào và đang cần phím nào
+    function heardText(k) {
+      var m = k.tries[k.tries.length - 1], nm = function (x) { return prettyNote(noteName(x)); };
+      if (k.need.length > 1 && k.need.indexOf(m) >= 0) return '';
+      if (k.need.length) {
+        var same = k.need.filter(function (n) { return n !== m && ((n - m) % 12) === 0; })[0];
+        if (same !== undefined && k.exact.indexOf(same) < 0) return '';
+        if (same !== undefined) {
+          var o = Math.abs(same - m) / 12;
+          return 'Nghe ' + nm(m) + ', cần ' + nm(same) + ': ' + (same < m ? 'thấp' : 'cao') + ' hơn ' + o + ' quãng 8';
+        }
+        return 'Nghe ' + nm(m) + ', cần ' + k.need.map(nm).join(' ');
+      }
+      return '';
+    }
+    // Task 47: kẹt ở một bước → lối thoát; lâu không nghe phím nào → nhắc kiểm tra đàn
+    var STUCK_TRIES = 4, SILENT_MS = 15000;
+    var lastHeardAt = 0, silentShown = false, stuckSent = '';
+    function updateHelp(s) {
+      if (!ui.help) return;
+      var k = s.stuck, many = !!k && k.tries.length >= STUCK_TRIES, on = !s.done && !s.paused && (many || silentShown);
+      var key = on ? (many ? 'n' : 's') : '';
+      if (many && stuckSent !== k.bar + ':' + k.need.join(',')) {
+        stuckSent = k.bar + ':' + k.need.join(',');
+        if (typeof params.onStuck === 'function') { try { params.onStuck({ bar: k.bar, need: k.need.slice(), heard: k.tries.slice(), hands: hands }); } catch (e) { if (g.console) g.console.warn(e); } }
+      }
+      if (ui.helpKey === key) return;
+      ui.helpKey = key;
+      ui.help.textContent = '';
+      ui.help.hidden = !on;
+      if (!on) return;
+      if (many) {
+        ui.help.appendChild(h('span', {}, 'Đang kẹt ở nốt này?'));
+        ui.help.appendChild(btn('Bỏ qua nốt này', '', function () { app.keyState.clear(); app.syncHeld(); if (runner) runner.skipStep(now()); }, { 'data-action': 'skip-step' }));
+      } else {
+        ui.help.appendChild(h('span', {}, 'App chưa nghe phím nào từ đàn trong 15 giây.'));
+        ui.help.appendChild(btn('Kết nối lại đàn', '', function () { silentShown = false; lastHeardAt = now(); app.keyState.clear(); app.syncHeld(); app.connect(); update(); }, { 'data-action': 'reconnect-midi' }));
+      }
+    }
+    function silentTick() {
+      if (!isPattern || mode !== 'wait' || !runner || runner.state.paused || silentShown || now() - lastHeardAt < SILENT_MS) return;
+      silentShown = true; update();
+    }
     function updateCue(s) {
+      updateHelp(s);
       var txt = '';
       var cls = 'cue';
       if (s.phase === 'countin') {
@@ -19632,6 +19760,9 @@
       } else if (isPattern && s.mode === 'wait' && s.blockHeld && s.blockHeld.length) {
         txt = 'Nhấc phím có dấu ×';
         cls += ' bad';
+      } else if (isPattern && s.stuck && s.stuck.tries.length && heardText(s.stuck)) {
+        txt = heardText(s.stuck);
+        cls += ' bad small';
       } else if (s.mode === 'wait' && s.currentJudgement === 'miss') {
         txt = isPattern ? 'Chưa đúng — đánh bước đang sáng' : s.wrongHeld.length ? 'Phím có dấu × không thuộc hợp âm' : 'Chưa đúng — xem các phím sáng';
         cls += ' bad';
@@ -19642,11 +19773,13 @@
 
     // Fix1-8: chỉ tập tay trái → chữ lớn là nốt tay trái đang cần đánh (không phải hợp âm / số ngón tay phải);
     // phần dạo mức 3 hiện đúng bass / bậc 5 người học đánh
+    // Task 47: chế độ chờ — bấm sai rồi thì vẫn đang chờ CHÍNH nốt đó; chữ to không được nhảy sang nốt sau
+    function stepOpen(s, i) { return s.mode === 'wait' && isPattern ? !s.matched[i] : s.judged[i] === null; }
     function soloLStep(s) {
       if (!solo() || hands !== 'L' || !runner || s.done) return null;
       for (var i = 0; i < runner.targets.length; i++) {
         var t = runner.targets[i];
-        if (t.hand !== 'L' || s.judged[i] !== null) continue;
+        if (t.hand !== 'L' || !stepOpen(s, i)) continue;
         var st = null;
         stepsOfBar(t.bar).forEach(function (x) { if (x.idx === i) st = x; });
         return st;
@@ -19676,7 +19809,7 @@
     // Task 46: chế độ Đúng nốt, đúng ngón — chữ lớn là số ngón cần bấm của từng tay, kèm tên nốt
     function showBigFing(s) {
       var hs = { L: null, R: null };
-      s.group.forEach(function (gi) { var t = runner.targets[gi]; if (s.judged[gi] !== null) return; stepsOfBar(t.bar).forEach(function (x) { if (x.idx === gi) hs[t.hand] = x; }); });
+      s.group.forEach(function (gi) { var t = runner.targets[gi]; if (!stepOpen(s, gi)) return; stepsOfBar(t.bar).forEach(function (x) { if (x.idx === gi) hs[t.hand] = x; }); });
       var key = 'fing|' + ['L', 'R'].map(function (k) { return hs[k] ? hs[k].idx : ''; }).join('|');
       if ((!hs.L && !hs.R) || ui.spellKey === key) return;
       ui.spellKey = key; ui.now.textContent = ''; ui.spell.textContent = ''; ui.spell.classList.remove('has-fing');
@@ -20399,7 +20532,7 @@
           if (ev.type === 'on' && !fakeHint) { fakeHint = true; update(); }
           return;
         }
-        if (ev.type === 'on') heard++;
+        if (ev.type === 'on') { heard++; lastHeardAt = now(); if (silentShown) { silentShown = false; update(); } }
         runner.onNote(ev, typeof timeMs === 'number' ? timeMs : ev.timeMs);
       },
       onConnection: function (state) {
