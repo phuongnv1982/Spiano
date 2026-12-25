@@ -8481,7 +8481,9 @@
     var R = lhRoot(sym), t3 = third(sym), v = opt.vel || 70;
     var seq = half ? [R + 12 + t3, R + 7, R + 12, R + 7] : [R, R + 7, R + 12, R + 7];      // hướng dẫn: 1–5–8–5 | 10–5–8–5 (mỗi hợp âm 2 ô)
     var out = seq.map(function (m, i) { return { beat: i, hand: 'L', notes: [m], dur: 1, vel: v }; });
-    [0, 2].forEach(function (b) { out.push({ beat: b, hand: 'R', notes: rhTriad(sym, opt), dur: 2, vel: v }); });
+    // Tay trái rải lên tới quãng 10 (C: Mi4) → tay phải bấm cùng thế ở cao hơn một quãng tám (C5–E5–G5), không thì hai tay giành nhau phím
+    var rh = rhTriad(sym, opt).map(function (m) { return m + 12; });
+    [0, 2].forEach(function (b) { out.push({ beat: b, hand: 'R', notes: rh.slice(), dur: 2, vel: v }); });
     return out;
   }
   function dan(sym, opt) {
@@ -8962,6 +8964,20 @@
 
   // ---- sinh bài tập ----
   // cfg: { songId, kind, shift, bpm, split, bossa, chat4, intro, layout }
+  // dòng tả cách đánh trên trang chuẩn bị (thay cho mô tả điệu Ballad chung)
+  function kindDesc(kind, opt) {
+    if (kind !== 'intro' && kind !== 'layout') {
+      var custom = opt.tech && (kind === 'danbcb' ? opt.tech.dan || opt.tech.bcb : opt.tech[fingerKey(kind, opt)]);
+      if (custom) return 'Cách đệm bạn đã sửa — đánh theo các phím sáng. Mỗi hợp âm 2 ô.';
+    }
+    if (kind === 'r2t') return opt.split === 'L4' ? 'Tay trái rải cả 4 nốt mỗi ô, mỗi phách một nốt.' : opt.split === 'R4' ? 'Tay phải rải cả 4 nốt mỗi ô, mỗi phách một nốt.' : 'Mỗi phách một nốt: tay trái phách 1–2, tay phải phách 3–4 ở vùng cao.';
+    if (kind === 't8p4') return 'Mỗi hợp âm 2 ô: tay trái rải 8 nốt, mỗi phách một nốt (1–5–8–5, 10–5–8–5); tay phải bấm hợp âm 4 lần, cùng nốt trái 1, 3, 5, 7 và ngân 2 phách.';
+    if (kind === 'danbcb') return 'C và Am: dằn cả hai tay ở phách 1 rồi ngân. Dm và G: Bùm (trái) – Chát (phải) – Bùm (trái).';
+    if (kind === 'bossa') return 'Mỗi ô: Bùm (trái) – Chát (phải) – Bùm – Bùm (trái) – Chát (phải).';
+    if (kind === 'intro') return 'Tay phải đánh giai điệu, tay trái rải đều bên dưới.';
+    return 'Đánh cả bài theo bố cục, mỗi đoạn một cách đệm.';
+  }
+
   function buildLesson(cfg) {
     var shift = cfg.shift || 0;
     var chords = chordsOf(shift);
@@ -9027,7 +9043,7 @@
     var lesson = {
       id: 'phoi:' + (cfg.songId || 'bai') + ':' + cfg.kind + (cfg.kind === 'bossa' ? ':' + opt.bossa : '') + (cfg.kind === 'r2t' && opt.split !== '22' ? ':' + opt.split : ''),
       stage: 6, title: KIND_NAMES[cfg.kind] || cfg.kind, type: 'pattern', pattern: 'ballad44', timeSig: '4/4', bpm: cfg.bpm || 72,
-      bars: bars, repeat: 1, soloBars: sb, melodyBars: mb, soloLevel: 3, phoi: { kind: cfg.kind, sections: secs, split: opt.split, bossa: opt.bossa }
+      bars: bars, repeat: 1, soloBars: sb, melodyBars: mb, soloLevel: 3, phoi: { kind: cfg.kind, sections: secs, split: opt.split, bossa: opt.bossa, desc: kindDesc(cfg.kind, opt) }
     };
     if (cfg.kind === 'intro' && secs.length && secs[0].kind === 'lead') lesson.phoi.leadBar = true;      // ô 0 = "Dạo trước · tay trái"; ô giai điệu đánh số 1–8
     if (custom) lesson.phoi.lhCustom = true;
@@ -15751,7 +15767,7 @@
       if (over) Object.assign(te, over);
       techSetKey(te); techLoad(id, te);
       phoiRollStopPlay();
-      phoiState.techEd = te; phoiState.techScroll = true; phoiState.roll.hand = 'R';
+      phoiState.techEd = te; phoiState.techScroll = true; phoiState.roll.hand = 'R'; phoiState.roll.sy = undefined;
     }
     // bản nháp → bản lưu (giọng C): chế độ "từng hợp âm" chỉ lưu hợp âm đã được xếp
     function techRec(te, sh) {
@@ -15956,7 +15972,7 @@
         if (!scroll.isConnected) return;
         scroll.scrollLeft = rs.sx || 0;
         if (rs.sy === undefined) {
-          var allN = rhAbs.concat(lhAbs, ghost);
+          var one = rs.hand === 'L' ? lhAbs : rhAbs, allN = tech && one.length ? one : rhAbs.concat(lhAbs, ghost);      // khuôn cách đệm: mở ra thấy ngay tay đang xếp
           var mid = allN.length ? (allN.reduce(function (a, x) { return Math.min(a, x.midi); }, 127) + allN.reduce(function (a, x) { return Math.max(a, x.midi); }, 0)) / 2 : 62;
           scroll.scrollTop = Math.max(0, PR_HDR + (hi - mid + 0.5) * rh - scroll.clientHeight / 2);
           rs.sy = scroll.scrollTop;
@@ -15976,7 +15992,7 @@
       var handRow = tech ? h('div', { class: 'row tight wrap', 'data-phoi-hand-row': isL ? 'L' : 'R' }, [
         h('span', { class: 'label' }, 'Đang xếp:'),
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Đang xếp tay nào' }, [['R', 'Tay phải'], ['L', 'Tay trái']].map(function (o) {
-          return btn(o[1], 'small', function () { phoiRollStopPlay(); rs.hand = o[0]; rs.sel = -1; st.editMsg = null; redraw(); }, { 'aria-pressed': (isL ? 'L' : 'R') === o[0] ? 'true' : 'false', 'data-phoi-hand': o[0] });
+          return btn(o[1], 'small', function () { phoiRollStopPlay(); rs.hand = o[0]; rs.sel = -1; rs.sy = undefined; st.editMsg = null; redraw(); }, { 'aria-pressed': (isL ? 'L' : 'R') === o[0] ? 'true' : 'false', 'data-phoi-hand': o[0] });
         })),
         h('span', { class: 'pr-legend' }, [h('i', { class: 'pr-dot rh' }), 'Tay phải ', h('i', { class: 'pr-dot lh' }), 'Tay trái (nhiều nốt cùng phách = hợp âm)'])
       ]) : both ? h('div', { class: 'row tight wrap', 'data-phoi-hand-row': isL ? 'L' : 'R' }, [
@@ -18132,8 +18148,8 @@
       root.appendChild(th ? th.head(titleBox) : titleBox);
       if (isPattern) {
         root.appendChild(h('div', { class: 'pat-intro' }, [
-          h('p', { class: 'pat-desc' }, [h('span', { class: 'pat-name' }, ['Điệu ', h('b', {}, pat.title), h('span', { class: 'sig' }, pat.timeSig)]), ' ', h('span', { class: 'pd-text' }, pat.desc)]),
-          h('p', { class: 'pat-split', 'data-split': '' }, [h('b', {}, leftHint()), ' ', h('span', { class: 'pi-text' }, instruction())])
+          h('p', { class: 'pat-desc' }, [h('span', { class: 'pat-name' }, ['Điệu ', h('b', {}, pat.title), h('span', { class: 'sig' }, pat.timeSig)]), ' ', h('span', { class: 'pd-text' }, l.phoi && l.phoi.desc ? l.phoi.desc : pat.desc)]),
+          h('p', { class: 'pat-split', 'data-split': '' }, [l.phoi ? null : h('b', {}, leftHint()), l.phoi ? null : ' ', h('span', { class: 'pi-text' }, instruction())])
         ]));
         var pv = buildLane(true);
         fillLane(pv, 0);
