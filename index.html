@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="app-build" content="622e5ed" data-at="1798166312408">
 <title>Piano Đệm Hát</title>
 <style>
   :root {
@@ -103,6 +104,7 @@
   .stars { color: var(--accent); letter-spacing: 1px; }
   .stars .off { color: #8a8f9c; }
   .btn.devtag { min-height: 48px; padding: 0 14px; font-size: 17px; border-color: var(--hand-l); color: var(--hand-l); background: transparent; }
+  #new-ver { display: flex; align-items: center; gap: 14px; padding: 6px 20px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 18px; } #new-ver .txt { flex: 1; } #new-ver[hidden] { display: none; }
   #save-warn { display: flex; align-items: center; gap: 14px; padding: 6px 20px; background: var(--warn-bg); color: var(--text); font-size: 18px; }
   #save-warn .txt { flex: 1; }
   .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -1187,6 +1189,7 @@
   <div id="banner" role="alert" hidden><span class="ico">!</span><span class="txt"></span></div>
   <div id="notice" role="status" hidden></div>
   <div id="sync-toast" role="status" hidden></div>
+  <div id="new-ver" role="status" hidden><span class="txt">Có bản app mới.</span><button class="btn small primary" type="button">Tải lại</button></div>
   <div id="save-warn" role="status" hidden><span class="txt">Tiến độ không lưu được trên máy này (bộ nhớ trình duyệt bị chặn hoặc đầy).</span><button class="btn small" type="button">Đóng</button></div>
   <div id="rotate-hint">Xoay ngang máy để dễ nhìn hơn</div>
   <main id="screens"></main>
@@ -17036,9 +17039,13 @@
     renderSync();
     coach.settingsCard = syncCard;
     grid.appendChild(syncCard);
+    var ab = appBuild();
     grid.appendChild(h('div', { class: 'card', 'data-card': 'history' }, [h('h3', {}, 'Lịch sử chỉnh sửa'),
       h('p', { class: 'help' }, 'App giữ bản cũ mỗi khi bạn sửa, xoá, về mặc định, nhập hoặc nhận bản từ máy khác. Lỡ tay thì mở ra và khôi phục từng mục.'),
       h('div', { class: 'row' }, [btn('Mở lịch sử', '', function () { openHistory(); }, { 'data-action': 'hist-open' })])]));
+    grid.appendChild(h('div', { class: 'card', 'data-card': 'version' }, [h('h3', {}, 'Bản app'),
+      h('p', { 'data-app-build': ab.v }, (ab.at ? histWhen(ab.at) + ' · ' : '') + ab.v),
+      h('p', { class: 'help' }, 'Mở app là tự lấy bản mới nhất. Hai máy hiện cùng số này là đang chạy cùng một bản.')]));
 
     // sao lưu
     var exportArea = h('textarea', { readonly: true, 'aria-label': 'Dữ liệu tiến độ', 'data-field': 'export', hidden: true });
@@ -19497,6 +19504,35 @@
     if (syncAutoOn()) g.setTimeout(function () { syncNow(true); }, 800);
   }
 
+  // ---------- Task 39: số bản app, tự lấy bản mới ----------
+  // Vừa mở app mà máy chủ đã có bản khác → tải lại ngay (một lần cho mỗi bản); đang dùng dở → hiện thanh "Có bản app mới".
+  var VER_POLL_MS = 300000;
+  function appBuild() {
+    var m = g.document && g.document.querySelector('meta[name="app-build"]');
+    return { v: m ? m.getAttribute('content') : '', at: m ? Number(m.getAttribute('data-at')) || 0 : 0 };
+  }
+  function verCheck(fresh) {
+    if (!/^http/.test(g.location.protocol) || (g.document.hidden && !fresh) || (g.navigator && g.navigator.onLine === false) || typeof g.fetch !== 'function') return Promise.resolve(false);
+    return g.fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var mine = appBuild();
+      if (!j || typeof j.v !== 'string' || !j.v || j.v === mine.v) return false;
+      var tried = true;
+      try { tried = g.sessionStorage.getItem('pdh.ver') === j.v; if (!tried) g.sessionStorage.setItem('pdh.ver', j.v); } catch (e) { tried = true; }
+      if (fresh && !tried && !syncBusy() && !syncCtl.touched) { g.location.reload(); return true; }
+      var el = g.document.getElementById('new-ver');
+      if (el) el.hidden = false;
+      return true;
+    }).then(null, function () { return false; });     // trang đặt nơi không có version.json: bỏ qua
+  }
+  function verStart() {
+    var el = g.document.getElementById('new-ver');
+    if (el) el.querySelector('button').addEventListener('click', function () { g.location.reload(); });
+    g.addEventListener('pointerdown', function () { syncCtl.touched = true; }, true);
+    verCheck(true);
+    g.setInterval(function () { verCheck(false); }, VER_POLL_MS);
+    g.document.addEventListener('visibilitychange', function () { if (!g.document.hidden) verCheck(false); });
+  }
+
   // ---------- Task 37: Lịch sử chỉnh sửa ----------
   function histTitle(id) {
     var s = app.progress.allSongs().filter(function (x) { return x.id === id; })[0];
@@ -20334,6 +20370,7 @@
     if (refs.syncBtn) refs.syncBtn.addEventListener('click', function () { syncNow(); });
     syncRefreshUi();
     syncStart();
+    verStart();
     if (refs.insightsBtn) refs.insightsBtn.addEventListener('click', function () { showScreen('insights'); });
     if (refs.theoryBtn) refs.theoryBtn.addEventListener('click', function () { showScreen('theory'); });
     refs.connectBtn.addEventListener('click', function () { app.connect(); });
