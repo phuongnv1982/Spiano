@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="app-build" content="a8f736b" data-at="1798174834078">
+<meta name="app-build" content="1f842ab" data-at="1798191047659">
 <title>Piano Đệm Hát</title>
 <style>
   :root {
@@ -850,7 +850,6 @@
   .btn.detail { display: none; }
   .lesson-screen.tight .btn.detail { display: inline-flex; }
   .btn.detail[aria-expanded="true"] { border-color: var(--accent); background: var(--surface-3); }
-  @media (max-width: 1199px) { #btn-theory { display: none; } }
   @media (max-height: 640px) {
     .setup-grid .field:has(> .switch) { flex-direction: row; align-items: center; gap: 12px; }   /* Task 12: nút Bắt đầu không bị bàn phím che */
     .qz-q { font-size: 22px; }
@@ -1171,20 +1170,69 @@
   .lm-row select { max-width: 200px; min-height: 36px; }
   .lm-lines { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 2px; }
   .lm-lines .lw { font-size: 13px; }
+
+  /* --- Task 43: thanh trang, trang Hôm nay, trang Học --- */
+  #tabs { display: flex; gap: 4px; margin-right: auto; min-width: 0; }
+  #tabs button { min-height: 52px; padding: 0 16px; border: 0; border-bottom: 4px solid transparent; background: transparent; color: var(--text-dim); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #tabs button[aria-current] { color: var(--text); border-bottom-color: var(--accent); }
+  #tabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  #btn-back { padding: 0 14px 0 10px; gap: 8px; } #btn-back .bk { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.focus #topbar { display: none; }
+  body:not(.old-pages) .song-screen [data-action="to-list"], body:not(.old-pages) .song-screen [data-action$="-back"]:not([data-action="rhythm-back"]) { display: none; }
+  .pbar { display: block; height: 12px; border-radius: 6px; background: var(--surface-3); overflow: hidden; flex: 1 1 auto; min-width: 60px; } .pbar i { display: block; height: 100%; background: var(--ok); border-radius: 6px; }
+  .lh-pct { display: flex; align-items: center; gap: 12px; } .lh-pct b { font-size: 20px; }
+  .pdots { display: inline-flex; gap: 5px; } .pdots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--text-dim); } .pdots i.on { background: var(--ok); border-color: var(--ok); } .pdots i.cur { border-color: var(--accent); background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); }
+  .today { display: flex; flex-direction: column; gap: 14px; }
+  .td-conn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 12px; background: var(--warn-bg); font-size: 18px; }
+  .td-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(270px, 1fr); gap: 14px; align-items: start; }
+  .td-title { font-size: 34px; line-height: 1.12; margin: 0; } .td-next { font-size: 20px; margin: 0; }
+  .td-units { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .tu { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 2px solid transparent; } .tu.now { border-color: var(--accent); }
+  .tu .tn { grid-column: 1 / -1; font-size: 18px; font-weight: 700; } .tu .ts { font-size: 16px; color: var(--text-dim); } .tu.done .ts { color: var(--ok); } .tu.more { display: flex; align-items: center; color: var(--accent); font-size: 17px; font-weight: 600; }
+  .td-side { display: flex; flex-direction: column; gap: 14px; } .td-side .card { padding: 14px 16px; gap: 10px; font: inherit; color: inherit; text-align: left; } .td-side b { font-size: 19px; }
+  .td-side .th { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .td-side .sub { color: var(--text-dim); font-size: 17px; }
+  .wbars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; } .wb { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 66px; } .wb i { width: 100%; max-width: 26px; border-radius: 5px; background: var(--surface-3); } .wb.on i { background: var(--ok); } .wb small { font-size: 14px; color: var(--text-dim); } .wb.today small { color: var(--accent); font-weight: 700; }
+  .td-course .row { justify-content: space-between; flex-wrap: nowrap; } .tc-next { font-size: 17px; min-width: 0; }
+  .to { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; min-height: 48px; padding: 6px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .to .tn { grid-column: 1 / -1; font-size: 17px; font-weight: 600; } .to .ts { font-size: 16px; color: var(--text-dim); }
+  .learn-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; } .lh-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; } .learn-head .hero { font-size: 32px; } .lh-main .pbar { max-width: 340px; }
+  .song-tabs { flex: none; }
+  .next-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 22px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--accent); }
+  .nx-txt { min-width: 0; } .nx-title { font-size: 30px; font-weight: 800; line-height: 1.15; } .nx-how { font-size: 21px; margin: 4px 0; } .nx-act { display: flex; flex-direction: column; gap: 10px; flex: none; align-items: stretch; } .nx-act .big { min-width: 280px; } .nx-act .row { justify-content: space-between; }
+  .pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+  .pchip { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 64px; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; } .pchip .pn { font-size: 16px; font-weight: 600; line-height: 1.2; } .pchip.now { border-color: var(--accent); } .pchip.done { border-color: var(--ok); } .pchip[aria-pressed="true"] { background: var(--surface-3); }
+  .uc-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; } .uc-head h3 { margin: 0; } .unit-card { padding: 14px 18px; } .unit-card .sub, .learn-foot .sub { color: var(--text-dim); font-size: 17px; }
+  .ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .rung { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; padding: 8px 6px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface-2); color: inherit; font: inherit; cursor: pointer; } .rung b { font-size: 20px; } .rung span { font-size: 17px; font-weight: 600; text-align: center; line-height: 1.15; } .rung small { font-size: 14px; color: var(--text-dim); } .rung.done { border-color: var(--ok); } .rung.done b { color: var(--ok); } .rung.cur { border-color: var(--accent); } .rung.cur b { color: var(--accent); } .rung:disabled { opacity: .4; }
+  .learn-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .learn-foot > .sub:first-child { margin-right: auto; }
+  .vers { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .vers .sub { color: var(--text-dim); font-size: 16px; }
+  .si-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .si-main .lh-pct { width: 100%; max-width: 320px; }
+  .daily-bar { display: flex; align-items: center; gap: 12px; } .daily-bar span { margin-right: auto; }
+  .guide-row .big { flex: 0 1 auto; white-space: normal; }
+  .rhythm { display: flex; flex-direction: column; gap: 18px; align-items: center; } .rhythm .sub { font-size: 20px; text-align: center; max-width: 640px; } .rhythm .result-card { width: 100%; }
+  .rh-word { font-size: 40px; font-weight: 800; min-height: 54px; } .rh-word.good { color: var(--ok); } .rh-word.bad { color: var(--accent); }
+  .rh-dots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 720px; } .rh-dots i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--text-dim); } .rh-dots i.good { background: var(--ok); border-color: var(--ok); } .rh-dots i.off { background: var(--accent); border-color: var(--accent); } .rh-dots i.now { transform: scale(1.3); }
+  .rh-pad { width: min(420px, 80vw); height: min(260px, 34vh); border-radius: 28px; border: 3px solid var(--accent); background: var(--surface-2); color: var(--text); font: inherit; font-size: 44px; font-weight: 800; touch-action: manipulation; cursor: pointer; } .rh-pad.hit { animation: rhhit .18s; } @keyframes rhhit { from { background: var(--accent); } to { background: var(--surface-2); } }
+  @media (max-width: 1100px) { #tabs button { padding: 0 10px; font-size: 17px; } #conn .name { display: none; } .td-title { font-size: 30px; } }
+  @media (max-width: 900px) { .td-grid { grid-template-columns: 1fr; } .learn-head, .next-card { flex-direction: column; align-items: stretch; } .nx-act .row { justify-content: flex-start; } .rung { padding: 8px 2px; } .rung span { font-size: 15px; } #btn-back .bk { display: none; } }
+  @media (max-width: 720px) { .song-list { grid-template-columns: 1fr; } #topbar { flex-wrap: wrap; } #tabs { order: 5; width: 100%; justify-content: space-between; } #tabs button { padding: 0 4px; font-size: 16px; } .td-units { grid-template-columns: 1fr; } .ladder { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 900px) { .nowbox .sp-vi[data-mel-spell] { display: none; } }
+  @media (max-height: 640px) { .rung { min-height: 60px; } .pchip { min-height: 54px; } .next-card { padding: 12px 16px; } }
 </style>
 </head>
 <body>
 <div id="app">
   <header id="topbar">
-    <button id="btn-back" class="btn ghost" type="button" hidden>&#8249; Trang chính</button>
-    <div class="brand">Piano Đệm Hát<small>Học đệm hát trên đàn</small></div>
+    <button id="btn-back" class="btn ghost" type="button" hidden><span aria-hidden="true">&#8249;</span><span class="bk">Quay lại</span></button>
+    <nav id="tabs" aria-label="Các trang">
+      <button type="button" data-tab="home">Hôm nay</button>
+      <button type="button" data-tab="song">Bài hát</button>
+      <button type="button" data-tab="course">Bài học</button>
+      <button type="button" data-tab="insights" id="btn-insights">Tiến độ</button>
+      <button type="button" data-tab="settings" id="btn-settings">Cài đặt</button>
+    </nav>
     <div id="conn" class="conn" role="status"><span class="dot"></span><span class="name">Chưa kết nối đàn</span></div>
     <button id="btn-devmode" class="btn devtag" type="button" hidden>Chế độ thử</button>
     <button id="btn-connect" class="btn primary" type="button">Kết nối</button>
-    <button id="btn-theory" class="btn" type="button">Lý thuyết</button>
-    <button id="btn-insights" class="btn" type="button">Tiến độ</button>
     <button id="btn-sync" class="btn" type="button" aria-label="Đồng bộ" title="Đồng bộ" hidden>&#8635;</button>
-    <button id="btn-settings" class="btn" type="button">Cài đặt</button>
   </header>
   <div id="banner" role="alert" hidden><span class="ico">!</span><span class="txt"></span></div>
   <div id="notice" role="status" hidden></div>
@@ -3141,6 +3189,283 @@
 })();
 
 </script>
+<script>/* path.js */
+/* path.js — Task 43: Lộ trình học một bài: chia bài thành các KIỂU ĐÁNH, mỗi kiểu đi qua 5 bậc
+   (tay trái → tay phải → hai tay chờ → hai tay theo nhịp chậm → tăng tốc), mẩu nhỏ trước rồi mới ghép.
+   Thuần tính toán, không đụng giao diện. Trạng thái lưu trong tiến độ (khoá `path`), đồng bộ giữa các máy. */
+(function () {
+  'use strict';
+  var g = typeof window !== 'undefined' ? window : globalThis;
+  var PASS = 0.9, MIN_BPM = 40, STEP_BPM = 6, DAY = 86400000;
+  var REVIEW_DAYS = [1, 3, 7, 14, 30];
+  function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function isNum(x) { return typeof x === 'number' && isFinite(x); }
+  function int(x, lo, hi, d) { return isNum(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : d; }
+
+  // ---- Bài → các kiểu đánh ----
+  // secs: [{ name, start, bars, key?, label? , sig }] — sig: chữ ký nốt; hai khối cùng sig là cùng một kiểu.
+  // → { bpm, units: [{ key, name, start, bars, at: [ô bắt đầu của mọi chỗ dùng], hasL, hasR }], order: [{ unit, start, bars, name }], total }
+  function makePlan(secs, opts) {
+    opts = opts || {};
+    var units = [], bySig = {}, order = [], total = 0;
+    (secs || []).forEach(function (s) {
+      var n = Math.max(1, Math.ceil(s.bars / 8));
+      for (var i = 0; i < n; i++) {
+        var start = s.start + i * 8, bars = Math.min(8, s.bars - i * 8), sig = typeof s.sig === 'function' ? s.sig(start, bars) : s.sig;
+        total += bars;
+        if (sig === null) continue;            // khối không có nốt nào
+        var id = sig + '|' + bars, u = bySig[id];
+        if (!u) {
+          var key = s.key && n === 1 ? s.key : 'b' + start;
+          while (units.some(function (x) { return x.key === key; })) key += 'x';
+          u = bySig[id] = { key: key, name: (s.label || s.name) + (n > 1 ? ' (' + (i + 1) + '/' + n + ')' : ''), start: start, bars: bars, at: [], secs: [],
+            hasL: s.hasL ? s.hasL(start, bars) : true, hasR: s.hasR ? s.hasR(start, bars) : true };
+          units.push(u);
+        }
+        u.at.push(start); u.secs.push(s.name);
+        order.push({ unit: u.key, start: start, bars: bars, name: s.name + (n > 1 ? ' (' + (i + 1) + '/' + n + ')' : '') });
+      }
+    });
+    return { bpm: int(opts.bpm, MIN_BPM, 200, 72), units: units, order: order, total: total };
+  }
+  function unitOf(plan, key) { return plan.units.filter(function (u) { return u.key === key; })[0] || null; }
+
+  // ---- Bậc ----
+  var RUNGS = { 1: 'Tay trái', 2: 'Tay phải', 3: 'Hai tay, app chờ', 4: 'Hai tay, chậm theo nhịp', 5: 'Hai tay, lên đủ tốc độ' };
+  function baseBpm(bpm) { return Math.max(MIN_BPM, Math.round(bpm * 0.7)); }
+  function ramp(bpm) { var b = baseBpm(bpm); return [0.27, 0.55, 0.82, 1].map(function (k) { return Math.round(b + (bpm - b) * k); }); }
+  function halves(n) { return n > 4 ? [[0, 3], [4, n - 1], [0, n - 1]] : [[0, n - 1]]; }
+  function pieces(n) {
+    if (n <= 2) return [[0, n - 1]];
+    var out = [], i;
+    if (n <= 4) { for (i = 0; i < n; i += 2) out.push([i, Math.min(n - 1, i + 1)]); return out.concat([[0, n - 1]]); }
+    return [[0, 1], [2, 3], [0, 3], [4, 5], [6, n - 1], [4, n - 1], [0, n - 1]];
+  }
+  // các bước của một bậc: [{ from, to, bpm, full }]
+  function stepsOf(u, r, bpm) {
+    var n = u.bars, base = baseBpm(bpm), sp = r <= 2 ? halves(n) : r <= 4 ? pieces(n) : null;
+    if (r === 5) return ramp(bpm).map(function (b) { return { from: 0, to: n - 1, bpm: b, full: true, once: true }; });
+    return sp.map(function (x) { return { from: x[0], to: x[1], bpm: base, full: x[0] === 0 && x[1] === n - 1 }; });
+  }
+  function rungOk(u, r) { return !(r === 1 && !u.hasL) && !(r === 2 && !u.hasR) && !(r === 3 && (!u.hasL || !u.hasR)); }
+  function firstRung(u, r) { while (r <= 5 && !rungOk(u, r)) r++; return r; }
+
+  function freshUnit() { return { r: 1, s: 0, ok: 0, bad: 0, slow: 0, at: 0 }; }
+  function unitState(st, u) {
+    var x = st && st.u && isObj(st.u[u.key]) ? st.u[u.key] : freshUnit();
+    var r = firstRung(u, x.r);
+    return Object.assign({}, x, r !== x.r ? { r: r, s: 0 } : {});
+  }
+  function isDone(x) { return x.r > 5; }
+
+  // việc cần làm ở một kiểu: { kind: 'hoc', unit, rung, step, steps, hands, mode, bpm, from, to (ô của bài), repeat, need, got, full }
+  function unitTask(plan, u, x, opts) {
+    opts = opts || {};
+    if (isDone(x)) return null;
+    var steps = stepsOf(u, x.r, plan.bpm), i = opts.full ? steps.length - 1 : Math.min(x.s, steps.length - 1), s = steps[i];
+    var bars = s.to - s.from + 1, mode = x.r === 3 ? 'wait' : 'tempo';
+    return { kind: 'hoc', unit: u.key, name: u.name, rung: x.r, step: i, steps: steps.length, hands: x.r === 1 ? 'L' : x.r === 2 ? 'R' : 'both', mode: mode,
+      bpm: Math.max(MIN_BPM, s.bpm - (x.slow || 0) * STEP_BPM), target: s.bpm, from: u.start + s.from, to: u.start + s.to, repeat: bars <= 4 ? 2 : 1,
+      need: s.full && !s.once ? 2 : 1, got: x.ok || 0, full: !!s.full, jump: !!opts.full, pass: PASS };
+  }
+  // kết quả một lượt → { x (trạng thái mới), ev: 'step' | 'again' | 'rung' | 'done' | 'retry' | 'slower' | 'smaller' }
+  function applyUnit(plan, u, x0, task, res, now) {
+    var x = Object.assign({}, x0, { at: now, last: now }), ev;
+    x.best = Math.max(x0.best || 0, Math.round((res.ratio || 0) * 100));
+    if (task.jump) {      // "thử cả đoạn": đạt là qua luôn bậc này; chưa đạt thì quay lại học mẩu, không phạt
+      if (!res.passed) { x.ok = 0; return { x: x, ev: 'retry' }; }
+      return nextRung(u, x, now);
+    }
+    if (res.passed) {
+      x.bad = 0;
+      if (x.slow > 0) { x.slow--; x.ok = 0; return { x: x, ev: 'faster' }; }
+      x.ok = (x0.ok || 0) + 1;
+      if (x.ok < task.need) return { x: x, ev: 'again' };
+      x.ok = 0;
+      if (task.step + 1 < task.steps) { x.s = task.step + 1; return { x: x, ev: 'step' }; }
+      return nextRung(u, x, now);
+    }
+    x.ok = 0; x.bad = (x0.bad || 0) + 1; ev = 'retry';
+    if (x.bad >= 2) {
+      x.bad = 0;
+      if (task.mode === 'tempo' && task.bpm > MIN_BPM) { x.slow = (x.slow || 0) + 1; ev = 'slower'; }
+      else if (task.step > 0 && task.rung !== 5) { x.s = task.step - 1; ev = 'smaller'; }
+    }
+    return { x: x, ev: ev };
+  }
+  function nextRung(u, x, now) {
+    x.r = firstRung(u, x.r + 1); x.s = 0; x.ok = 0; x.bad = 0; x.slow = 0;
+    if (isDone(x)) { x.done = now; x.rev = 0; x.revAt = now; return { x: x, ev: 'done' }; }
+    return { x: x, ev: 'rung' };
+  }
+
+  // ---- Mối nối, cả bài ----
+  function joinsOf(plan) {
+    var out = [], seen = {};
+    for (var i = 0; i + 1 < plan.order.length; i++) {
+      var a = plan.order[i], b = plan.order[i + 1], k = a.unit + '>' + b.unit;
+      if (a.unit === b.unit || seen[k] || b.start !== a.start + a.bars) continue;
+      seen[k] = true;
+      out.push({ key: k, a: a.unit, b: b.unit, from: Math.max(a.start, b.start - 2), to: Math.min(b.start + b.bars, b.start + 2) - 1, name: a.name + ' → ' + b.name });
+    }
+    return out;
+  }
+  function unitDoneSoFar(plan, st, key, r) { var u = unitOf(plan, key); return !!u && unitState(st, u).r > r; }
+  function joinTask(plan, j) {
+    return { kind: 'noi', join: j.key, name: j.name, hands: 'both', mode: 'tempo', bpm: ramp(plan.bpm)[1], from: j.from, to: j.to, repeat: 2, need: 1, got: 0, pass: PASS };
+  }
+  function wholeTask(plan, st) {
+    var w = st && isObj(st.w) ? st.w.n || 0 : 0;
+    if (w >= 2) return null;
+    return { kind: 'cabai', name: 'Cả bài', hands: 'both', mode: 'tempo', bpm: w ? plan.bpm : ramp(plan.bpm)[1], from: null, to: null, repeat: 1, need: 1, got: 0, step: w, steps: 2, pass: 0.85 };
+  }
+  // việc tiếp theo của bài: kiểu đang học dở → mối nối đã đủ điều kiện → kiểu chưa học kế tiếp → cả bài → ôn
+  function nextTask(plan, st) {
+    var cur = st && st.cur ? unitOf(plan, st.cur) : null;
+    if (cur && !isDone(unitState(st, cur))) return unitTask(plan, cur, unitState(st, cur));
+    var js = joinsOf(plan).filter(function (j) { return !(st && st.j && st.j[j.key]) && unitDoneSoFar(plan, st, j.a, 5) && unitDoneSoFar(plan, st, j.b, 5); });
+    if (js.length) return joinTask(plan, js[0]);
+    for (var i = 0; i < plan.units.length; i++) { var x = unitState(st, plan.units[i]); if (!isDone(x)) return unitTask(plan, plan.units[i], x); }
+    return wholeTask(plan, st);
+  }
+  // ôn: kiểu đã xong tới hạn ôn (1, 3, 7, 14, 30 ngày); any: chưa tới hạn cũng lấy kiểu lâu chưa đánh nhất
+  function reviewTask(plan, st, now, any) {
+    var list = plan.units.map(function (u) { return { u: u, x: unitState(st, u) }; }).filter(function (o) { return isDone(o.x); })
+      .map(function (o) { o.due = (o.x.revAt || o.x.done || 0) + REVIEW_DAYS[Math.min(REVIEW_DAYS.length - 1, o.x.rev || 0)] * DAY; return o; });
+    var l = list.filter(function (o) { return any || o.due <= now; }).sort(function (a, b) { return a.due - b.due; })[0];
+    if (!l) return null;
+    return { kind: 'on', unit: l.u.key, name: l.u.name, hands: 'both', mode: 'tempo', bpm: plan.bpm, from: l.u.start, to: l.u.start + l.u.bars - 1, repeat: 1, need: 1, got: 0, pass: 0.85, due: l.due <= now };
+  }
+  function applyTask(plan, st0, task, res, now) {
+    var st = { u: Object.assign({}, st0 && st0.u), j: Object.assign({}, st0 && st0.j), at: now };
+    if (st0 && st0.w) st.w = st0.w;
+    if (st0 && st0.cur) st.cur = st0.cur;
+    var ev = 'none';
+    if (task.kind === 'hoc') {
+      var u = unitOf(plan, task.unit), r = applyUnit(plan, u, unitState(st0, u), task, res, now);
+      st.u[u.key] = r.x; ev = r.ev;
+      if (ev === 'done') delete st.cur; else st.cur = u.key;
+    } else if (task.kind === 'noi') { ev = res.passed ? 'done' : 'retry'; if (res.passed) st.j[task.join] = now; }
+    else if (task.kind === 'cabai') { ev = res.passed ? 'done' : 'retry'; if (res.passed) st.w = { n: ((st.w && st.w.n) || 0) + 1, at: now }; }
+    else if (task.kind === 'on') {
+      var uo = unitOf(plan, task.unit), x = Object.assign({}, unitState(st0, uo), { at: now, last: now, revAt: now });
+      if (res.passed) { x.rev = (x.rev || 0) + 1; ev = 'done'; }
+      else { x.rev = 0; ev = 'retry'; if ((res.ratio || 0) < 0.7) { x.r = 5; x.s = 0; x.ok = 0; x.bad = 0; x.slow = 0; ev = 'reopen'; } }
+      st.u[uo.key] = x;
+    }
+    return { st: st, ev: ev };
+  }
+  // tự chọn bậc / kiểu
+  function setRung(plan, st0, key, r, now) {
+    var st = Object.assign({}, st0, { u: Object.assign({}, st0 && st0.u), at: now, cur: key }), u = unitOf(plan, key);
+    var x = unitState(st0, u);
+    st.u[key] = Object.assign({}, x, { r: firstRung(u, r), s: 0, ok: 0, bad: 0, slow: 0, at: now });
+    return st;
+  }
+
+  // ---- Tiến trình để hiển thị ----
+  function unitPct(plan, u, x) {
+    if (isDone(x)) return 100;
+    var rs = [1, 2, 3, 4, 5].filter(function (r) { return rungOk(u, r); }), i = rs.indexOf(x.r), n = stepsOf(u, x.r, plan.bpm).length;
+    return Math.round((i + Math.min(x.s, n) / n) / rs.length * 100);
+  }
+  function summary(plan, st) {
+    var units = plan.units.map(function (u) {
+      var x = unitState(st, u);
+      return { key: u.key, name: u.name, secs: u.secs, at: u.at, start: u.start, bars: u.bars, rung: Math.min(5, x.r), done: isDone(x), pct: unitPct(plan, u, x), dots: [1, 2, 3, 4, 5].map(function (r) { return x.r > r ? 2 : x.r === r && x.at ? 1 : 0; }), last: x.last || 0 };
+    });
+    var js = joinsOf(plan), jd = js.filter(function (j) { return st && st.j && st.j[j.key]; }).length, w = st && st.w ? Math.min(2, st.w.n || 0) : 0;
+    var mean = units.length ? units.reduce(function (a, u) { return a + u.pct; }, 0) / units.length : 0;
+    return { units: units, joins: { done: jd, total: js.length }, whole: w, started: !!(st && st.at), pct: Math.round(mean * 0.8 + (js.length ? jd / js.length * 10 : mean / 10) + w * 5),
+      doneUnits: units.filter(function (u) { return u.done; }).length, last: units.reduce(function (a, u) { return Math.max(a, u.last); }, 0) };
+  }
+
+  // đã tập trước khi có lộ trình: các lượt đạt trong thống kê → bậc tương ứng. idOf(unitKey) → mã thống kê gốc
+  function seed(plan, sessions, idOf, now) {
+    var st = { u: {}, j: {}, at: now }, any = false;
+    plan.units.forEach(function (u) {
+      var id = idOf(u.key); if (!id) return;
+      function ok(sfx, mode) { return (sessions || []).some(function (s) { return s.id === id + sfx && s.passed === true && (!mode || s.mode === mode); }); }
+      var r = 1;
+      if (ok(':LH', 'tempo')) r = ok(':RH', 'tempo') ? (ok('', 'tempo') ? 5 : ok('', 'wait') ? 4 : 3) : 2;
+      if (r > 1) { any = true; var l = (sessions || []).filter(function (s) { return String(s.id).indexOf(id) === 0; }).reduce(function (a, s) { return Math.max(a, s.t || 0); }, 0); st.u[u.key] = Object.assign(freshUnit(), { r: r, at: now, last: l || now }); if (!st.cur) st.cur = u.key; }
+    });
+    return any ? st : null;
+  }
+
+  // ---- Chỗ chuyển hợp âm yếu nhất trong bài ----
+  // bars: hợp âm từng ô của một kiểu; trans: stats.transitions. → { pair, from (ô trong bài), ratio } | null
+  function weakChange(plan, u, bars, trans) {
+    var best = null;
+    for (var i = u.start; i < u.start + u.bars - 1; i++) {
+      var a = String(bars[i] || '').split(' ').pop(), b = String(bars[i + 1] || '').split(' ')[0];
+      if (!a || !b || a === b) continue;
+      var t = trans && trans[a + '>' + b], ratio = t && t.n >= 5 ? t.good / t.n : null;
+      if (!best || (ratio !== null && (best.ratio === null || ratio < best.ratio))) best = { pair: a + ' → ' + b, from: i, ratio: ratio };
+    }
+    return best;
+  }
+
+  // ---- Buổi 10 phút ----
+  var SESSION = [{ k: 'doi', ms: 60000, name: 'Khởi động: chuyển hợp âm' }, { k: 'on', ms: 120000, name: 'Ôn / gõ nhịp' }, { k: 'hoc', ms: 360000, name: 'Học tiếp' }, { k: 'vui', ms: 60000, name: 'Đánh cùng nhạc' }];
+  // phần đang ở theo thời gian đã qua; tuần tự, phần nào quá giờ thì sang phần sau (chỉ xét giữa hai lượt)
+  function sessionPart(el) { var t = 0; for (var i = 0; i < SESSION.length; i++) { t += SESSION[i].ms; if (el < t) return i; } return SESSION.length; }
+
+  // ---- Bài gõ nhịp ----
+  // targets, taps: ms. Mỗi mốc nhận lần gõ gần nhất trong ±win. → { n, hit, extra, bias (ms, + là trễ), spread, passed }
+  function scoreTaps(targets, taps, opts) {
+    var win = (opts && opts.win) || 220, used = {}, diffs = [];
+    targets.forEach(function (t) {
+      var bi = -1, bd = win + 1;
+      taps.forEach(function (x, i) { var d = Math.abs(x - t); if (!used[i] && d < bd) { bd = d; bi = i; } });
+      if (bi >= 0) { used[bi] = true; diffs.push(taps[bi] - t); }
+    });
+    var s = diffs.slice().sort(function (a, b) { return a - b; }), bias = s.length ? s[Math.floor(s.length / 2)] : 0;
+    var spread = diffs.length ? diffs.reduce(function (a, d) { return a + Math.abs(d - bias); }, 0) / diffs.length : 0;
+    var hit = targets.length ? diffs.length / targets.length : 0, extra = taps.length - diffs.length;
+    return { n: targets.length, hit: hit, extra: extra, bias: Math.round(bias), spread: Math.round(spread), passed: hit >= 0.85 && spread <= 80 && Math.abs(bias) <= 120 && extra <= Math.max(2, targets.length * 0.2) };
+  }
+
+  // ---- Lưu, gộp ----
+  function cleanUnit(o) {
+    if (!isObj(o)) return null;
+    var x = { r: int(o.r, 1, 6, 1), s: int(o.s, 0, 9, 0), ok: int(o.ok, 0, 9, 0), bad: int(o.bad, 0, 9, 0), slow: int(o.slow, 0, 20, 0), at: isNum(o.at) && o.at > 0 ? o.at : 0 };
+    ['last', 'done', 'revAt'].forEach(function (k) { if (isNum(o[k]) && o[k] > 0) x[k] = o[k]; });
+    if (isNum(o.rev)) x.rev = int(o.rev, 0, 99, 0);
+    if (isNum(o.best)) x.best = int(o.best, 0, 100, 0);
+    return x;
+  }
+  function cleanPath(raw) {
+    if (!isObj(raw)) return null;
+    var out = { u: {}, j: {}, at: isNum(raw.at) && raw.at > 0 ? raw.at : 0 };
+    if (isObj(raw.u)) Object.keys(raw.u).slice(0, 80).forEach(function (k) { if (!/^[A-Za-z0-9:_-]{1,60}$/.test(k)) return; var x = cleanUnit(raw.u[k]); if (x) out.u[k] = x; });
+    if (isObj(raw.j)) Object.keys(raw.j).slice(0, 160).forEach(function (k) { if (/^[A-Za-z0-9:_>-]{1,130}$/.test(k) && isNum(raw.j[k]) && raw.j[k] > 0) out.j[k] = raw.j[k]; });
+    if (isObj(raw.w) && isNum(raw.w.n)) out.w = { n: int(raw.w.n, 0, 2, 0), at: isNum(raw.w.at) ? raw.w.at : 0 };
+    if (typeof raw.cur === 'string' && /^[A-Za-z0-9:_-]{1,60}$/.test(raw.cur)) out.cur = raw.cur;
+    return out;
+  }
+  // từng kiểu lấy bản mới hơn; bằng giờ: a (tie 'b' → b)
+  function mergePath(a, b, tie) {
+    if (!isObj(a)) return b;
+    if (!isObj(b)) return a;
+    function pick(x, y) { if (!x) return y; if (!y) return x; var ta = x.at || 0, tb = y.at || 0; return tb > ta || (tb === ta && tie === 'b') ? y : x; }
+    var out = { u: {}, j: {}, at: Math.max(a.at || 0, b.at || 0) };
+    Object.keys(Object.assign({}, a.u, b.u)).sort().forEach(function (k) { out.u[k] = pick((a.u || {})[k], (b.u || {})[k]); });
+    Object.keys(Object.assign({}, a.j, b.j)).sort().forEach(function (k) { out.j[k] = Math.max((a.j || {})[k] || 0, (b.j || {})[k] || 0); });
+    var w = pick(a.w, b.w), n = pick(a, b); if (w) out.w = w;
+    if (n.cur) out.cur = n.cur;
+    return out;
+  }
+
+  var api = { PATH_RUNGS: RUNGS, PATH_PASS: PASS, PATH_SESSION: SESSION, pathPlan: makePlan, pathUnit: unitOf, pathUnitState: unitState, pathUnitTask: unitTask, pathNext: nextTask, pathReview: reviewTask,
+    pathApply: applyTask, pathSetRung: setRung, pathSummary: summary, pathSeed: seed, pathJoins: joinsOf, pathJoinTask: joinTask, pathWhole: wholeTask, pathWeakChange: weakChange, pathSessionPart: sessionPart,
+    pathScoreTaps: scoreTaps, cleanPath: cleanPath, mergePath: mergePath, pathBaseBpm: baseBpm, pathRamp: ramp };
+  g.PDH = g.PDH || {};
+  Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
+  if (typeof module !== 'undefined') module.exports = api;
+})();
+
+</script>
 <script>/* progress.js */
 (function () {
   'use strict';
@@ -3256,6 +3581,13 @@
     if (!isObj(b)) return a;
     var ta = a.updatedAt || 0, tb = b.updatedAt || 0;
     return tb > ta || (tb === ta && tie === 'b') ? b : a;
+  }
+  // Task 43: lộ trình học từng bài
+  function pathApi() { return typeof require === 'function' && typeof module !== 'undefined' ? require('./path.js') : g.PDH; }
+  function cleanPaths(raw) {
+    var out = {};
+    keysOf(raw).slice(0, 200).forEach(function (id) { if (!okKey(id) || id.length > 80) return; var c = pathApi().cleanPath(raw[id]); if (c) out[id] = c; });
+    return out;
   }
   // Task 37: dữ liệu phối gộp theo từng mục (phoi.js)
   function mergePhoi(a, b, tie) { var f = phoiApi().phoiMergeRec; return f ? f(a, b, tie) : newerMelody(a, b, tie); }
@@ -3458,6 +3790,7 @@
     out.melodies = cleanMelodies(raw.melodies);
     out.arrangements = cleanArrangements(raw.arrangements);
     out.phoi = cleanPhois(raw.phoi);
+    out.path = cleanPaths(raw.path);
     out.stamps = cleanStamps(raw.stamps);
 
     // thống kê luyện tập: luôn chuẩn hóa mềm (bỏ mục hỏng), kể cả khi nhập
@@ -3505,7 +3838,7 @@
     return out;
   }
 
-  var KNOWN = ['v', 'stars', 'skipped', 'songs', 'songStars', 'songPrefs', 'lyrics', 'lyricSync', 'melodies', 'arrangements', 'phoi', 'stamps', 'stats', 'coach', 'theory', 'settings', 'statsResetAt', 'progressResetAt'];
+  var KNOWN = ['v', 'stars', 'skipped', 'songs', 'songStars', 'songPrefs', 'lyrics', 'lyricSync', 'melodies', 'arrangements', 'phoi', 'path', 'stamps', 'stats', 'coach', 'theory', 'settings', 'statsResetAt', 'progressResetAt'];
   var MAX_UNKNOWN = 8192;
 
   // So sánh nội dung không phụ thuộc thứ tự khóa.
@@ -3563,6 +3896,7 @@
     out.melodies = merge3Map(base.melodies, mine.melodies, theirs.melodies, newerMelody);
     out.arrangements = merge3Map(base.arrangements, mine.arrangements, theirs.arrangements, newerMelody);
     out.phoi = merge3Map(base.phoi, mine.phoi, theirs.phoi, function (m, t) { return mergePhoi(m, t); });
+    out.path = merge3Map(base.path, mine.path, theirs.path, function (m, t) { return pathApi().mergePath(m, t); });
     out.stamps = merge3Map(base.stamps, mine.stamps, theirs.stamps, maxNum);
     out.stats = merge3Whole(base.stats, mine.stats, theirs.stats, function (m, t) { return ST.importStats(m, t, {}); });
     out.coach = merge3Whole(base.coach, mine.coach, theirs.coach);
@@ -3595,7 +3929,7 @@
     this.saveBlocked = false;
     this.lastSaveOk = true;          // lần ghi gần nhất có thành công không
     this.onSaveResult = null;        // (ok: boolean) => void, cho UI báo lỗi ghi
-    this._data = { stars: {}, skipped: {}, songs: [], songStars: {}, songPrefs: {}, lyrics: {}, lyricSync: {}, melodies: {}, arrangements: {}, phoi: {}, stamps: {}, stats: ST.createStats(), coach: emptyCoach(), theory: {} };
+    this._data = { stars: {}, skipped: {}, songs: [], songStars: {}, songPrefs: {}, lyrics: {}, lyricSync: {}, melodies: {}, arrangements: {}, phoi: {}, path: {}, stamps: {}, stats: ST.createStats(), coach: emptyCoach(), theory: {} };
     this._statsDirty = false;
     this.settings = defaultSettings();
     this._load();
@@ -3978,6 +4312,11 @@
       ph[id] = has(ph, id) ? mergePhoi(ph[id], n.phoi[id], tie) : n.phoi[id];
     });
     n.phoi = ph;
+    // Task 43: lộ trình học — từng kiểu đánh lấy bản tập sau cùng
+    var pa = {};
+    keysOf(d.path).forEach(function (id) { pa[id] = d.path[id]; });
+    keysOf(n.path).forEach(function (id) { pa[id] = has(pa, id) ? pathApi().mergePath(pa[id], n.path[id], tie) : n.path[id]; });
+    n.path = pa;
     // A-TRIAGE T11-(3): tối đa 30 bài Claude gửi sau khi gộp (bỏ bài Claude gửi cũ nhất, không đụng bài của người dùng)
     while (n.coach.claudeSongs.length > MAX_CLAUDE_SONGS) {
       var old = n.coach.claudeSongs.shift();
@@ -4029,6 +4368,7 @@
     this._data.stars = {};
     this._data.skipped = {};
     this._data.songStars = {};
+    this._data.path = {};
     this._data.progressResetAt = this.now();   // F2
     this._log = (this._log || []).filter(function (e) { return ['star', 'skip', 'song'].indexOf(e.op) < 0; });
     this._save();
@@ -4336,6 +4676,16 @@
     return arrangeApi().unpackArrangement(m[songId]);
   };
   // Lưu (updatedAt mặc định bây giờ). Không hợp lệ → false, không đổi gì.
+  Progress.prototype.path = function (songId) { var m = this._map('path'); return has(m, songId) ? copy(m[songId]) : null; };
+  Progress.prototype.paths = function () { return copy(this._map('path')); };
+  Progress.prototype.setPath = function (songId, rec) {
+    if (!okKey(songId) || songId.length > 80) return false;
+    var c = pathApi().cleanPath(rec);
+    if (!c) return false;
+    this._map('path')[songId] = c;
+    this._save();
+    return this.lastSaveOk !== false;
+  };
   Progress.prototype.phoi = function (songId) {
     var m = this._map('phoi');
     return okKey(songId) && has(m, songId) ? copy(m[songId]) : null;
@@ -4779,13 +5129,14 @@
 
   // Nhãn vị trí khi đang tập. barIndex: ô thứ mấy của bài tập (đếm cả các lần lặp, từ 0).
   // Cả bài: "<tên> · <đoạn> · Ô k/N"; đoạn chọn: "<tên> · Ô a–b · Lần i/4".
-  function practiceLabel(song, range, barIndex) {
+  function practiceLabel(song, range, barIndex, reps) {
+    reps = reps || 4;
     var flat = flattenBars(song);
     var i = Math.max(0, Math.floor(Number(barIndex) || 0));
     if (range) {
       var len = range.to - range.from + 1;
-      var lap = Math.min(4, Math.floor(i / len) + 1);
-      return song.title + ' · Ô ' + (range.from + 1) + (range.to > range.from ? '–' + (range.to + 1) : '') + ' · Lần ' + lap + '/4';
+      var lap = Math.min(reps, Math.floor(i / len) + 1);
+      return song.title + ' · Ô ' + (range.from + 1) + (range.to > range.from ? '–' + (range.to + 1) : '') + (reps > 1 ? ' · Lần ' + lap + '/' + reps : '');
     }
     var k = Math.min(flat.length - 1, i);
     return song.title + ' · ' + flat[k].section + ' · Ô ' + (k + 1) + '/' + flat.length;
@@ -10092,6 +10443,10 @@
     else if (/^drill:/.test(base)) t = 'Bài luyện';
     else {
       var m = /^song:(.+):([1-4])$/.exec(base);
+      // Task 43: lượt của lộ trình ("path:<bài>:<phần>") và bài tập lẻ của trang phối ("phoi:<bài>:<kiểu>")
+      var KN = { r2t: 'Cách 1', intro: 'Câu Intro', t8p4: 'Cách 2', danbcb: 'Cách 3', bossa: 'Cách 4', layout: 'Cả bài', noi: 'Nối đoạn', cabai: 'Cả bài', nhip: 'Gõ nhịp' };
+      var mk = /^(?:path|phoi):([^:]+):([^:]+)(?::[^:]+)?$/.exec(base);
+      if (mk) { var sk = songs.filter(function (x) { return x.id === mk[1]; })[0]; return (sk ? sk.title : mk[1]) + ' — ' + (KN[mk[2]] || (/^b\d+x*$/.test(mk[2]) ? 'từ ô ' + (parseInt(mk[2].slice(1), 10) + 1) : 'một phần')); }
       var mp = /^song:(.+):phoi:sec:(\d+):L([1-4])$/.exec(base);      // Task 34: một đoạn của bài Phối
       var ms = /^song:(.+):sec:(\d+)(?::L([1-4]))?$/.exec(base);      // Task 16: một đoạn của bài học theo bản nhạc (kèm mức)
       if (mp) {
@@ -11133,6 +11488,7 @@
     verdict() {
       var t = this.tally;
       var pass = typeof this.lesson.pass === 'number' ? this.lesson.pass : 0.85;
+      var handPass = typeof this.lesson.handPass === 'number' ? this.lesson.handPass : pass;      // Task 43: lộ trình — từng tay được thấp hơn tổng một chút
       var passed = t.passed(pass);
       var hands = null;
       var failedHand = null;
@@ -11142,7 +11498,7 @@
         ['L', 'R'].forEach(function (h) { if (ht[h].total > 0) hands[h] = { ratio: ht[h].ratio(), total: ht[h].total, miss: ht[h].miss }; });
         // F5 (điều chỉnh R27): một tay chỉ "trượt" khi dưới ngưỡng VÀ trượt hơn 2 lần (lượt ngắn không bị phạt vì một hai lần sẩy)
         ['R', 'L'].forEach(function (h) {
-          if (hands[h] && !ht[h].passed(pass) && ht[h].miss > 2 && (failedHand === null || hands[h].ratio < hands[failedHand].ratio)) failedHand = h;
+          if (hands[h] && !ht[h].passed(handPass) && ht[h].miss > 2 && (failedHand === null || hands[h].ratio < hands[failedHand].ratio)) failedHand = h;
         });
         if (failedHand) passed = false;
       }
@@ -13132,23 +13488,55 @@
 
   // ---------- D-S5: lịch sử trình duyệt bằng hash (an toàn khi trang được nhúng) ----------
   // Chỉ tên ASCII gồm chữ, số, gạch nối; không pushState, không query string. Màn cần tham số (bài tập) không mở từ hash.
-  var ROUTES = { home: 'trang-chu', lesson: 'bai-tap', song: 'bai-hat', insights: 'tien-do', settings: 'cai-dat', theory: 'ly-thuyet' };
-  var ROUTE_SCREEN = { 'trang-chu': 'home', 'bai-tap': 'lesson', 'bai-hat': 'song', 'tien-do': 'insights', 'cai-dat': 'settings', 'ly-thuyet': 'theory' };
+  var ROUTES = { home: 'trang-chu', course: 'bai-hoc', lesson: 'bai-tap', song: 'bai-hat', insights: 'tien-do', settings: 'cai-dat', theory: 'ly-thuyet' };
+  var ROUTE_SCREEN = { 'trang-chu': 'home', 'bai-hoc': 'course', 'bai-tap': 'lesson', 'bai-hat': 'song', 'tien-do': 'insights', 'cai-dat': 'settings', 'ly-thuyet': 'theory' };
   var routeExpect = null;
   function hashName() {
     try { var hsh = String(g.location && g.location.hash || '').replace(/^#/, ''); return /^[a-z0-9-]{1,20}$/.test(hsh) ? hsh : ''; } catch (e) { return ''; }
   }
-  function routeTo(name) {
+  // Task 43: trang con của bài hát có thêm độ sâu (#bai-hat-2: trang bài, -3: đang tập / sửa) để nút Back của máy lùi từng bước
+  function routeBase(r) { return String(r).replace(/-[2-9]$/, ''); }
+  function routeDepth(r) { var m = /-([2-9])$/.exec(r); return m ? Number(m[1]) : 1; }
+  function routeTo(name, depth) {
     var r = ROUTES[name];
-    if (!r || !g.location || hashName() === r) return;
-    try { routeExpect = r; g.location.hash = r; } catch (e) { routeExpect = null; }
+    if (r && depth > 1) r += '-' + depth;
+    var cur = hashName();
+    if (!r || !g.location || cur === r) return;
+    try {
+      routeExpect = r;
+      if (routeBase(cur) === ROUTES[name] && routeDepth(cur) > (depth || 1)) g.location.replace('#' + r);      // lùi ra: không chồng thêm lịch sử
+      else g.location.hash = r;
+    } catch (e) { routeExpect = null; }
   }
+  // nút quay lại: màn cha hợp lý của chỗ đang đứng. → { label, go } | null (đang ở trang gốc của một mục)
+  function navParent() {
+    var c = app.current || {}, i = c.instance;
+    var p = i && typeof i.nav === 'function' ? i.nav() : null;
+    if (p) return p.go ? p : null;
+    if (c.name === 'lesson') return { label: 'Bài học', depth: 1, go: function () { showScreen('course'); } };
+    if (c.name === 'theory') return { label: 'Bài học', depth: 1, go: function () { showScreen('course'); } };
+    return null;
+  }
+  var TAB_OF = { home: 'home', song: 'song', course: 'course', lesson: 'course', theory: 'course', insights: 'insights', settings: 'settings' };
+  function navSync() {
+    if (!refs.back || !app.current || !app.current.instance) { if (refs.back) refs.back.hidden = true; }
+    var p = navParent();
+    if (refs.back) { refs.back.hidden = !p; if (p) refs.back.lastChild.textContent = p.label; }
+    (refs.tabs || []).forEach(function (b) { if (TAB_OF[app.current.name] === b.getAttribute('data-tab')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    var i = app.current.instance, d = i && typeof i.nav === 'function' ? (i.nav() || {}).depth || 1 : 1;
+    routeTo(app.current.name, d);
+  }
+  function navBack() { var p = navParent(); if (p) p.go(); else showScreen('home'); }
   function onHashChange() {
     var r = hashName();
     if (r && r === routeExpect) { routeExpect = null; return; }
     routeExpect = null;
-    var name = ROUTE_SCREEN[r] || 'home';
-    if (name === app.current.name) return;
+    var name = ROUTE_SCREEN[routeBase(r)] || 'home', want = routeDepth(r);
+    if (name === app.current.name) {      // Back trong cùng một mục: lùi từng bước tới đúng độ sâu
+      for (var k = 0; k < 3; k++) { var pr = navParent(); if (!pr || (pr.depth || 1) <= want) break; pr.go(); }
+      navSync();
+      return;
+    }
     if (name === 'lesson') {      // #bai-tap trần (không có bài): về trang chính, thay hash không thêm mục lịch sử
       try { routeExpect = 'trang-chu'; g.location.replace('#trang-chu'); } catch (e) { routeExpect = null; }
       showScreen('home');
@@ -13174,7 +13562,8 @@
   }
   function showScreenNow(name, params) {
     if (!SCREENS[name]) name = 'home';
-    if (name !== 'home') homeSelected = null; // về Home thì mở chặng đang học
+    if (name === 'home' && params && params.stage !== undefined) name = 'course';      // các bài học quay về đúng chặng của mình
+    if (name !== 'course') homeSelected = null; // về Bài học thì mở chặng đang học
     var cur = app.current;
     if (cur.instance && typeof cur.instance.destroy === 'function') {
       try { cur.instance.destroy(); } catch (e) { if (g.console) g.console.warn(e); }
@@ -13201,13 +13590,9 @@
     refs.dock.hidden = SCREEN_OPTS[name].keyboard === false;   // mặc định của màn; màn có thể đổi (C-4)
     var inst = SCREENS[name](sec, params || {}, app);
     app.current.instance = inst || null;
-    refs.back.hidden = name === 'home';
-    refs.settingsBtn.hidden = name === 'settings';
     if (refs.notice) setNotice();
     // C-4: bàn phím màn hình không che nút ở c0-b1 khi chưa nối đàn (màn tự đặt lại khi vẽ)
-    routeTo(name);
-    if (refs.insightsBtn) refs.insightsBtn.hidden = name === 'insights';
-    if (refs.theoryBtn) refs.theoryBtn.hidden = name === 'theory';
+    navSync();
     return inst;
   }
 
@@ -13283,6 +13668,153 @@
     return { got: got, max: list.length * 3, count: list.length };
   }
 
+  // Task 27: sửa nốt tay phải (intro: { v, notes }) không làm mất tay trái tự xếp (lh / lhMode) đã lưu
+  function withLh(old, intro) {
+    if (!intro || !old || ('lh' in intro) || !(old.lh || old.lhMode)) return intro;
+    var o = Object.assign({}, intro);
+    if (old.lh) o.lh = old.lh;
+    if (old.lhMode) o.lhMode = old.lhMode;
+    return o;
+  }
+  function phoiCfgOf(id, d, kind, extra) {
+    var cfg = Object.assign({ songId: id, kind: kind, shift: d.shift || 0, bpm: d.bpm || 72, split: d.split || '22', bossa: d.bossa || 'A', chat4: !!d.chat4, t8: d.t8 === 2 ? 2 : 1, intro: d.intro || null, layout: d.layout || null,
+      leadIn: d.leadIn !== false, lastBar: d.lastBar || '9', fingers: d.fingers || null, tech: d.tech || null, over: d.over || null }, extra || {});
+    if (extra && extra.intro) cfg.intro = withLh(d.intro, extra.intro);       // "Nghe thử" một bản nháp: vẫn dùng tay trái tự xếp đã lưu
+    return cfg;
+  }
+
+  // ---------- Task 43: lộ trình học một bài (path.js) — phần dùng chung cho trang chính và trang bài ----------
+  var PHOI_SHORT = { r2t: 'Cách 1 · Rải hai tay', intro: 'Câu Intro', t8p4: 'Cách 2 · Trái 8, phải 4', danbcb: 'Cách 3 · Dằn', bossa: 'Cách 4 · Bossanova' };
+  var RUNG_SHORT = { 1: 'Trái', 2: 'Phải', 3: 'Hai tay chờ', 4: 'Hai tay chậm', 5: 'Đủ tốc độ' };
+  var planCache = {};
+  function effSongOf(song) {
+    var prog = app.progress;
+    if (song && song.phoiOf) return P.phoiSongView(song, prog.phoi(song.phoiOf) || {});
+    if (!song || song.fromScore) return song;
+    var a = prog.arrangement ? prog.arrangement(song.id) : null;
+    if (!a || !a.active) return song;
+    try { return P.arrangedSong(song, a); } catch (e) { return song; }
+  }
+  function planOf(song0, es) {
+    var prog = app.progress, d = song0.phoiOf ? prog.phoi(song0.phoiOf) || {} : null, a = es.fromScore && prog.arrangement ? prog.arrangement(song0.id) : null;
+    var ck = [d && d.updatedAt, a && a.updatedAt, a && a.introMode, es.bpm, JSON.stringify(es.sections)].join('|');
+    if (planCache[song0.id] && planCache[song0.id].ck === ck) return planCache[song0.id].plan;
+    var les = song0.phoiOf ? P.phoiSongLesson(phoiCfgOf(song0.phoiOf, d, 'layout', { songId: song0.id, title: song0.title, level: 4 }))
+      : es.fromScore ? P.arrangeLesson(es, a, 4, null, 0) : P.songToLesson(es, 4);
+    var steps = function (k) { return les.soloBars && les.soloBars[k]; };
+    var sig = function (start, bars) {
+      var out = [], any = false;
+      for (var k = start; k < start + bars; k++) {
+        var s = steps(k);
+        if (s) { out.push(s.map(function (x) { return (x.hand || '') + x.beat + ':' + (x.notes || []).join('.'); }).join(' ')); if (s.some(function (x) { return (x.notes || []).length; })) any = true; }
+        else { out.push('c' + les.bars[k]); any = true; }
+      }
+      return any ? out.join('/') : null;
+    };
+    var has = function (hand) {
+      return function (start, bars) {
+        for (var k = start; k < start + bars; k++) { var s = steps(k); if (!s || s.some(function (x) { return x.hand === hand && (x.notes || []).length; })) return true; }
+        return false;
+      };
+    };
+    var secs = [];
+    if (song0.phoiOf) {
+      P.phoiSections(d.layout).forEach(function (s) {
+        var own = !!(d.over && s.id && d.over[s.id]);
+        for (var i = 0; i < Math.max(1, Math.round(s.bars / 8)); i++) secs.push({ name: s.name, start: s.start + i * 8, bars: 8, key: own ? 'rieng-' + s.id : s.kind, label: own ? s.name + ' (bản riêng)' : PHOI_SHORT[s.kind] || s.name });
+      });
+    } else {
+      P.flattenBars(es).forEach(function (f) {
+        var last = secs[secs.length - 1];
+        if (last && last.si === f.sectionIndex) last.bars++;
+        else secs.push({ si: f.sectionIndex, name: f.section, start: f.index, bars: 1 });
+      });
+    }
+    secs.forEach(function (s) { s.sig = sig; s.hasL = has('L'); s.hasR = has('R'); });
+    var plan = les.type === 'pattern' ? P.pathPlan(secs, { bpm: Math.min(140, es.bpm) }) : null;
+    if (plan) { plan.chords = les.bars.slice(); if (!plan.units.length) plan = null; }
+    planCache[song0.id] = { ck: ck, plan: plan };
+    return plan;
+  }
+  // → { id, song0, song, plan, st, saved } | null
+  function pathCtx(id) {
+    var prog = app.progress, s0 = prog.allSongs().filter(function (s) { return s.id === id; })[0];
+    if (!s0 || !P.pathPlan) return null;
+    var es = effSongOf(s0), plan = null;
+    try { plan = planOf(s0, es); } catch (e) { if (g.console) g.console.warn(e); }
+    if (!plan) return null;
+    var st = prog.path(id), saved = !!st;
+    if (!st) {      // đã tập trước khi có lộ trình → bắt đầu ở đúng bậc
+      var base = s0.phoiOf ? 'phoi:' + s0.phoiOf + ':' : null;
+      st = base ? P.pathSeed(plan, prog.stats().sessions, function (k) { return base + k + (k === 'bossa' ? ':' + ((prog.phoi(s0.phoiOf) || {}).bossa || 'A') : ''); }, Date.now()) : null;
+    }
+    return { id: id, song0: s0, song: es, plan: plan, st: st, saved: saved };
+  }
+  function pathSave(ctx, st) {
+    ctx.st = st; ctx.saved = true;
+    app.progress.setPath(ctx.id, st);
+    scheduleBackup();
+  }
+  function barsText(t) { return t.from === null || t.from === undefined ? '' : 'ô ' + (t.from + 1) + (t.to > t.from ? '–' + (t.to + 1) : ''); }
+  function handsText(t) { return t.hands === 'L' ? 'tay trái' : t.hands === 'R' ? 'tay phải' : 'hai tay'; }
+  function taskHow(t) { return t.kind === 'nhip' ? 'gõ theo tay phải' : handsText(t) + (t.mode === 'wait' ? ', app chờ bạn' : ', ' + t.bpm + ' BPM'); }
+  function taskTitle(t) {
+    return t.kind === 'noi' ? 'Nối đoạn: ' + t.name : t.kind === 'cabai' ? 'Cả bài' : t.kind === 'on' ? 'Ôn: ' + t.name : t.kind === 'doi' ? 'Đổi hợp âm ' + t.pair : t.kind === 'vui' ? 'Đánh cùng nhạc: ' + t.name : t.kind === 'nhip' ? 'Gõ nhịp' : t.name;
+  }
+  // chữ trên nút "Bước tiếp"
+  function taskShort(t, prev) {
+    var same = prev && prev.kind === 'hoc' && t.kind === 'hoc' && prev.unit === t.unit;
+    return (same ? '' : taskTitle(t) + ' · ') + taskHow(t) + (t.kind === 'hoc' && !(same && prev.from === t.from && prev.to === t.to) ? ' · ' + barsText(t) : '');
+  }
+  function dotsEl(dots, big) {
+    return h('span', { class: 'pdots' + (big ? ' big' : ''), role: 'img', 'aria-label': 'Đã qua ' + dots.filter(function (x) { return x === 2; }).length + '/5 bậc' }, dots.map(function (x) { return h('i', { class: x === 2 ? 'on' : x === 1 ? 'cur' : '' }); }));
+  }
+  function pctBar(p) { return h('span', { class: 'pbar', role: 'img', 'aria-label': p + '%' }, [h('i', { style: 'width:' + p + '%' })]); }
+
+  // Buổi 10 phút: { id, el (ms đã tập), last, part, on, runs, ok, ups }
+  var daily = null;
+  function dailyDrill(ctx) {
+    var t = P.pathNext(ctx.plan, ctx.st), u = P.pathUnit(ctx.plan, t && t.unit) || ctx.plan.units[0], x = P.pathUnitState(ctx.st, u);
+    var w = P.pathWeakChange(ctx.plan, u, ctx.plan.chords, app.progress.stats().transitions);
+    if (!w) return null;
+    return { kind: 'doi', unit: u.key, name: u.name, pair: w.pair.split(' → ').map(prettyChord).join(' → '), hands: x.r <= 1 ? 'L' : x.r === 2 ? 'R' : 'both', mode: x.r >= 5 ? 'tempo' : 'wait', bpm: P.pathBaseBpm(ctx.plan.bpm), from: w.from, to: w.from + 1, repeat: 3, pass: P.PATH_PASS, free: true };
+  }
+  function dailyPlay(ctx) {
+    var best = null;
+    ctx.plan.units.forEach(function (u) { var x = P.pathUnitState(ctx.st, u); if (!best || x.r > best.x.r) best = { u: u, x: x }; });
+    return { kind: 'vui', unit: best.u.key, name: best.u.name, hands: best.x.r >= 4 ? 'both' : best.x.r === 3 ? 'R' : 'L', mode: 'tempo', bpm: best.x.r > 5 ? ctx.plan.bpm : P.pathBaseBpm(ctx.plan.bpm), from: best.u.start, to: best.u.start + best.u.bars - 1, repeat: 1, pass: 0.85, free: true };
+  }
+  function dailyNext(ctx) {
+    var d = daily, n = Date.now();
+    d.el += Math.min(n - d.last, 180000); d.last = n;
+    d.part = Math.max(d.part, P.pathSessionPart(d.el));
+    if (d.part === 0) { var dr = dailyDrill(ctx); if (dr) return dr; d.part = 1; }
+    if (d.part === 1) {
+      if (!d.on) { d.on = 1; var rv = P.pathReview(ctx.plan, ctx.st, n, true); if (rv) return rv; }
+      if (d.on === 1) { d.on = 2; return { kind: 'nhip', name: 'Gõ nhịp', hands: 'R', mode: 'tempo', free: true }; }
+      d.part = 2;
+    }
+    if (d.part === 2) return P.pathNext(ctx.plan, ctx.st) || P.pathReview(ctx.plan, ctx.st, n, true);
+    if (!d.vui) { d.vui = 1; return dailyPlay(ctx); }      // luôn kết buổi bằng một lượt đánh cùng nhạc
+    return null;
+  }
+  function dailyLeft() { return daily ? Math.max(1, Math.ceil((600000 - daily.el) / 60000)) : 0; }
+
+  // Bài chính của trang chính: bài tập gần nhất có lộ trình. → [{ ctx, sum, last }], mới nhất trước
+  function pathSongs() {
+    var prog = app.progress, saved = prog.paths(), ses = prog.stats().sessions || [], out = [];
+    prog.allSongs().forEach(function (s) {
+      var last = saved[s.id] ? saved[s.id].at : 0;
+      if (!last) {
+        var pre = s.phoiOf ? 'phoi:' + s.phoiOf + ':' : null;
+        ses.forEach(function (x) { if (pre && String(x.id).indexOf(pre) === 0 || String(x.id).indexOf('song:' + s.id + ':') === 0) last = Math.max(last, x.t || 0); });
+      }
+      if (!last) return;
+      var ctx = pathCtx(s.id);
+      if (ctx) out.push({ ctx: ctx, sum: P.pathSummary(ctx.plan, ctx.st), last: last });
+    });
+    return out.sort(function (a, b) { return b.last - a.last; });
+  }
   var homeSelected = null;
 
   // Task 23: "Đang tập" — tối đa 3 bài vừa tập (bài hát Đệm / Piano, bài học): tên, nhãn, mức · chế độ · đoạn, sao, lúc tập;
@@ -13301,13 +13833,13 @@
     if (!o || (it.t && o.t && o.t < it.t - 6 * 3600000)) return { hands: it.hands, mode: it.mode, level: it.level };
     return { hands: o.hands || it.hands, mode: o.mode || it.mode, level: o.level || it.level, range: o.range || null };
   }
-  function recentCard(prog) {
+  function recentCard(prog, keep) {
     var items;
     try { items = P.recentPractice(prog.stats().sessions, 6); } catch (e) { items = []; }
     var songs = prog.allSongs ? prog.allSongs() : [];
     var cards = [];
     items.forEach(function (it) {
-      if (cards.length >= 3) return;
+      if (cards.length >= 3 || (keep && !keep(it))) return;
       var name, tag, meta, stars, go, demo;
       var mode = it.mode === 'tempo' ? 'Theo nhịp' : 'Chờ đánh đúng';
       if (it.kind === 'song') {
@@ -13357,8 +13889,86 @@
       ]));
     });
     if (!cards.length) return null;
-    return h('div', { class: 'recent', 'data-recent-card': String(cards.length) }, [h('div', { class: 'eyebrow' }, 'Đang tập')].concat(cards));
+    return h('div', { class: 'recent', 'data-recent-card': String(cards.length) }, [h('div', { class: 'eyebrow' }, 'Tập tự chọn gần đây')].concat(cards));
   }
+  // ---------- màn "Hôm nay" (Task 43): đang học tới đâu, tập tiếp một chạm, tuần này, các bài khác ----------
+  var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  function todayScreen(sec, params, app) {
+    var prog = app.progress, root = h('div', { class: 'today', 'data-today': '' });
+    sec.appendChild(root);
+    var restoreShown = !!coach.backup.offer, coachShown = prog.coachUnseen();
+    var rcard = restoreCard(); if (rcard) root.appendChild(rcard);
+    if (coachShown) { var cmsg = coachHomeCard(); if (cmsg) root.appendChild(cmsg); }
+    if (app.connection !== 'connected' && !prog.settings.devMode) {
+      root.appendChild(h('div', { class: 'td-conn', 'data-next': 'connect' }, [h('span', {}, 'Chưa kết nối đàn — cắm cáp USB từ đàn vào máy.'),
+        btn('Cách kết nối', 'small', function () { showScreen('lesson', { lessonId: 'c0-b1' }); }, { 'data-action': 'home-connect' })]));
+    }
+    var list = [];
+    try { list = pathSongs(); } catch (e) { if (g.console) g.console.warn(e); }
+    function openSong(id, go) { showScreen('song', { songId: id, learn: true, go: go }); }
+    var main = list[0], grid = h('div', { class: 'td-grid' }), fam = {};
+    if (main) {
+      var ctx = main.ctx, sum = main.sum, t = P.pathNext(ctx.plan, ctx.st), id = ctx.id;
+      fam[ctx.song0.phoiOf || ctx.song0.pianoOf || id] = true;
+      var half = daily && daily.id === id;
+      grid.appendChild(h('section', { class: 'card td-main', 'data-today-song': id }, [
+        h('div', { class: 'eyebrow' }, 'Đang tập · ' + (main.last ? whenText(main.last) : '')),
+        h('h1', { class: 'td-title' }, ctx.song0.title),
+        h('div', { class: 'lh-pct' }, [pctBar(sum.pct), h('b', { 'data-path-pct': String(sum.pct) }, sum.pct + '%')]),
+        t ? h('p', { class: 'td-next', 'data-today-next': t.kind + ':' + (t.unit || '') + ':' + (t.rung || '') }, [h('b', {}, taskTitle(t)), ' · ' + (t.kind === 'hoc' ? 'bậc ' + t.rung + '/5, ' : '') + taskHow(t) + (barsText(t) ? ' · ' + barsText(t) : '')])
+          : h('p', { class: 'td-next' }, 'Đã xong lộ trình — ôn lại để giữ tay.'),
+        h('div', { class: 'row' }, [
+          btn(t ? 'Tiếp tục' : 'Mở bài', 'primary big', function () { openSong(id, t ? 'tiep' : null); }, { 'data-action': 'today-go' }),
+          btn(half ? 'Tiếp tục buổi (còn ' + dailyLeft() + "')" : 'Buổi 10 phút', 'big', function () { openSong(id, 'buoi'); }, { 'data-action': 'today-daily' })
+        ]),
+        h('button', { type: 'button', class: 'td-units', 'data-action': 'today-open', 'aria-label': 'Mở lộ trình của bài', onclick: function () { openSong(id); } }, sum.units.slice(0, 6).map(function (u) {
+          return h('span', { class: 'tu' + (t && t.unit === u.key ? ' now' : '') + (u.done ? ' done' : ''), 'data-today-unit': u.key }, [h('span', { class: 'tn' }, u.name), dotsEl(u.dots), h('span', { class: 'ts' }, u.done ? 'Xong' : u.last || u.pct ? 'bậc ' + u.rung + '/5' : 'chưa học')]);
+        }).concat([h('span', { class: 'tu more' }, (sum.units.length > 6 ? 'và ' + (sum.units.length - 6) + ' phần nữa · ' : '') + 'Xem cả lộ trình ›')]))
+      ]));
+    } else {
+      grid.appendChild(h('section', { class: 'card td-main', 'data-today-song': '' }, [
+        h('div', { class: 'eyebrow' }, 'Bắt đầu'), h('h1', { class: 'td-title' }, 'Chọn một bài để tập'),
+        h('p', { class: 'td-next' }, 'App chia bài thành các phần nhỏ và dẫn bạn từng bước: tay trái, tay phải, ghép hai tay, rồi lên đủ tốc độ.'),
+        h('div', { class: 'row' }, [btn('Chọn bài hát', 'primary big', function () { showScreen('song'); }, { 'data-action': 'open-songs' }), btn('Học từ đầu', 'big', function () { showScreen('course'); }, { 'data-action': 'today-course0' })])
+      ]));
+    }
+    var side = h('div', { class: 'td-side' });
+    // tuần này
+    try {
+      var a = P.analyze(prog.stats(), { now: Date.now(), tzOffsetMin: -new Date().getTimezoneOffset() }), max = Math.max.apply(null, [10].concat(a.days7.map(function (d) { return d.ms / 60000; })));
+      side.appendChild(h('button', { type: 'button', class: 'card td-week', 'data-action': 'home-insights', onclick: function () { showScreen('insights'); } }, [
+        h('span', { class: 'th' }, [h('b', {}, '7 ngày qua'), h('span', { class: 'sub', 'data-today-week': a.daysActive7 }, a.daysActive7 + ' ngày · ' + minutesText(sumMs(a.days7)))]),
+        h('span', { class: 'wbars' }, a.days7.map(function (d) {
+          var p = d.date.split('-').map(Number), on = d.sessions > 0 || d.ms > 0;
+          return h('span', { class: 'wb' + (on ? ' on' : '') + (d.today ? ' today' : '') }, [h('i', { style: 'height:' + (on ? Math.max(6, Math.round(d.ms / 60000 / max * 44)) : 3) + 'px' }), h('small', {}, d.today ? 'Nay' : WD[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()])]);
+        }))
+      ]));
+    } catch (e) { if (g.console) g.console.warn(e); }
+    // giáo trình
+    var up = nextUp(), all = (P.LESSONS || []).filter(function (l) { return l.stage !== 6; }), got = all.filter(function (l) { return prog.stars(l.id) >= 1; }).length;
+    side.appendChild(h('section', { class: 'card td-course' }, [
+      h('span', { class: 'th' }, [h('b', {}, 'Bài học cơ bản'), h('span', { class: 'sub', 'data-today-course': got }, got + '/' + all.length + ' bài')]), pctBar(Math.round(got / Math.max(1, all.length) * 100)),
+      h('div', { class: 'row tight' }, [h('span', { class: 'tc-next' }, up ? 'Chặng ' + up.stage + ': ' + up.title : 'Đã xong'),
+        up ? btn('Học', 'small', function () { showScreen('lesson', { lessonId: up.id }); }, { 'data-action': 'today-lesson' }) : null])
+    ]));
+    // bài khác có tiến trình
+    var others = list.slice(1).filter(function (x) { return x.sum.started || !fam[x.ctx.song0.phoiOf || x.ctx.song0.pianoOf || x.ctx.id]; }).slice(0, 3);
+    if (others.length) side.appendChild(h('section', { class: 'card td-others' }, [h('b', {}, 'Bài khác')].concat(others.map(function (x) {
+      return h('button', { type: 'button', class: 'to', 'data-today-other': x.ctx.id, onclick: function () { openSong(x.ctx.id); } }, [h('span', { class: 'tn' }, x.ctx.song0.title), pctBar(x.sum.pct), h('span', { class: 'ts' }, x.sum.pct + '%')]);
+    }))));
+    grid.appendChild(side);
+    root.appendChild(grid);
+    // tập tự chọn gần đây (mức, bài học)
+    var rc = recentCard(prog, function (it) { return !(main && it.kind === 'song' && it.songId === main.ctx.id && main.sum.started); });
+    if (rc) root.appendChild(rc);
+    return {
+      onConnection: function () { if (app.current.name === 'home') showScreen('home'); },
+      onCoach: function () { if (app.current.name === 'home' && (prog.coachUnseen() !== coachShown || !!coach.backup.offer !== restoreShown)) showScreen('home'); },
+      onProgress: function () { if (app.current.name === 'home') showScreen('home'); }
+    };
+  }
+
+  // ---------- màn "Bài học" (giáo trình theo chặng; trước Task 43 là trang chính) ----------
   function homeScreen(sec, params, app) {
     var prog = app.progress;
     var up = nextUp();
@@ -13383,22 +13993,10 @@
       else meta = h('span', { class: 'meta' }, [h('span', { class: 'stars' }, '★'), ' ' + stats.got + '/' + stats.max]);
       rail.appendChild(h('button', {
         class: cls, type: 'button', 'data-stage': st.id, 'aria-pressed': st.id === sel ? 'true' : 'false',
-        onclick: function () { homeSelected = st.id; showScreen('home'); }
+        onclick: function () { homeSelected = st.id; showScreen('course'); }
       }, [h('span', { class: 'num' }, done ? h('span', { class: 'check', 'aria-label': 'Xong' }) : String(st.id)), h('span', { class: 't' }, st.title), meta]));
     });
 
-    // lối vào màn Tiến độ (cuối cột chặng)
-    var sum7 = '';
-    try {
-      var a7 = P.analyze(prog.stats(), { now: Date.now(), tzOffsetMin: -new Date().getTimezoneOffset() });
-      sum7 = '7 ngày qua: ' + a7.daysActive7 + ' ngày · ' + minutesText(sumMs(a7.days7));
-    } catch (e) { sum7 = ''; }
-    rail.appendChild(h('button', { class: 'home-ins', type: 'button', 'data-action': 'home-insights',
-      onclick: function () { showScreen('insights'); } }, [
-      h('span', { class: 'num ins-ico', 'aria-hidden': 'true' }, [h('span', {}), h('span', {}), h('span', {})]),
-      h('span', { class: 't' }, ['Tiến độ', h('small', {}, sum7)]),
-      h('span', { class: 'meta' }, '›')
-    ]));
     // Task 12: lối vào màn Lý thuyết
     var thSum = null;
     try { thSum = P.theorySummary(prog.theoryResults()); } catch (e) { thSum = null; }
@@ -13425,15 +14023,6 @@
         h('span', { class: 'sub' }, 'Đã biết rồi? Qua bài kiểm tra để bỏ qua chặng này.')
       ]);
     }
-    // R29: tìm thấy tiến độ đã lưu trong trang → đề nghị khôi phục (đứng đầu)
-    var restoreShown = !!coach.backup.offer;
-    var rcard = restoreCard();
-    if (rcard) panel.appendChild(rcard);
-    // lời nhắn Claude gửi qua đồng bộ, chưa đóng
-    var coachShown = prog.coachUnseen();
-    if (coachShown) { var cmsg = coachHomeCard(); if (cmsg) panel.appendChild(cmsg); }
-    var rc = recentCard(prog);
-    if (rc) panel.appendChild(rc);
     panel.appendChild(h('div', { class: 'panel-head' }, [
       h('div', {}, [h('div', { class: 'eyebrow' }, 'Chặng ' + sel), h('h2', {}, st ? st.title : '')]),
       quickBox
@@ -13486,11 +14075,8 @@
     sec.appendChild(h('div', { class: 'home' }, [rail, panel]));
     // kết nối / mất kết nối: vẽ lại để nút chính đúng việc cần làm
     return {
-      onConnection: function () { if (app.current.name === 'home') showScreen('home'); },
-      onCoach: function () {
-        if (app.current.name === 'home' && (prog.coachUnseen() !== coachShown || !!coach.backup.offer !== restoreShown)) showScreen('home');
-      },
-      onProgress: function () { if (app.current.name === 'home') showScreen('home'); }
+      onConnection: function () { if (app.current.name === 'course') showScreen('course'); },
+      onProgress: function () { if (app.current.name === 'course') showScreen('course'); }
     };
   }
 
@@ -13652,50 +14238,36 @@
 
     // ----- danh sách -----
     function renderList() {
-      view = 'list';
+      view = 'list'; openId = null; tab = defaultTab(); selUnit = null;
       app.setKeyboardVisible(false);
       root.textContent = '';
       scrollTop();
       var songs = prog.allSongs();
       root.appendChild(h('div', { class: 'song-head' }, [
-        h('div', {}, [h('div', { class: 'eyebrow' }, 'Chặng 6'), h('h1', { class: 'hero' }, 'Bài hát')]),
+        h('div', {}, [h('h1', { class: 'hero' }, 'Bài hát')]),
         btn('Thêm bài', 'primary', function () { renderAdd(); }, { 'data-action': 'add-song' })
       ]));
       var list = h('div', { class: 'song-list', 'data-song-list': '' });
       var byId = {}; songs.forEach(function (x) { byId[x.id] = x; });
       var baseOf = function (x) { var b = x.phoiOf || x.pianoOf; return b && byId[b] ? b : null; };
-      var ordered = [];
+      var saved = {}; try { pathSongs().forEach(function (p) { saved[p.ctx.id] = p.sum; }); } catch (e) { if (g.console) g.console.warn(e); }
       songs.forEach(function (x) {
         if (baseOf(x)) return;
-        ordered.push(x);
-        songs.forEach(function (y) { if (baseOf(y) === x.id && y.pianoOf) ordered.push(y); });
-        songs.forEach(function (y) { if (baseOf(y) === x.id && y.phoiOf) ordered.push(y); });
-      });
-      songs.forEach(function (x) { if (ordered.indexOf(x) < 0) ordered.push(x); });
-      ordered.forEach(function (song) {
-        var chips = null;
-        if (!baseOf(song) && !song.phoiOf && !song.pianoOf) {
-          var pi = pianoOfSong(song.id), ph = phoiSongOfBase(song.id);
-          if (pi || ph) {
-            var chip = function (label, sid, kind) {
-              return h('span', { class: 'ver-chip', role: 'link', tabindex: '0', 'data-ver': kind, 'data-ver-go': sid,
-                onclick: function (e) { e.stopPropagation(); renderDetail(sid); },
-                onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); renderDetail(sid); } } }, label);
-            };
-            chips = h('span', { class: 'vers', 'data-vers': '' }, [h('span', { class: 'ver-chip cur', 'data-ver': 'accomp' }, 'Đệm')]
-              .concat(pi ? [chip('Piano', pi.id, 'piano')] : []).concat(ph ? [chip('Phối', ph.id, 'phoi')] : []));
-          }
-        }
-        list.appendChild(h('button', {
-          class: 'song-item' + (song.mine ? ' mine' : '') + (baseOf(song) ? ' ver' : ''), type: 'button', 'data-song': song.id,
-          onclick: function () { renderDetail(song.id); }
-        }, [
-          h('span', { class: 'st' }, song.title),
-          h('span', { class: 'sa' }, song.artist || ' '),
-          h('span', { class: 'sm', 'data-song-meta': '' }, [listMeta(song.phoiOf ? effSong(song) : song)]),
-          h('span', { class: 'tags' }, songBadges(song)),
-          chips,
-          starRow(song)
+        // Task 43: một bài một thẻ — mở bản đang tập (có Phối thì là Phối); bản khác nằm ở "Bản khác"
+        var fam = familyOf(x.id), song = fam[0], sum = saved[song.id];
+        var stars = fam.some(function (f) { return [1, 2, 3, 4].some(function (lv) { return prog.songStars(starKey(f), lv) > 0; }); });
+        list.appendChild(h('div', { class: 'song-item' + (song.mine ? ' mine' : ''), 'data-song-card': x.id }, [
+          h('button', { class: 'si-main', type: 'button', 'data-song': song.id, onclick: function () { renderDetail(song.id); } }, [
+            h('span', { class: 'st' }, x.title),
+            h('span', { class: 'sa' }, x.artist || ' '),
+            h('span', { class: 'sm', 'data-song-meta': '' }, [listMeta(song.phoiOf ? effSong(song) : song)]),
+            h('span', { class: 'tags' }, songBadges(song)),
+            sum && (sum.started || sum.pct) ? h('span', { class: 'lh-pct', 'data-song-pct': String(sum.pct) }, [pctBar(sum.pct), h('b', {}, sum.pct + '%')]) : null,
+            stars && fam.length === 1 ? starRow(song) : null
+          ]),
+          fam.length > 1 ? h('div', { class: 'vers', 'data-vers': '' }, [h('span', { class: 'sub' }, 'Bản khác:')].concat(fam.slice(1).map(function (f) {
+            return btn(verName(f), 'small ghost ver-chip', function () { renderDetail(f.id); }, { 'data-ver-go': f.id });
+          }))) : null
         ]));
       });
       root.appendChild(list);
@@ -13756,6 +14328,8 @@
     function renderDetail(id, opts) {
       var song0 = findSong(id);
       if (!song0) { renderList(); return; }
+      openId = id;
+      if (tab === 'hoc' && !(opts && (opts.arrApplied || opts.imported)) && pathCtx(id)) { renderLearn(id, opts); return; }
       var song = effSong(song0);      // Task 16: theo bản nhạc khi đang bật
       view = 'detail'; detailOpen = id;
       app.setKeyboardVisible(false);
@@ -13780,7 +14354,8 @@
           ]),
           h('h1', { class: 'hero', 'data-song-title': '' }, song.title),
           h('div', { class: 'sub' }, meta)
-        ])
+        ]),
+        songTabs(id, 'tuchon')
       ]));
       var bn = bpmNotice(song);
       if (opts && opts.arrApplied) {
@@ -15555,32 +16130,300 @@
         app.syncHeld();
       }
     }
+    // ===== Task 43: trang "Học" — lộ trình của bài: một việc tiếp theo, 5 bậc cho mỗi kiểu đánh =====
+    var tab = defaultTab(), openId = null, selUnit = null, learnMsg = null;
+    function defaultTab() { try { return g.localStorage.getItem('pdh.songtab') === 'tuchon' ? 'tuchon' : 'hoc'; } catch (e) { return 'hoc'; } }
+    function songTabs(id, cur) {
+      var s0 = findSong(id);
+      if (!pathCtx(id)) return null;
+      var T = [['hoc', 'Học'], ['tuchon', 'Tự chọn']].concat(s0.phoiOf ? [['sua', 'Sửa']] : []);
+      return h('div', { class: 'seg song-tabs', role: 'group', 'aria-label': 'Trang của bài' }, T.map(function (x) {
+        return btn(x[1], '', function () { if (x[0] === cur) return; phoiFrom = null; if (x[0] === 'sua') { phoiFrom = id; renderPhoi(s0.phoiOf); return; } tab = x[0]; renderDetail(id); }, { 'aria-pressed': x[0] === cur ? 'true' : 'false', 'data-song-tab': x[0] });
+      }));
+    }
+    var phoiFrom = null;       // mở trang phối từ bài Phối nào (để quay lại đúng bài đó)
+    // các bản khác của cùng một bài (Đệm · Piano · Phối · Cover)
+    function verChips(id) {
+      var fam = familyOf(id);
+      if (fam.length < 2) return null;
+      return h('div', { class: 'vers', 'data-vers': '' }, [h('span', { class: 'sub' }, 'Bản khác:')].concat(fam.filter(function (s) { return s.id !== id; }).map(function (s) {
+        return btn(verName(s), 'small ghost ver-chip', function () { tab = defaultTab(); renderDetail(s.id); }, { 'data-ver-go': s.id });
+      })));
+    }
+    function familyOf(id) {
+      var s = findSong(id), base = s && (s.phoiOf || s.pianoOf) || id;
+      var all = prog.allSongs().filter(function (x) { return x.id === base || x.phoiOf === base || x.pianoOf === base; });
+      var w = function (x) { return x.phoiOf ? 0 : x.pianoOf ? 2 : 1; };
+      return all.sort(function (a, b) { return w(a) - w(b); });
+    }
+    function verName(s) {
+      if (s.phoiOf) return 'Phối';
+      var m = / — (.+)$/.exec(s.title);
+      return s.pianoOf ? (m ? m[1].replace(/ \(đủ bài\)$/, '') : 'Piano') : 'Đệm';
+    }
+    function renderLearn(id, opts) {
+      var ctx = pathCtx(id);
+      if (!ctx) { tab = 'tuchon'; renderDetail(id, opts); return; }
+      view = 'learn'; detailOpen = id; openId = id;
+      app.setKeyboardVisible(false);
+      var keep = opts && opts.keepScroll ? sec.scrollTop : 0;
+      root.textContent = '';
+      var plan = ctx.plan, sum = P.pathSummary(plan, ctx.st), t = P.pathNext(plan, ctx.st);
+      if (!selUnit || !P.pathUnit(plan, selUnit)) selUnit = t && t.unit || plan.units[0].key;
+      connHint = h('span', { class: 'sub', 'data-conn-hint': '' }, 'Chưa kết nối đàn — bấm “Kết nối” ở trên.');
+      refreshConnHint();
+      root.appendChild(h('div', { class: 'learn-head' }, [
+        h('div', { class: 'lh-main' }, [h('h1', { class: 'hero', 'data-song-title': '' }, ctx.song0.title),
+          h('div', { class: 'lh-pct' }, [pctBar(sum.pct), h('b', { 'data-path-pct': String(sum.pct) }, sum.pct + '%'), h('span', { class: 'sub' }, sum.doneUnits + '/' + sum.units.length + ' kiểu đánh đã xong')])]),
+        songTabs(id, 'hoc')
+      ]));
+      if (daily && daily.id === id) {
+        root.appendChild(h('div', { class: 'callout hint daily-bar', 'data-daily': '' }, [h('span', {}, 'Buổi 10 phút đang dở — còn khoảng ' + dailyLeft() + ' phút.'),
+          btn('Tiếp tục buổi', 'primary', function () { goDaily(ctx); }, { 'data-action': 'daily-resume' }), btn('Bỏ', 'small ghost', function () { daily = null; renderLearn(id); }, { 'data-action': 'daily-drop' })]));
+      }
+      if (learnMsg) { root.appendChild(h('div', { class: 'callout hint small', 'data-learn-msg': '' }, learnMsg)); learnMsg = null; }
+      // việc tiếp theo
+      var kids;
+      if (t) {
+        var how = t.kind === 'hoc' ? 'Bậc ' + t.rung + '/5 · ' + P.PATH_RUNGS[t.rung] + (t.mode === 'wait' ? '' : ' · ' + t.bpm + ' BPM') : taskHow(t);
+        var part = t.kind === 'hoc' ? barsText(t) + ' · ' + (t.rung === 5 ? 'tốc độ ' : 'phần ') + (t.step + 1) + '/' + t.steps + (t.need > 1 ? ' · cần đạt 90% hai lượt liền (' + t.got + '/2)' : ' · cần đạt 90%') : t.kind === 'noi' ? barsText(t) + ' · chơi liền qua chỗ nối' : 'Đánh từ đầu đến cuối';
+        kids = [h('div', { class: 'nx-txt' }, [h('div', { class: 'eyebrow' }, 'Tập tiếp'), h('div', { class: 'nx-title' }, taskTitle(t)), h('div', { class: 'nx-how' }, how), h('div', { class: 'sub' }, part)]),
+          h('div', { class: 'nx-act' }, [
+            btn('Tập tiếp', 'primary big', function () { startTask(ctx, t); }, { 'data-action': 'path-go' }),
+            h('div', { class: 'row tight' }, [ibtn('play', 'Nghe thử phần này', '', function () { startTask(ctx, t, { demo: true }); }, { 'data-action': 'path-demo' }, 'Nghe thử'),
+              btn('Buổi 10 phút', '', function () { startDaily(ctx); }, { 'data-action': 'daily-go' })])])];
+      } else {
+        kids = [h('div', { class: 'nx-txt' }, [h('div', { class: 'eyebrow' }, 'Xong lộ trình'), h('div', { class: 'nx-title' }, 'Bạn đã đánh được cả bài'), h('div', { class: 'sub' }, 'Ôn lại vài ngày một lần để giữ tay.')]),
+          h('div', { class: 'nx-act' }, [btn('Đánh cả bài', 'primary big', function () { startTask(ctx, { kind: 'cabai', name: 'Cả bài', hands: 'both', mode: 'tempo', bpm: plan.bpm, from: null, to: null, repeat: 1, pass: 0.85, free: true }); }, { 'data-action': 'path-go' }),
+            btn('Buổi 10 phút', '', function () { startDaily(ctx); }, { 'data-action': 'daily-go' })])];
+      }
+      root.appendChild(h('div', { class: 'next-card', 'data-path-next': t ? t.kind + ':' + (t.unit || t.join || '') + ':' + (t.rung || '') + ':' + (t.step || 0) + ':' + t.bpm : 'xong' }, kids));
+      // các đoạn của bài
+      var byU = {}; sum.units.forEach(function (u) { byU[u.key] = u; });
+      root.appendChild(h('div', { class: 'pchips', 'data-path-chips': String(plan.order.length) }, plan.order.map(function (o, i) {
+        var u = byU[o.unit];
+        return h('button', { type: 'button', class: 'pchip' + (u.done ? ' done' : '') + (t && t.unit === o.unit ? ' now' : ''), 'data-path-chip': o.unit, 'aria-pressed': selUnit === o.unit ? 'true' : 'false',
+          onclick: function () { selUnit = o.unit; renderLearn(id, { keepScroll: true }); } }, [h('span', { class: 'pn' }, (i + 1) + '. ' + o.name), dotsEl(u.dots)]);
+      })));
+      // kiểu đang chọn: 5 bậc
+      var su = byU[selUnit], pu = P.pathUnit(plan, selUnit), x = P.pathUnitState(ctx.st, pu);
+      var nth = []; plan.order.forEach(function (o, i) { if (o.unit === selUnit) nth.push(i + 1); });
+      root.appendChild(h('div', { class: 'card unit-card', 'data-path-unit': selUnit }, [
+        h('div', { class: 'uc-head' }, [h('h3', {}, su.name), h('span', { class: 'sub' }, (nth.length > 1 ? 'Dùng ở đoạn ' + nth.join(', ') + ' — học một lần là được cả ' + nth.length : 'Đoạn ' + nth[0]) + (su.last ? ' · tập ' + whenText(su.last) : ''))]),
+        h('div', { class: 'ladder' }, [1, 2, 3, 4, 5].map(function (r) {
+          var off = r === 1 && !pu.hasL || r === 2 && !pu.hasR || r === 3 && !(pu.hasL && pu.hasR), done = x.r > r;
+          return h('button', { type: 'button', class: 'rung' + (done ? ' done' : x.r === r ? ' cur' : ''), disabled: off ? true : null, 'data-rung': String(r), title: 'Tập từ bậc này',
+            onclick: function () { pathSave(ctx, P.pathSetRung(plan, ctx.st, selUnit, r, Date.now())); renderLearn(id, { keepScroll: true }); } },
+            [h('b', {}, done ? '✓' : String(r)), h('span', {}, RUNG_SHORT[r]), h('small', {}, r === 3 ? 'không tính nhịp' : r === 5 ? P.pathRamp(plan.bpm).join('→') : P.pathBaseBpm(plan.bpm) + ' BPM')]);
+        })),
+        h('div', { class: 'row tight wrap' }, [
+          h('span', { class: 'sub' }, 'Chạm một bậc để tập từ bậc đó.'),
+          x.r <= 5 ? btn('Thử luôn cả đoạn', 'small', function () { startTask(ctx, P.pathUnitTask(plan, pu, x, { full: true })); }, { 'data-action': 'path-full', title: 'Đạt 90% là qua luôn bậc này' }) : null,
+          ibtn('play', 'Nghe thử đoạn này', 'small', function () { startTask(ctx, { kind: 'hoc', unit: pu.key, name: pu.name, hands: 'both', mode: 'tempo', bpm: plan.bpm, from: pu.start, to: pu.start + pu.bars - 1, repeat: 1, pass: 0.9, free: true }, { demo: true }); }, { 'data-action': 'path-unit-demo' }, 'Nghe đoạn này')
+        ])
+      ]));
+      root.appendChild(h('div', { class: 'learn-foot' }, [
+        h('span', { class: 'sub', 'data-path-rest': '' }, (sum.joins.total ? 'Nối đoạn ' + sum.joins.done + '/' + sum.joins.total + ' · ' : '') + 'Cả bài ' + sum.whole + '/2'),
+        ibtn('play', 'Nghe cả bài', 'small', function () { startSongDemo(ctx.song, Object.assign(prefsOf(ctx.song), { level: 4, bpm: plan.bpm })); }, { 'data-action': 'path-song-demo' }, 'Nghe cả bài'),
+        btn('Gõ nhịp', 'small', function () { renderRhythm(ctx); }, { 'data-action': 'path-rhythm' }),
+        btn('Đổi hợp âm', 'small', function () { var dt = dailyDrill(ctx); if (dt) startTask(ctx, dt); }, { 'data-action': 'path-drill' }),
+        connHint
+      ]));
+      var vc = verChips(id); if (vc) root.appendChild(vc);
+      sec.scrollTop = keep;
+    }
+    function startDaily(ctx) { daily = { id: ctx.id, el: 0, last: Date.now(), part: 0, on: 0, runs: 0, ok: 0, ups: 0 }; goDaily(ctx); }
+    function goDaily(ctx, ready) {
+      if (!ready) daily.last = Date.now();
+      var t = ready || dailyNext(ctx);
+      if (!t) { renderDailyEnd(ctx); return; }
+      if (t.kind === 'nhip') renderRhythm(ctx); else startTask(ctx, t);
+    }
+    function renderDailyEnd(ctx) {
+      var d = daily; daily = null;
+      stopPractice(); view = 'learn-end'; openId = ctx.id;
+      app.setKeyboardVisible(false); root.textContent = ''; scrollTop();
+      var sum = P.pathSummary(ctx.plan, ctx.st), t = P.pathNext(ctx.plan, ctx.st);
+      root.appendChild(h('div', { class: 'result-card daily-end', 'data-daily-end': '' }, [
+        h('div', { class: 'pctbox' }, [h('div', { class: 'pct' }, Math.max(1, Math.round(d.el / 60000)) + "'"), h('div', { class: 'label' }, 'đã tập')]),
+        h('div', { class: 'rbody' }, [h('span', { class: 'verdict pass' }, [h('span', { class: 'check' }), 'Xong buổi']),
+          h('p', { class: 'rmsg' }, d.runs + ' lượt, ' + d.ok + ' lượt đạt' + (d.ups ? ', lên ' + d.ups + ' bậc' : '') + '. Bài này đang ở ' + sum.pct + '%.'),
+          t ? h('p', { class: 'rnote' }, 'Lần tới bắt đầu từ: ' + taskShort(t) + '.') : null])
+      ]));
+      root.appendChild(h('div', { class: 'row guide-row' }, [btn('Về Hôm nay', 'primary big', function () { showScreen('home'); }, { 'data-action': 'daily-home' }), btn('Tập thêm', 'big', function () { renderLearn(ctx.id); }, { 'data-action': 'daily-more' })]));
+    }
+    // mở một việc của lộ trình: opts { demo: nghe thử, then: nghe xong thì vào tập luôn }
+    function startTask(ctx, t, opts) {
+      opts = opts || {};
+      var song = ctx.song, id = ctx.id;
+      var pr = { level: 4, keyOffset: prefsOf(song).keyOffset, bpm: t.bpm, mode: t.mode };
+      var shown = P.transposeSong(song, pr.keyOffset), range = t.from === null || t.from === undefined ? null : { from: t.from, to: t.to };
+      var lesson = lessonFor(song, shown, pr, range);
+      lesson.bpm = t.bpm; lesson.repeat = t.repeat || 1; lesson.pass = t.pass; lesson.handPass = t.pass - 0.1; lesson.wholeSong = false;
+      lesson.title = taskTitle(t);
+      var len = range ? range.to - range.from + 1 : lesson.bars.length;
+      function label(b) {
+        var lap = Math.min(lesson.repeat, Math.floor(Math.max(0, b || 0) / len) + 1);
+        return (daily && daily.id === id ? 'Buổi 10 phút · còn ' + dailyLeft() + "' · " : '') + taskTitle(t) + (range ? ' · ' + barsText(t) : '') + (lesson.repeat > 1 ? ' · Lần ' + lap + '/' + lesson.repeat : '');
+      }
+      stopPractice();
+      view = opts.demo ? 'demo' : 'practice'; openId = id; detailOpen = id;
+      root.textContent = ''; scrollTop(); app.setKeyboardVisible(true);
+      var holder = h('div', { class: 'song-practice', 'data-song-practice': id, 'data-path-task': t.kind });
+      root.appendChild(holder);
+      var mel = song.phoiOf ? phoiMelodyOf(song) : (song.fromScore ? null : prog.melody(id));
+      var back = function () { stopPractice(); if (!destroyed) renderLearn(id); };
+      selUnit = t.unit || selUnit;
+      if (!ctx.saved && ctx.st) pathSave(ctx, ctx.st);
+      hooks = P.ui.mountLesson(holder, lesson, {
+        eyebrow: label(0), eyebrowFn: label, songPanel: practicePanel(song, shown, range),
+        autoStart: !opts.demo, demo: !!opts.demo, mode: t.mode, showStars: false,
+        resumeHands: t.hands === 'both' ? null : t.hands,
+        statsId: 'path:' + id + ':' + (t.unit || t.kind),
+        exitLabel: 'Về bài hát', autoStop: t.kind === 'cabai' ? 10 : t.kind === 'vui' ? 8 : 4, playAlong: t.kind === 'vui' && !!mel,
+        melodyToggle: !!mel && !!opts.demo,
+        demoMelody: mel ? function (sch) {
+          if (prog.settings.melodyOn === false) return null;
+          return P.melodyEvents(mel, song, sch.bpm, { startMs: sch.startMs, range: range, repeat: lesson.repeat, keyOffset: pr.keyOffset }).notes;
+        } : null,
+        onExit: back,
+        onDemoEnd: function (why) { if (opts.then && why === 'end') startTask(ctx, t); else back(); },
+        onRun: function (r) { return afterTask(ctx, t, r); }
+      });
+    }
+    // sau một lượt: cập nhật lộ trình và chỉ ra bước tiếp theo
+    function afterTask(ctx, t, r) {
+      var pct = Math.round(r.ratio * 100), as = r.hands === t.hands && r.mode === t.mode && r.bpm >= t.bpm, ev = 'free', passed = r.passed;
+      if (r.idle) ev = 'idle';
+      else if (!t.free && as) { var a = P.pathApply(ctx.plan, ctx.st, t, { passed: passed, ratio: r.ratio }, Date.now()); pathSave(ctx, a.st); ev = a.ev; }
+      var inDaily = daily && daily.id === ctx.id;
+      if (inDaily && ev !== 'idle') { daily.runs++; if (passed) daily.ok++; if (ev === 'rung' || ev === 'done') daily.ups++; }
+      var nx = ev === 'idle' ? t : inDaily ? dailyNext(ctx) : P.pathNext(ctx.plan, ctx.st);
+      var u = t.unit && P.pathUnit(ctx.plan, t.unit), st = u && P.pathUnitState(ctx.st, u);
+      var need = Math.round(t.pass * 100), weak = null, hs = r.verdict && r.verdict.hands;
+      if (t.hands === 'both' && r.hands === 'both' && hs && hs.L && hs.R && Math.abs(hs.L.ratio - hs.R.ratio) > 0.03) weak = hs.L.ratio < hs.R.ratio ? 'L' : 'R';
+      var msg = ev === 'idle' ? 'Chưa nghe thấy nốt nào. Kiểm tra đàn đã nối, rồi bắt đầu lại.'
+        : (r.stuck ? 'Trượt mấy nốt liền nên app dừng lại cho đỡ mệt. ' : passed ? 'Đạt ' + pct + '%. ' : pct + '%, cần ' + need + '%. ') +
+          (ev === 'step' ? 'Sang phần tiếp theo.' : ev === 'again' ? 'Thêm một lượt như vậy là qua bậc này.' : ev === 'rung' ? 'Lên bậc ' + st.r + ': ' + P.PATH_RUNGS[st.r].toLowerCase() + '.'
+          : ev === 'done' ? (t.kind === 'hoc' ? 'Xong kiểu “' + t.name + '”!' : t.kind === 'on' ? 'Vẫn nhớ tốt.' : t.kind === 'noi' ? 'Hai đoạn đã liền nhau.' : 'Cả bài trôi chảy!')
+          : ev === 'faster' ? 'Trả lại tốc độ cũ.' : ev === 'slower' ? 'Hai lượt chưa đạt nên app chậm lại một chút.' : ev === 'smaller' ? 'Quay về phần ngắn hơn cho chắc.'
+          : ev === 'reopen' ? 'Kiểu này hơi quên — tập lại bậc 5 một lúc là được.'
+          : ev === 'retry' && weak ? (weak === 'L' ? 'Tay trái' : 'Tay phải') + ' còn ' + Math.round(hs[weak].ratio * 100) + '%.' : ev === 'free' && !as && !t.free ? 'Lượt này bạn đổi cách tập nên không tính vào lộ trình.' : '');
+      var bs = [];
+      if (ev === 'idle') bs.push({ label: 'Bắt đầu lại', cls: 'primary big', go: function () { startTask(ctx, t); }, action: 'path-next' });
+      else if (inDaily && !nx) bs.push({ label: 'Xong buổi', cls: 'primary big', go: function () { renderDailyEnd(ctx); }, action: 'path-next' });
+      else if (nx) bs.push({ label: (t.kind === 'tach' ? 'Ghép lại: ' : 'Bước tiếp: ') + taskShort(nx, t), cls: 'primary big', go: function () { if (inDaily) goDaily(ctx, nx); else startTask(ctx, nx); }, action: 'path-next' });
+      else bs.push({ label: 'Xong lộ trình — về bài hát', cls: 'primary big', go: function () { stopPractice(); renderLearn(ctx.id); }, action: 'path-next' });
+      if (!passed && ev !== 'idle' && t.kind !== 'tach') {
+        if (r.stuck && t.kind === 'hoc' && !t.free && ev !== 'slower' && t.bpm > 40 && t.mode === 'tempo') bs.push({ label: 'Chậm lại, ' + Math.max(40, t.bpm - 6) + ' BPM', go: function () {
+          var s2 = JSON.parse(JSON.stringify(ctx.st)); s2.u[t.unit].slow = (s2.u[t.unit].slow || 0) + 1; s2.u[t.unit].bad = 0; s2.u[t.unit].at = Date.now(); pathSave(ctx, s2);
+          startTask(ctx, P.pathNext(ctx.plan, ctx.st));
+        }, action: 'path-slower' });
+        if (t.hands === 'both') { var wk = weak || 'L'; bs.push({ label: 'Tách riêng tay ' + (wk === 'L' ? 'trái' : 'phải'), go: function () { startTask(ctx, Object.assign({}, t, { kind: 'tach', hands: wk, mode: 'tempo', free: true })); }, action: 'path-split' }); }
+      } else if (passed && (ev === 'rung' || ev === 'done') && nx && nx.kind !== 'nhip') bs.push({ label: 'Nghe phần tới trước', go: function () { startTask(ctx, nx, { demo: true, then: true }); }, action: 'path-hear' });
+      else if (passed) bs.push({ label: 'Làm lại', go: function () { startTask(ctx, Object.assign({}, t, { free: true })); }, action: 'retry' });
+      return { msg: msg, buttons: bs, stuck: r.stuck, ev: ev };
+    }
+
+    // ----- Gõ nhịp: app chơi, bạn gõ một phím bất kỳ theo tay phải -----
+    var rhy = null;
+    function rhythmStop() {
+      if (!rhy) return;
+      var r = rhy; rhy = null;
+      setFocusMode(false);
+      if (r.timer) g.clearInterval(r.timer);
+      try { if (r.metro) r.metro.stop(); } catch (e) { /* bỏ qua */ }
+      try { if (app.demoSound) app.demoSound.stop(); } catch (e) { /* bỏ qua */ }
+    }
+    function rhythmTap(t) {
+      if (!rhy || !rhy.sch) return;
+      rhy.taps.push(t - rhy.lat);
+      if (rhy.pad) { rhy.pad.classList.remove('hit'); void rhy.pad.offsetWidth; rhy.pad.classList.add('hit'); }
+      var x = t - rhy.lat, best = null;
+      rhy.tg.forEach(function (y, i) { if (best === null || Math.abs(y - x) < Math.abs(rhy.tg[best] - x)) best = i; });
+      var d = best === null ? 999 : x - rhy.tg[best];
+      rhy.word.textContent = Math.abs(d) <= 80 ? 'Đúng nhịp' : Math.abs(d) > 220 ? 'Thừa' : d < 0 ? 'Sớm' : 'Trễ';
+      rhy.word.className = 'rh-word ' + (Math.abs(d) <= 80 ? 'good' : 'bad');
+      if (Math.abs(d) <= 220 && rhy.dots[best]) rhy.dots[best].className = Math.abs(d) <= 80 ? 'good' : 'off';
+    }
+    function rhythmKey(e) { if (view === 'rhythm' && rhy && e.code === 'Space' && !e.repeat) { e.preventDefault(); rhythmTap(now()); } }
+    function renderRhythm(ctx, auto) {
+      stopPractice(); rhythmStop();
+      view = 'rhythm'; openId = ctx.id;
+      app.setKeyboardVisible(false); root.textContent = ''; scrollTop();
+      var nt = P.pathNext(ctx.plan, ctx.st), u = P.pathUnit(ctx.plan, nt && nt.unit || selUnit) || ctx.plan.units[0];
+      var bpm = P.pathBaseBpm(ctx.plan.bpm), rg = { from: u.start, to: u.start + Math.min(4, u.bars) - 1 };
+      var inDaily = daily && daily.id === ctx.id;
+      root.appendChild(h('div', { class: 'eyebrow' }, (inDaily ? 'Buổi 10 phút · ' : '') + u.name + ' · ' + bpm + ' BPM'));
+      root.appendChild(h('h1', { class: 'hero' }, 'Gõ nhịp theo tay phải'));
+      var body = h('div', { class: 'rhythm', 'data-rhythm': 'cho' });
+      root.appendChild(body);
+      var backB = btn('Về bài hát', 'big ghost', function () { rhythmStop(); renderLearn(ctx.id); }, { 'data-action': 'rhythm-back' });
+      body.appendChild(h('p', { class: 'sub' }, 'App đánh cả hai tay. Bạn gõ một phím bất kỳ trên đàn (hoặc nút lớn, phím cách) mỗi khi nghe tay phải.'));
+      body.appendChild(h('div', { class: 'row guide-row' }, [btn('Bắt đầu', 'primary big', go, { 'data-action': 'rhythm-go' }), backB]));
+      if (auto) go();
+      function go() {
+        prepareAudio().then(function (actx) {
+          if (destroyed || view !== 'rhythm') return;
+          var shown = P.transposeSong(ctx.song, prefsOf(ctx.song).keyOffset);
+          var les = lessonFor(ctx.song, shown, { level: 4, keyOffset: prefsOf(ctx.song).keyOffset, bpm: bpm, mode: 'tempo' }, rg);
+          les.repeat = 1; les.bpm = bpm;
+          rhythmStop();
+          var me = rhy = { taps: [], metro: new P.Metronome(actx), dots: [] };
+          setFocusMode(true);
+          var t0 = me.metro.start(bpm, songBpb(ctx.song)), sch = P.demoSchedule(les, { bpm: bpm, split: app.keyState.splitPoint, startMs: t0 }), ch = demoSoundChoice();
+          me.sch = sch; me.lat = (prog.settings.latencyMs || 0) + (ch.use ? 0 : actx && actx.outputLatency ? actx.outputLatency * 1000 : 0);
+          app.demoSound.onFallback = function () {}; app.demoSound.onStatus = function () {};
+          app.demoSound.start(P.strikeNotes(sch.strikes), { output: ch.use, audioCtx: actx });
+          var hand = sch.strikes.some(function (s) { return s.hand === 'R'; }) ? 'R' : 'L', tg = [];
+          sch.strikes.forEach(function (s) { if (s.hand === hand && (!tg.length || s.t - tg[tg.length - 1] > 40)) tg.push(s.t); });
+          me.tg = tg;
+          body.textContent = ''; body.setAttribute('data-rhythm', 'dang-go');
+          me.word = h('div', { class: 'rh-word', 'aria-live': 'off' }, 'Chuẩn bị…');
+          me.dots = tg.map(function () { return h('i', {}); });
+          me.pad = h('button', { type: 'button', class: 'rh-pad', 'data-rhythm-pad': '' }, 'Gõ');
+          me.pad.addEventListener('pointerdown', function (e) { e.preventDefault(); rhythmTap(now()); });
+          body.appendChild(me.word); body.appendChild(h('div', { class: 'rh-dots' }, me.dots)); body.appendChild(me.pad);
+          body.appendChild(h('div', { class: 'row' }, [btn('Dừng', 'ghost', function () { rhythmStop(); renderRhythm(ctx); }, { 'data-action': 'rhythm-stop' })]));
+          var end = Math.max.apply(null, tg) + 350, k = -1;
+          me.timer = g.setInterval(function () {
+            if (rhy !== me) return;
+            var n = now(), i = -1;
+            for (var j = 0; j < tg.length; j++) if (tg[j] <= n) i = j;
+            if (i !== k) { if (me.dots[k]) me.dots[k].classList.remove('now'); k = i; if (me.dots[k]) me.dots[k].classList.add('now'); }
+            if (n >= end) done(me);
+          }, 30);
+        });
+      }
+      function done(me) {
+        var r = P.pathScoreTaps(me.tg, me.taps), dur = me.sch.endMs - me.sch.startMs;
+        rhythmStop();
+        if (me.taps.length && !prog.settings.devMode) prog.recordSession({ t: Date.now(), tzOffsetMin: -new Date().getTimezoneOffset(), id: 'path:' + ctx.id + ':nhip', mode: 'tempo', bpm: bpm, ratio: r.hit, passed: r.passed, durationMs: dur, good: Math.round(r.hit * r.n), ok: 0, miss: r.n - Math.round(r.hit * r.n) });
+        if (inDaily && daily) { daily.runs++; if (r.passed) daily.ok++; }
+        body.textContent = ''; body.setAttribute('data-rhythm', r.passed ? 'dat' : 'chua');
+        var side = Math.abs(r.bias) < 25 ? 'đúng giữa nhịp' : (r.bias > 0 ? 'trễ' : 'sớm') + ' khoảng ' + Math.abs(r.bias) + ' ms';
+        body.appendChild(h('div', { class: 'result-card' }, [h('div', { class: 'pctbox' }, [h('div', { class: 'pct' }, Math.round(r.hit * 100) + '%'), h('div', { class: 'label' }, 'gõ trúng')]),
+          h('div', { class: 'rbody' }, [h('span', { class: 'verdict ' + (r.passed ? 'pass' : 'fail') }, r.passed ? 'Đạt' : 'Chưa đều'),
+            h('p', { class: 'rmsg' }, !me.taps.length ? 'Chưa thấy lần gõ nào.' : 'Bạn thường gõ ' + side + ', dao động ±' + r.spread + ' ms' + (r.passed ? '.' : r.extra > 2 ? '; gõ thừa ' + r.extra + ' lần.' : r.hit < 0.85 ? '; bỏ sót ' + (r.n - Math.round(r.hit * r.n)) + ' lần. Nghe một lượt trước rồi gõ theo.' : '. Thử gõ nhẹ và đều hơn.'))])]));
+        var nx = inDaily ? dailyNext(ctx) : null;
+        body.appendChild(h('div', { class: 'row guide-row' }, [
+          inDaily ? btn(nx ? 'Bước tiếp: ' + taskShort(nx) : 'Xong buổi', 'primary big', function () { if (nx) goDaily(ctx, nx); else renderDailyEnd(ctx); }, { 'data-action': 'path-next' }) : null,
+          btn('Gõ lại', inDaily ? 'big' : 'primary big', go, { 'data-action': 'rhythm-go' }), backB]));
+      }
+    }
+
     // ===== Task 24: "Cách phối May Piano" =====
     var phoiState = { introOpen: false, layoutOpen: false, typeText: '', grid: '8', recBpm: 60, sel: -1, msg: null, edit: 'intro', hist: {}, pk: null, newDur: 1, selBar: -1, editMsg: null, view: 'grid', redo: {}, roll: { snap: '8', len: 0.5, zoom: 1, sel: -1 }, rollPlay: null };
     var phoiOpen = null, detailOpen = null;     // bài đang mở trang phối / trang bài
     var phoiRec = null;      // { mode: 'rec' | 'tap', sch, events, taps, open: {}, bpm, timer }
     function phoiData(id) { return prog.phoi ? (prog.phoi(id) || {}) : {}; }
-    // Task 27: sửa nốt tay phải (intro: { v, notes }) không làm mất tay trái tự xếp (lh / lhMode) đã lưu
-    function withLh(old, intro) {
-      if (!intro || !old || ('lh' in intro) || !(old.lh || old.lhMode)) return intro;
-      var o = Object.assign({}, intro);
-      if (old.lh) o.lh = old.lh;
-      if (old.lhMode) o.lhMode = old.lhMode;
-      return o;
-    }
     function phoiSave(id, patch) {
       var cur = phoiData(id);
       if (patch.intro) patch = Object.assign({}, patch, { intro: withLh(cur.intro, patch.intro) });
       var d = Object.assign({}, cur, patch, { updatedAt: Date.now() });
       if (prog.setPhoi && prog.setPhoi(id, d)) scheduleBackup();
     }
-    function phoiCfg(id, kind, extra) {
-      var d = phoiData(id);
-      var cfg = Object.assign({ songId: id, kind: kind, shift: d.shift || 0, bpm: d.bpm || 72, split: d.split || '22', bossa: d.bossa || 'A', chat4: !!d.chat4, t8: d.t8 === 2 ? 2 : 1, intro: d.intro || null, layout: d.layout || null,
-        leadIn: d.leadIn !== false, lastBar: d.lastBar || '9', fingers: d.fingers || null, tech: d.tech || null, over: d.over || null }, extra || {});
-      if (extra && extra.intro) cfg.intro = withLh(d.intro, extra.intro);       // "Nghe thử" một bản nháp: vẫn dùng tay trái tự xếp đã lưu
-      return cfg;
-    }
+    function phoiCfg(id, kind, extra) { return phoiCfgOf(id, phoiData(id), kind, extra); }
     function hasIntro(id) { var d = phoiData(id); return !!(d.intro && d.intro.notes && d.intro.notes.length); }
     // mở một bài phối (màn chuẩn bị; demo: nghe thử ngay)
     function startPhoi(id, kind, extra, demoNow) {
@@ -15646,7 +16489,7 @@
       var lay = P.phoiCleanLayout(d.layout) || P.phoiDefaultLayout();
       function redraw() { if (!destroyed && view === 'phoi') renderPhoi(id); }
       root.appendChild(h('div', { class: 'arr-head' }, [
-        ibtn('back', 'Về bài hát', 'ghost small', function () { phoiStop(); renderDetail(id); }, { 'data-action': 'phoi-back' }, 'Về bài hát'),
+        ibtn('back', 'Về bài hát', 'ghost small', function () { phoiStop(); var bk = phoiFrom && findSong(phoiFrom) ? phoiFrom : id; phoiFrom = null; renderDetail(bk); }, { 'data-action': 'phoi-back' }, 'Về bài hát'),
         h('div', { class: 'ah-txt' }, [h('h1', { class: 'arr-title' }, 'Cách phối May Piano'),
           h('div', { class: 'sub' }, song.title + ' · vòng ' + P.PHOI_LOOP.join(' ') + ' (mỗi hợp âm 2 ô)')]),
         btn('Lịch sử', 'small', function () { phoiRollStopPlay(); openHistory({ song: id, name: song.title }); }, { 'data-action': 'hist-open' })
@@ -16903,7 +17746,15 @@
       if (!destroyed) renderDetail(id);
     }
 
-    if (params.songId && findSong(params.songId)) {
+    if (g.document && g.document.addEventListener) g.document.addEventListener('keydown', rhythmKey);
+    if (params.learn && params.songId && pathCtx(params.songId)) {      // Task 43: từ trang chính — vào thẳng bước đang tập
+      tab = 'hoc';
+      var lc = pathCtx(params.songId);
+      renderLearn(params.songId);
+      if (params.go === 'buoi') { if (daily && daily.id === lc.id) goDaily(lc); else startDaily(lc); }
+      else if (params.go === 'tiep') { var lt = P.pathNext(lc.plan, lc.st); if (lt) startTask(lc, lt); }
+    } else if (params.songId && findSong(params.songId)) {
+      if (params.range || typeof params.sec === 'number' || params.resumeHands || params.demo) tab = 'tuchon';
       // Task 23: "Tiếp tục" từ màn chính — mở lại đúng đoạn đã tập (và nghe thử nếu bấm ▶)
       var s0 = findSong(params.songId), es0 = effSong(s0), a0 = arrOf(params.songId);
       var sl = selFor(es0);
@@ -16921,13 +17772,26 @@
       if (params.demo === true) startSongDemo(es0, prefsOf(es0));
     } else renderList();
 
+    // Task 43: đang ở đâu, quay lại đâu — cho nút quay lại chung và nút Back của máy
+    function navOf() {
+      if (view === 'list') return { depth: 1 };
+      if (view === 'learn' || view === 'detail' || view === 'add') return { depth: 2, label: 'Bài hát', go: function () { renderList(); } };
+      var pb = root.querySelector('[data-action="melody-back"],[data-action="omr-back"],[data-action="arr-back"],[data-action="phoi-back"],[data-action="lyrmap-back"]');
+      if (pb) return { depth: 3, label: pb.getAttribute('aria-label').replace(/^Về /, '').replace(/^./, function (c) { return c.toUpperCase(); }), go: function () { pb.click(); } };
+      var ph = root.querySelector('[data-phoi-lesson-open]');
+      return { depth: 3, label: ph ? 'Bản phối' : 'Bài hát', go: function () { rhythmStop(); stopPractice(); if (ph) renderPhoi(ph.getAttribute('data-song-practice')); else if (openId && findSong(openId)) renderDetail(openId); else renderList(); } };
+    }
+    if (g.MutationObserver) { var navOb = new g.MutationObserver(function () { if (!destroyed) navSync(); }); navOb.observe(root, { childList: true }); }
+
     return {
+      nav: navOf,
       // Task 24 (kiểm thử): trạng thái thu câu Intro
       phoiRecState: function () { return phoiRec ? { mode: phoiRec.mode, playStartMs: phoiRec.origin, beatMs: phoiRec.sch.beatMs } : null; },
       onNote: function (ev, timeMs) {
         if (view === 'melody') { melodyNote(ev); return; }
         if (view === 'arrange') { arrNoteEntry(ev); return; }
         if (view === 'phoi') { if (phoiPianoKey(ev)) return; phoiRecNote(ev, timeMs); return; }
+        if (view === 'rhythm') { if (ev.type === 'on') rhythmTap(typeof timeMs === 'number' ? timeMs : now()); return; }
         if (hooks && hooks.onNote) hooks.onNote(ev, timeMs);
       },
       onConnection: function (state) {
@@ -16936,14 +17800,15 @@
         else refreshConnHint();
       },
       destroy: function () {
-        destroyed = true; stopMelPlay(); stopPractice(); omrStopRun(); omrClearSel();
+        destroyed = true; rhythmStop(); stopMelPlay(); stopPractice(); omrStopRun(); omrClearSel();
+        if (g.document && g.document.removeEventListener) g.document.removeEventListener('keydown', rhythmKey);
         if (g.document && g.document.removeEventListener) g.document.removeEventListener('keydown', phoiKbKeydown);
         if (g.document && g.document.removeEventListener) g.document.removeEventListener('visibilitychange', onMelHidden);
         if (g.removeEventListener) g.removeEventListener('pagehide', onMelHidden);
       },
       get melody() { return melState; },
       get melodyPlaying() { return melPlay ? { ev: melPlay.ev, kind: melPlay.kind, range: melPlay.range } : null; },
-      get busy() { return !!(phoiRec || melPlay || phoiState.rollPlay); },
+      get busy() { return !!(phoiRec || melPlay || phoiState.rollPlay || rhy); },
       // khôi phục từ lịch sử: khung "Sửa cách đệm" đang mở nạp lại từ dữ liệu
       onRestore: function () { if (view === 'phoi' && phoiState.techEd) phoiState.techEd.dirty = false; },
       onProgress: function () {
@@ -16951,7 +17816,7 @@
         // Task 37: máy khác vừa sửa → vẽ lại chỗ đang xem; đang gõ chữ hay có nháp chưa lưu thì để yên
         var ae = g.document && g.document.activeElement;
         if (hooks || phoiRec || melPlay || phoiState.rollPlay || (ae && root.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
-        if (view === 'detail' && detailOpen) renderDetail(detailOpen, { keepScroll: true });
+        if ((view === 'detail' || view === 'learn') && detailOpen) renderDetail(detailOpen, { keepScroll: true });
         else if (view === 'phoi' && phoiOpen && !phoiState.secEd) {
           var te = phoiState.techEd, top = sec.scrollTop;
           if (te && !te.dirty) techLoad(phoiOpen, te);
@@ -17787,9 +18652,10 @@
     // lịch tay kia (cùng lịch với nghe thử), vị trí tính theo ô (ô + phần của ô) để khớp mục tiêu runner
     function accompStart(actx) {
       accompStop();
-      if (!accompOn() || !runner) return;
+      var along = !!(params.playAlong && mode === 'tempo' && app.demoSound && typeof params.demoMelody === 'function');
+      if ((!accompOn() && !along) || !runner) return;
       var sch = P.demoSchedule(l, { bpm: bpm, split: splitPt(), startMs: 0 });
-      acc = { strikes: P.handStrikes(sch, offHand()).map(function (s0) { return { s: s0, pos: (s0.t - sch.playStartMs) / sch.barMs }; }), actx: actx, ch: demoSoundChoice(), next: 0, cur: null, barMs: sch.barMs };
+      acc = { mel: along ? params.demoMelody(sch) || [] : [], strikes: (accompOn() ? P.handStrikes(sch, offHand()) : []).map(function (s0) { return { s: s0, pos: (s0.t - sch.playStartMs) / sch.barMs }; }), actx: actx, ch: demoSoundChoice(), next: 0, cur: null, barMs: sch.barMs };
       if (mode === 'tempo') accompTempo(); else accompWait();
     }
     // theo nhịp: phát cả phần còn lại theo lưới của runner (gốc đã dời khi tiếp tục)
@@ -17797,7 +18663,8 @@
       if (!acc || !runner) return;
       var origin = runner.state.originMs, tnow = now();
       var notes = P.strikeNotes(acc.strikes.filter(function (x) { return x.s.t + origin > tnow + 15; }).map(function (x) { return x.s; }))
-        .map(function (n) { return { t: n.t + origin, off: n.off + origin, note: n.note, vel: n.vel }; });
+        .concat((acc.mel || []).filter(function (n) { return n.t + origin > tnow + 15; }))
+        .map(function (n) { return { t: n.t + origin, off: n.off + origin, note: n.note, vel: n.vel }; }).sort(function (a, b) { return a.t - b.t; });
       app.demoSound.onStatus = function () {};
       app.demoSound.start(notes, { output: acc.ch.use, audioCtx: acc.actx });
     }
@@ -17920,7 +18787,7 @@
     applySettings();
 
     function eyebrow() {
-      if (standalone) return params.eyebrow || 'Luyện tập';
+      if (standalone) return view === 'result' ? String(params.eyebrow || 'Luyện tập').replace(/ · Lần \d+\/\d+/, '') : params.eyebrow || 'Luyện tập';
       return 'Chặng ' + l.stage + ' · ' + (quick ? 'Kiểm tra nhanh' : 'Bài ' + lessonNo);
     }
     function usesBeat() { return mode === 'tempo' || clicks; }
@@ -18094,7 +18961,7 @@
       if (mel) {
         barSteps[bar] = mel.map(function (st, i) {
           var sub = st.play === 'melody' ? prettyNote(noteName(st.notes[0])) : st.play === 'notes' ? (st.notes.length > 1 ? st.notes.map(function (m) { return prettyNote(noteName(m)).replace(/-?\d+$/, ''); }).join('·') : prettyNote(noteName(st.notes[0]))) : noteLabel(st.symbol, st.play, st.notes[0]);
-          return { at: st.at, hand: st.hand, play: st.play, notes: st.notes, symbol: st.symbol, label: P.PLAY_LABELS[st.play], sub: sub,
+          return { at: st.at, hand: st.hand, play: st.play, notes: st.notes, symbol: st.symbol, label: P.PLAY_LABELS[st.play], sub: sub, bar: bar,
             idx: barStartOf(bar) + i, k: 0, fingers: fingOf(bar, i) || [], fingerText: (fingOf(bar, i) || []).join('·') };
         });
         return barSteps[bar];
@@ -18306,6 +19173,7 @@
     function renderSetup() {
       if (coachRow) { coachRow.destroy(); coachRow = null; }
       view = 'setup';
+      setFocusMode(false);
       root.classList.remove('has-song', 'demo-on');
       root.textContent = '';
       app.keyboard.clear();
@@ -18457,7 +19325,7 @@
       if (ui.overlay) ui.overlay.hidden = true;
       accompStop();
       recordRecentSetup();
-      var need = usesBeat();
+      var need = usesBeat() || !!params.playAlong;
       var p = need || accompOn() ? prepareAudio() : Promise.resolve(null);
       if (!quick && !isFlash && !standalone) { prefs[modeKey] = mode; savePrefs(prefs); }
       p.then(function (actx) {
@@ -18474,7 +19342,7 @@
         metro = new P.Metronome(actx);
         metro.onBeat = onBeat;
         beat = -1;
-        shownTotal = 0;
+        shownTotal = 0; missRun = 0; heard = 0;
         fakeHint = false;
         stopReason = null;
         clearOnResume = false;
@@ -18541,6 +19409,7 @@
     // demoMode (Task 13): cùng bố cục nhưng là phần nghe thử — chỉ có Số ngón, Âm thanh, ■ Dừng
     function buildPlay(demoMode) {
       view = demoMode ? 'demo' : 'play';
+      setFocusMode(true);
       root.classList.remove('tight', 'tighter', 'tightest', 'show-detail');
       root.classList.toggle('demo-on', !!demoMode);
       root.textContent = '';
@@ -18693,12 +19562,19 @@
       ui.shownSym = sym;
       if (ui.spellKey === key) return;
       ui.spellKey = key;
-      ui.now.textContent = asc.map(function (m) { return prettyNote(noteName(m)); }).join(' ');
+      var chordBig = l.phoi && st.symbol && !tuneBar(st.bar);
+      ui.now.textContent = chordBig ? prettyChord(st.symbol) : asc.map(function (m) { return prettyNote(noteName(m)); }).join(' ');
       ui.spell.textContent = '';
       var fing = fingersOn() && st.fingers && st.fingers.length === asc.length ? st.fingers.join('-') : '';
       ui.spell.classList.toggle('has-fing', !!fing);
-      ui.spell.appendChild(h('span', { class: 'sp-vi', 'data-solo-spell': 'L' }, 'Tay trái · ' + (st.label || '') + (st.symbol ? ' · hợp âm ' + prettyChord(st.symbol) : '')));
+      ui.spell.appendChild(h('span', { class: 'sp-vi', 'data-solo-spell': 'L' }, 'Tay trái · ' + (chordBig ? asc.map(function (m) { return prettyNote(noteName(m)); }).join(' ') : st.label || '') + (st.symbol && !chordBig ? ' · hợp âm ' + prettyChord(st.symbol) : '')));
       if (fing) ui.spell.appendChild(h('span', { class: 'sp-fing', 'data-fingers': fing }, '  ·  ngón ' + fing));
+    }
+    // Task 43: bài phối — chỉ đoạn Câu Intro mới là "theo bản nhạc" (chữ lớn là tên nốt); đoạn đệm thì chữ lớn là hợp âm
+    function tuneBar(bar) {
+      if (!l.phoi || !l.phoi.sections) return true;
+      var b = Math.max(0, bar || 0) % l.bars.length;
+      return l.phoi.kind === 'intro' || l.phoi.sections.some(function (x) { return x.kind === 'intro' && b >= x.start && b <= x.end; });
     }
     function update() {
       if (view !== 'play' || !runner) return;
@@ -18713,8 +19589,8 @@
       var mtN = melTarget();
       if (mtN) melT = { midi: mtN.midi, symbol: sym, n: mtN.notes[0] };
       var soloL = soloLStep(s);
-      if (soloL) melT = null;
-      if (ui.melTag) ui.melTag.hidden = !!soloL || (!melT && !(isPattern && s.mode === 'wait' && s.target && s.target.mel));
+      if (soloL || (melT && !tuneBar(s.mode === 'tempo' ? laneBar(s) : s.bar))) melT = null;
+      if (ui.melTag) ui.melTag.hidden = !!soloL || (!melT && !(isPattern && s.mode === 'wait' && s.target && s.target.mel && tuneBar(s.bar)));
       if (soloL) showSoloL(soloL, sym);
       else if (melT) {
         var mk = 'mel|' + melT.midi + '|' + sym;
@@ -18724,7 +19600,7 @@
           var rTop = null;
           s.group.forEach(function (gi) { var tt = runner.targets[gi]; if (tt.hand === 'R' && tt.notes) rTop = tt.notes[tt.notes.length - 1]; });
           ui.now.textContent = prettyNote(noteName(rTop !== null ? rTop : melSt.notes[0]));
-        } else ui.now.textContent = melT.n !== undefined ? prettyNote(noteName(melT.n)) : melSt ? prettyNote(noteName(melSt.notes[0])) : '♪';
+        } else ui.now.textContent = melT.n !== undefined ? prettyNote(noteName(melT.n)) : melSt ? prettyNote(noteName(melSt.notes[0])) : l.phoi && sym ? prettyChord(sym) : '♪';
         if (ui.spellKey !== mk) { ui.spellKey = mk; ui.spell.textContent = ''; ui.spell.classList.remove('has-fing'); ui.spell.appendChild(h('span', { class: 'sp-vi', 'data-mel-spell': '' }, (l.soloBars ? 'Theo bản nhạc, hai tay' : 'Giai điệu tay phải') + ' · hợp âm ' + prettyChord(sym || ''))); }
       } else ui.now.textContent = prettyChord(sym || '');
       var notes = sym && !melT && !soloL ? P.spellChord(sym) : [];
@@ -18885,7 +19761,13 @@
     }
 
     // mỗi lần runner chấm: cộng vào thống kê của lượt và thống kê tích luỹ (chưa ghi bộ nhớ ngay)
+    var heard = 0;        // số phím bạn đã bấm trong lượt (0 = đàn chưa tới app / chưa đánh)
+    var missRun = 0;      // Task 43: trượt liền mấy nốt (theo nhịp) → dừng sớm, khỏi đánh tiếp trong lúc đã lạc
     function onJudge(ev) {
+      if (params.autoStop && mode === 'tempo') {
+        missRun = ev.judgement === 'miss' ? missRun + 1 : 0;
+        if (missRun >= params.autoStop) { var rr = runner; g.setTimeout(function () { if (!destroyed && view === 'play' && runner === rr && !rr.state.done && missRun >= params.autoStop) finish(true); }, 0); }
+      }
       if (!recording) return;
       // Task 19: lượt tập riêng một tay — chỉ tính cho tay đó (và nhịp)
       if (solo()) { var se = P.soloEvent(ev); P.applyJudgement(sessStats, se); app.progress.recordJudgement(se); return; }
@@ -19146,7 +20028,7 @@
       var k = playing ? P.chordIndexAt(pos.beat, syms.length, bpb) : 0;
       var sym = syms[k];
       var nextSym = k + 1 < syms.length ? syms[k + 1] : bar + 1 < nBars ? barSymsOf(bar + 1)[0] : null;
-      if (ui.melTag) { var mtag = !!(playing && l.melodyBars && l.melodyBars[bar % l.bars.length]); if (ui.melTag.hidden === mtag) ui.melTag.hidden = !mtag; }
+      if (ui.melTag) { var mtag = !!(playing && l.melodyBars && l.melodyBars[bar % l.bars.length] && tuneBar(bar)); if (ui.melTag.hidden === mtag) ui.melTag.hidden = !mtag; }
       var dsl = null;
       if (soloD() && hands === 'L') {
         for (var di = playing ? pos.strike : -1; di >= 0; di--) if (sch.strikes[di].hand === 'L') { dsl = sch.strikes[di]; break; }
@@ -19252,7 +20134,7 @@
     }
 
     // ---------- kết quả ----------
-    function finish() {
+    function finish(stuck) {
       if (metro) metro.stop();
       stopLoop();
       releaseWake();
@@ -19260,8 +20142,8 @@
       var t = runner.tally;
       // R27: bài điệu cần đạt ở cả tổng lẫn từng tay
       var verdict = runner.verdict();
-      var passed = verdict.passed;
-      var stars = verdict.stars;
+      var passed = verdict.passed && !stuck;
+      var stars = stuck ? 0 : verdict.stars;
       accompStop();
       var soloRun = solo() && !locked;
       if (soloRun) { /* Task 19: tập riêng một tay — không ghi sao, không mở khoá */ }
@@ -19284,23 +20166,32 @@
       if (typeof params.onResult === 'function' && !soloRun) {
         try { params.onResult({ passed: passed, stars: stars, tally: t }); } catch (e) { if (g.console) g.console.warn(e); }
       }
-      renderResult(t, passed, stars, hints, verdict);
+      var guide = null;      // Task 43: lộ trình — nơi mở bài cho biết bước tiếp theo
+      if (typeof params.onRun === 'function') {
+        try { guide = params.onRun({ passed: passed, stuck: !!stuck, idle: heard === 0, ratio: t.ratio(), tally: t, verdict: verdict, hands: solo() ? hands : 'both', mode: mode, bpm: bpm }); } catch (e) { if (g.console) g.console.warn(e); }
+      }
+      renderResult(t, passed, stars, hints, verdict, guide);
     }
 
-    function renderResult(t, passed, stars, hints, verdict) {
+    function renderResult(t, passed, stars, hints, verdict, guide) {
+      setFocusMode(false);
       hints = hints || [];
       root.classList.remove('has-song', 'tight', 'tighter', 'tightest', 'show-detail', 'demo-on');
       root.textContent = '';
       app.keyboard.clear();
       app.setKeyboardVisible(false);   // C-4: không che nút của thẻ kết quả
       var pct = Math.round(t.ratio() * 100);
-      var need = Math.round(l.pass * 100);
+      var need = Math.round((typeof l.pass === 'number' ? l.pass : 0.85) * 100);
       root.appendChild(h('div', {}, [h('div', { class: 'eyebrow' }, eyebrow()), h('h1', { class: 'hero' }, l.title)]));
       var msg;
       var buttons = [];
       var home = function () { showScreen('home', { stage: l.stage }); };
       var soloRes = solo() && !locked;
-      if (soloRes) {
+      if (guide) {
+        msg = guide.msg;
+        (guide.buttons || []).forEach(function (b) { buttons.push(btn(b.label, b.cls || 'big', b.again ? function () { begin(); } : b.go, { 'data-action': b.action })); });
+        buttons.push(btn(params.exitLabel || 'Quay lại', 'big ghost', exit, { 'data-action': 'home' }));
+      } else if (soloRes) {
         // Task 19: tập riêng một tay — kết quả riêng, không sao; đạt thì mời ghép hai tay
         var hn = hands === 'R' ? 'Tay phải' : 'Tay trái';
         msg = passed ? hn + ' đạt ' + pct + '%. Tập riêng một tay không tính sao — ghép hai tay để qua bài.'
@@ -19351,11 +20242,11 @@
         h('div', { class: 'pctbox' }, [h('div', { class: 'pct' }, pct + '%'), h('div', { class: 'label' }, 'chính xác')]),
         h('div', { class: 'rbody' }, [
           h('div', { class: 'row' }, [
-            h('span', { class: 'verdict ' + (passed ? 'pass' : 'fail') }, [passed ? h('span', { class: 'check' }) : h('span', { class: 'x' }, '×'), passed ? 'Đạt' : 'Chưa đạt']),
-            quick || soloRes || (standalone && !params.showStars) ? null : starsEl(stars)
+            h('span', { class: 'verdict ' + (passed ? 'pass' : 'fail') }, [passed ? h('span', { class: 'check' }) : h('span', { class: 'x' }, '×'), passed ? 'Đạt' : guide && guide.stuck ? 'Dừng lại' : 'Chưa đạt']),
+            guide || quick || soloRes || (standalone && !params.showStars) ? null : starsEl(stars)
           ]),
           h('div', { class: 'counts' }, [chip('good', t.good), chip('ok', t.ok), chip('miss', t.miss)]),
-          handNote ? h('p', { class: 'rmsg hand-note', 'data-hand-note': verdict.failedHand }, handNote) : null,
+          handNote && !guide ? h('p', { class: 'rmsg hand-note', 'data-hand-note': verdict.failedHand }, handNote) : null,
           h('p', { class: 'rmsg' }, msg),
           params.resultNote ? h('p', { class: 'rnote', 'data-result-note': '' }, params.resultNote) : null,
           hints.length ? h('ul', { class: 'rhints', 'data-hints': '', 'aria-label': 'Gợi ý từ lượt vừa tập' }, hints.map(function (x) {
@@ -19364,8 +20255,8 @@
           recording ? null : h('p', { class: 'rnote dev', 'data-nostats': '' }, 'Chế độ thử: không ghi thống kê')
         ])
       ]));
-      if (!quick) buttons.push(ibtn('play', 'Nghe thử lại', 'big', function () { startDemo(); }, { 'data-action': 'demo-again' }, 'Nghe thử lại'));   // Task 13
-      root.appendChild(h('div', { class: 'row' }, buttons));
+      if (!quick && !(guide && guide.noDemo)) buttons.push(ibtn('play', 'Nghe thử lại', 'big', function () { startDemo(); }, { 'data-action': 'demo-again' }, 'Nghe thử lại'));   // Task 13
+      root.appendChild(h('div', { class: 'row' + (guide ? ' guide-row' : '') }, buttons));
       // Task 12: ôn tập lý thuyết sau mỗi bài giáo trình (đạt hay chưa đạt); không đổi sao / mở khoá
       quizRef = null;
       if (!standalone && !quick && P.lessonQuiz && P.topicsForLesson(l.id).length) {
@@ -19374,7 +20265,8 @@
         root.appendChild(quizRef.el);
       }
       // Claude: hỏi về lượt này (khi có) và sao chép báo cáo (trong "Thêm…")
-      if (coachRow) coachRow.destroy();
+      if (coachRow) { coachRow.destroy(); coachRow = null; }
+      if (guide) return;      // lộ trình: một việc tiếp theo là đủ
       var sessInfo = { title: l.title, id: statsId(), mode: mode, bpm: bpm, ratio: t.ratio(), passed: passed,
         good: t.good, ok: t.ok, miss: t.miss, hints: hints, stats: sessStats };
       coachRow = coachPanel({ getReport: function () { return makeReport(sessInfo); }, askLabel: 'Hỏi Claude về lượt này', askCls: '',
@@ -19396,6 +20288,7 @@
           if (ev.type === 'on' && !fakeHint) { fakeHint = true; update(); }
           return;
         }
+        if (ev.type === 'on') heard++;
         runner.onNote(ev, typeof timeMs === 'number' ? timeMs : ev.timeMs);
       },
       onConnection: function (state) {
@@ -19412,6 +20305,7 @@
       onCoach: function () { if (coachRow && view === 'result') coachRow.refresh(); },
       destroy: function () {
         destroyed = true;
+        setFocusMode(false);
         accompStop();
         stopDemo();
         if (coachRow) { coachRow.destroy(); coachRow = null; }
@@ -19624,6 +20518,8 @@
       return false;
     });
   }
+  // đang đánh / đang nghe: giấu thanh trang cho khỏi rối (chỉ còn nút Thoát của bài)
+  function setFocusMode(on) { try { g.document.body.classList.toggle('focus', !!on); } catch (e) { /* bỏ qua */ } }
   function screenRefresh() {
     var inst = app.current && app.current.instance;
     if (inst && typeof inst.onProgress === 'function') { try { inst.onProgress(); } catch (e) { if (g.console) g.console.warn(e); } }
@@ -20459,7 +21355,8 @@
     };
   }
 
-  registerScreen('home', homeScreen, { keyboard: false });
+  registerScreen('home', todayScreen, { keyboard: false });
+  registerScreen('course', homeScreen, { keyboard: false });
   registerScreen('lesson', lessonScreen);
   registerScreen('song', songScreen, { keyboard: false });
   registerScreen('settings', settingsScreen, { keyboard: false });
@@ -20484,10 +21381,7 @@
     refs.dock = d.getElementById('kbd-dock');
     refs.sections = {};
     refs.back = d.getElementById('btn-back');
-    refs.settingsBtn = d.getElementById('btn-settings');
     refs.syncBtn = d.getElementById('btn-sync');
-    refs.insightsBtn = d.getElementById('btn-insights');
-    refs.theoryBtn = d.getElementById('btn-theory');
     refs.connectBtn = d.getElementById('btn-connect');
     refs.conn = d.getElementById('conn');
     refs.connName = refs.conn.querySelector('.name');
@@ -20543,14 +21437,14 @@
     app.keyboard.onPress = function (m) { app.input([0x90, m, 80], now(), 'virtual'); };
     app.keyboard.onRelease = function (m) { app.input([0x80, m, 0], now(), 'virtual'); };
 
-    refs.back.addEventListener('click', function () { showScreen('home'); });
-    refs.settingsBtn.addEventListener('click', function () { showScreen('settings'); });
+    refs.back.addEventListener('click', navBack);
+    refs.tabs = Array.prototype.slice.call(d.querySelectorAll('#tabs [data-tab]'));
+    refs.tabs.forEach(function (b) { b.addEventListener('click', function () { showScreen(b.getAttribute('data-tab')); }); });
+    try { d.body.classList.toggle('old-pages', g.localStorage.getItem('pdh.songtab') === 'tuchon'); } catch (e) { /* bỏ qua */ }
     if (refs.syncBtn) refs.syncBtn.addEventListener('click', function () { syncNow(); });
     syncRefreshUi();
     syncStart();
     verStart();
-    if (refs.insightsBtn) refs.insightsBtn.addEventListener('click', function () { showScreen('insights'); });
-    if (refs.theoryBtn) refs.theoryBtn.addEventListener('click', function () { showScreen('theory'); });
     refs.connectBtn.addEventListener('click', function () { app.connect(); });
     if (refs.devBtn) refs.devBtn.addEventListener('click', function () { showScreen('settings'); });
     // mất focus / ẩn trang: nhả mọi phím màn hình để không kẹt nốt
@@ -20563,7 +21457,7 @@
     installIconTips(d, g);   // Task 17: chạm giữ nút biểu tượng → hiện tên
     refreshTopbar();
     // D-S5: mở thẳng màn không cần tham số theo hash (trang chính, bài hát, tiến độ, cài đặt, lý thuyết)
-    var start = ROUTE_SCREEN[hashName()];
+    var start = ROUTE_SCREEN[routeBase(hashName())];
     showScreen(start && start !== 'lesson' ? start : 'home');
     g.addEventListener('hashchange', onHashChange);
     // Claude (chỉ khi trang chạy trong Claude): không chờ, không hiện gì cho tới khi claude.use(...) trả về namespace
