@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="app-build" content="61b6475" data-at="1798193516196">
+<meta name="app-build" content="e628242" data-at="1798197347289">
 <title>Piano Đệm Hát</title>
 <style>
   :root {
@@ -1186,6 +1186,12 @@
   .td-conn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 12px; background: var(--warn-bg); font-size: 18px; }
   .td-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(270px, 1fr); gap: 14px; align-items: start; }
   .td-title { font-size: 34px; line-height: 1.12; margin: 0; } .td-next { font-size: 20px; margin: 0; }
+  .pdots b { width: 2px; height: 12px; background: var(--line); margin: 0 3px; }
+  .pmodes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .pmode { display: grid; gap: 4px; padding: 12px 16px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; } .pmode b { font-size: 21px; } .pmode > span { font-size: 16px; color: var(--text-dim); } .pmode[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-3); } .pmode[aria-pressed="true"] b { color: var(--accent); } .pmode[aria-pressed="true"] .pbar { background: var(--surface); } .pm-p { display: flex; align-items: center; gap: 10px; } .pm-p .pbar { height: 8px; }
+  .mode-tag { display: inline-block; padding: 1px 10px; border-radius: 10px; background: var(--surface-3); font-size: 16px; font-weight: 600; }
+  .nx-bpm { margin-top: 8px; } .nx-bpm b { font-size: 20px; min-width: 84px; text-align: center; }
+  .ladders { display: flex; flex-direction: column; gap: 8px; } .plrow { display: grid; grid-template-columns: 118px repeat(4, 1fr); gap: 8px; align-items: stretch; opacity: .62; } .plrow.on { opacity: 1; } .plrow .plname { align-self: center; font-size: 16px; font-weight: 700; line-height: 1.2; } .plrow .rung { min-height: 58px; justify-content: center; }
+  .bigf { display: inline-flex; align-items: baseline; gap: 8px; margin-right: 26px; white-space: nowrap; } .bigf b { font-size: 68px; line-height: 1; } .bigf.many b { font-size: 50px; } .bigf small { font-size: 18px; font-weight: 700; } .bigf em { font-style: normal; font-size: 22px; font-weight: 700; color: var(--text-dim); } .bigf.L b, .bigf.L small { color: var(--hand-l); } .bigf.R b, .bigf.R small { color: var(--hand-r); }
   .td-units { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .tu { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 2px solid transparent; } .tu.now { border-color: var(--accent); }
   .tu .tn { grid-column: 1 / -1; font-size: 18px; font-weight: 700; } .tu .ts { font-size: 16px; color: var(--text-dim); } .tu.done .ts { color: var(--ok); } .tu.more { display: flex; align-items: center; color: var(--accent); font-size: 17px; font-weight: 600; }
@@ -1212,8 +1218,8 @@
   .rh-dots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 720px; } .rh-dots i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--text-dim); } .rh-dots i.good { background: var(--ok); border-color: var(--ok); } .rh-dots i.off { background: var(--accent); border-color: var(--accent); } .rh-dots i.now { transform: scale(1.3); }
   .rh-pad { width: min(420px, 80vw); height: min(260px, 34vh); border-radius: 28px; border: 3px solid var(--accent); background: var(--surface-2); color: var(--text); font: inherit; font-size: 44px; font-weight: 800; touch-action: manipulation; cursor: pointer; } .rh-pad.hit { animation: rhhit .18s; } @keyframes rhhit { from { background: var(--accent); } to { background: var(--surface-2); } }
   @media (max-width: 1100px) { #tabs button { padding: 0 10px; font-size: 17px; } #conn .name { display: none; } .td-title { font-size: 30px; } }
-  @media (max-width: 900px) { .td-grid { grid-template-columns: 1fr; } .learn-head, .next-card { flex-direction: column; align-items: stretch; } .nx-act .row { justify-content: flex-start; } .rung { padding: 8px 2px; } .rung span { font-size: 15px; } #btn-back .bk { display: none; } }
-  @media (max-width: 720px) { .song-list { grid-template-columns: 1fr; } #topbar { flex-wrap: wrap; } #tabs { order: 5; width: 100%; justify-content: space-between; } #tabs button { padding: 0 4px; font-size: 16px; } .td-units { grid-template-columns: 1fr; } .ladder { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 900px) { .plrow { grid-template-columns: 84px repeat(4, 1fr); } .plrow .plname { font-size: 14px; } .bigf { margin-right: 10px; gap: 4px; } .bigf b { font-size: 44px; } .bigf.many b { font-size: 30px; } .bigf small { font-size: 14px; } .bigf em { display: none; } .td-grid { grid-template-columns: 1fr; } .learn-head, .next-card { flex-direction: column; align-items: stretch; } .nx-act .row { justify-content: flex-start; } .rung { padding: 8px 2px; } .rung span { font-size: 15px; } #btn-back .bk { display: none; } }
+  @media (max-width: 720px) { .song-list { grid-template-columns: 1fr; } #topbar { flex-wrap: wrap; } #tabs { order: 5; width: 100%; justify-content: space-between; } #tabs button { padding: 0 4px; font-size: 16px; } .td-units { grid-template-columns: 1fr; } .plrow { grid-template-columns: repeat(4, 1fr); } .plrow .plname { grid-column: 1 / -1; } .pmodes { grid-template-columns: 1fr; } }
   @media (max-width: 900px) { .nowbox .sp-vi[data-mel-spell] { display: none; } }
   @media (max-height: 640px) { .rung { min-height: 60px; } .pchip { min-height: 54px; } .next-card { padding: 12px 16px; } }
 </style>
@@ -3196,7 +3202,7 @@
 (function () {
   'use strict';
   var g = typeof window !== 'undefined' ? window : globalThis;
-  var PASS = 0.9, MIN_BPM = 40, STEP_BPM = 6, DAY = 86400000;
+  var PASS = 0.9, MIN_BPM = 30, STEP_BPM = 6, DAY = 86400000;
   var REVIEW_DAYS = [1, 3, 7, 14, 30];
   function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   function isNum(x) { return typeof x === 'number' && isFinite(x); }
@@ -3231,8 +3237,15 @@
   function unitOf(plan, key) { return plan.units.filter(function (u) { return u.key === key; })[0] || null; }
 
   // ---- Bậc ----
-  var RUNGS = { 1: 'Tay trái', 2: 'Tay phải', 3: 'Hai tay, app chờ', 4: 'Hai tay, chậm theo nhịp', 5: 'Hai tay, lên đủ tốc độ' };
-  function baseBpm(bpm) { return Math.max(MIN_BPM, Math.round(bpm * 0.7)); }
+  // Task 46: hai chế độ, mỗi chế độ một lộ trình riêng cho từng kiểu đánh:
+  //   'n' Đúng nốt, đúng ngón — app chờ, không tính nhịp: 1 trái · 2 phải · 3 hai tay
+  //   't' Đúng nhịp — có tiếng đếm, bắt đầu chậm:          1 trái · 2 phải · 4 hai tay chậm · 5 lên đủ tốc độ
+  // Trạng thái 't' giữ khoá cũ (bản app trước đọc được); 'n' ở khoá '<kiểu>:n'. st.m: chế độ đang chọn.
+  var RUNGS = { 1: 'Tay trái', 2: 'Tay phải', 3: 'Ghép hai tay', 4: 'Hai tay chậm', 5: 'Hai tay, lên đủ tốc độ' };
+  var ORDER = { n: [1, 2, 3], t: [1, 2, 4, 5] };
+  function modeOf(st) { return st && st.m === 't' ? 't' : 'n'; }
+  function keyOf(u, tr) { return tr === 'n' ? u.key + ':n' : u.key; }
+  function baseBpm(bpm) { return Math.max(MIN_BPM, Math.round(bpm * 0.6)); }
   function ramp(bpm) { var b = baseBpm(bpm); return [0.27, 0.55, 0.82, 1].map(function (k) { return Math.round(b + (bpm - b) * k); }); }
   function halves(n) { return n > 4 ? [[0, 3], [4, n - 1], [0, n - 1]] : [[0, n - 1]]; }
   function pieces(n) {
@@ -3247,13 +3260,19 @@
     if (r === 5) return ramp(bpm).map(function (b) { return { from: 0, to: n - 1, bpm: b, full: true, once: true }; });
     return sp.map(function (x) { return { from: x[0], to: x[1], bpm: base, full: x[0] === 0 && x[1] === n - 1 }; });
   }
-  function rungOk(u, r) { return !(r === 1 && !u.hasL) && !(r === 2 && !u.hasR) && !(r === 3 && (!u.hasL || !u.hasR)); }
-  function firstRung(u, r) { while (r <= 5 && !rungOk(u, r)) r++; return r; }
+  function rungOk(u, r, tr) { return ORDER[tr].indexOf(r) >= 0 && !(r === 1 && !u.hasL) && !(r === 2 && !u.hasR) && !(r === 3 && (!u.hasL || !u.hasR)); }
+  function firstRung(u, r, tr) { while (r <= 5 && !rungOk(u, r, tr)) r++; return r; }
 
   function freshUnit() { return { r: 1, s: 0, ok: 0, bad: 0, slow: 0, at: 0 }; }
-  function unitState(st, u) {
-    var x = st && st.u && isObj(st.u[u.key]) ? st.u[u.key] : freshUnit();
-    var r = firstRung(u, x.r);
+  function unitState(st, u, tr) {
+    tr = tr || 't';
+    var k = keyOf(u, tr), x = st && st.u && isObj(st.u[k]) ? st.u[k] : null;
+    if (!x && tr === 'n') {      // chưa có: suy từ lộ trình cũ (đã theo nhịp được tới đâu thì nốt đã thuộc tới đó)
+      var o = st && st.u && isObj(st.u[u.key]) ? st.u[u.key] : null;
+      x = Object.assign(freshUnit(), o && o.r > 1 ? { r: o.r >= 4 ? 6 : o.r, at: o.at } : {});
+    }
+    x = x || freshUnit();
+    var r = firstRung(u, x.r, tr);
     return Object.assign({}, x, r !== x.r ? { r: r, s: 0 } : {});
   }
   function isDone(x) { return x.r > 5; }
@@ -3261,12 +3280,13 @@
   // việc cần làm ở một kiểu: { kind: 'hoc', unit, rung, step, steps, hands, mode, bpm, from, to (ô của bài), repeat, need, got, full }
   function unitTask(plan, u, x, opts) {
     opts = opts || {};
+    var tr = opts.tr || 't';
     if (isDone(x)) return null;
     var steps = stepsOf(u, x.r, plan.bpm), i = opts.full ? steps.length - 1 : Math.min(x.s, steps.length - 1), s = steps[i];
-    var bars = s.to - s.from + 1, mode = x.r === 3 ? 'wait' : 'tempo';
-    return { kind: 'hoc', unit: u.key, name: u.name, rung: x.r, step: i, steps: steps.length, hands: x.r === 1 ? 'L' : x.r === 2 ? 'R' : 'both', mode: mode,
+    var bars = s.to - s.from + 1, mode = tr === 'n' ? 'wait' : 'tempo';
+    return { kind: 'hoc', tr: tr, unit: u.key, name: u.name, rung: x.r, step: i, steps: steps.length, hands: x.r === 1 ? 'L' : x.r === 2 ? 'R' : 'both', mode: mode,
       bpm: Math.max(MIN_BPM, s.bpm - (x.slow || 0) * STEP_BPM), target: s.bpm, from: u.start + s.from, to: u.start + s.to, repeat: bars <= 4 ? 2 : 1,
-      need: s.full && !s.once ? 2 : 1, got: x.ok || 0, full: !!s.full, jump: !!opts.full, pass: PASS };
+      need: s.full && !s.once && !(tr === 'n' && x.r < 3) ? 2 : 1, got: x.ok || 0, full: !!s.full, jump: !!opts.full, pass: PASS };
   }
   // kết quả một lượt → { x (trạng thái mới), ev: 'step' | 'again' | 'rung' | 'done' | 'retry' | 'slower' | 'smaller' }
   function applyUnit(plan, u, x0, task, res, now) {
@@ -3274,7 +3294,7 @@
     x.best = Math.max(x0.best || 0, Math.round((res.ratio || 0) * 100));
     if (task.jump) {      // "thử cả đoạn": đạt là qua luôn bậc này; chưa đạt thì quay lại học mẩu, không phạt
       if (!res.passed) { x.ok = 0; return { x: x, ev: 'retry' }; }
-      return nextRung(u, x, now);
+      return nextRung(u, x, now, task.tr);
     }
     if (res.passed) {
       x.bad = 0;
@@ -3283,7 +3303,7 @@
       if (x.ok < task.need) return { x: x, ev: 'again' };
       x.ok = 0;
       if (task.step + 1 < task.steps) { x.s = task.step + 1; return { x: x, ev: 'step' }; }
-      return nextRung(u, x, now);
+      return nextRung(u, x, now, task.tr);
     }
     x.ok = 0; x.bad = (x0.bad || 0) + 1; ev = 'retry';
     if (x.bad >= 2) {
@@ -3293,8 +3313,8 @@
     }
     return { x: x, ev: ev };
   }
-  function nextRung(u, x, now) {
-    x.r = firstRung(u, x.r + 1); x.s = 0; x.ok = 0; x.bad = 0; x.slow = 0;
+  function nextRung(u, x, now, tr) {
+    x.r = firstRung(u, x.r + 1, tr || 't'); x.s = 0; x.ok = 0; x.bad = 0; x.slow = 0;
     if (isDone(x)) { x.done = now; x.rev = 0; x.revAt = now; return { x: x, ev: 'done' }; }
     return { x: x, ev: 'rung' };
   }
@@ -3312,15 +3332,22 @@
   }
   function unitDoneSoFar(plan, st, key, r) { var u = unitOf(plan, key); return !!u && unitState(st, u).r > r; }
   function joinTask(plan, j) {
-    return { kind: 'noi', join: j.key, name: j.name, hands: 'both', mode: 'tempo', bpm: ramp(plan.bpm)[1], from: j.from, to: j.to, repeat: 2, need: 1, got: 0, pass: PASS };
+    return { kind: 'noi', join: j.key, name: j.name, hands: 'both', mode: 'tempo', tr: 't', bpm: ramp(plan.bpm)[1], from: j.from, to: j.to, repeat: 2, need: 1, got: 0, pass: PASS };
   }
   function wholeTask(plan, st) {
     var w = st && isObj(st.w) ? st.w.n || 0 : 0;
     if (w >= 2) return null;
-    return { kind: 'cabai', name: 'Cả bài', hands: 'both', mode: 'tempo', bpm: w ? plan.bpm : ramp(plan.bpm)[1], from: null, to: null, repeat: 1, need: 1, got: 0, step: w, steps: 2, pass: 0.85 };
+    return { kind: 'cabai', name: 'Cả bài', tr: 't', hands: 'both', mode: 'tempo', bpm: w ? plan.bpm : ramp(plan.bpm)[1], from: null, to: null, repeat: 1, need: 1, got: 0, step: w, steps: 2, pass: 0.85 };
   }
   // việc tiếp theo của bài: kiểu đang học dở → mối nối đã đủ điều kiện → kiểu chưa học kế tiếp → cả bài → ôn
-  function nextTask(plan, st) {
+  function nextTask(plan, st, m) {
+    m = m || modeOf(st);
+    if (m === 'n') {      // đúng nốt: học hết nốt các kiểu đánh, rồi đi cả bài một lượt không cần nhịp
+      var cn = st && st.cur ? unitOf(plan, st.cur) : null, ls = (cn ? [cn] : []).concat(plan.units);
+      for (var k = 0; k < ls.length; k++) { var xn = unitState(st, ls[k], 'n'); if (!isDone(xn)) return unitTask(plan, ls[k], xn, { tr: 'n' }); }
+      if (st && st.j && st.j['cabai:n']) return null;
+      return { kind: 'cabai', name: 'Cả bài', tr: 'n', hands: 'both', mode: 'wait', bpm: plan.bpm, from: null, to: null, repeat: 1, need: 1, got: 0, step: 0, steps: 1, pass: 0.85 };
+    }
     var cur = st && st.cur ? unitOf(plan, st.cur) : null;
     if (cur && !isDone(unitState(st, cur))) return unitTask(plan, cur, unitState(st, cur));
     var js = joinsOf(plan).filter(function (j) { return !(st && st.j && st.j[j.key]) && unitDoneSoFar(plan, st, j.a, 5) && unitDoneSoFar(plan, st, j.b, 5); });
@@ -3334,18 +3361,20 @@
       .map(function (o) { o.due = (o.x.revAt || o.x.done || 0) + REVIEW_DAYS[Math.min(REVIEW_DAYS.length - 1, o.x.rev || 0)] * DAY; return o; });
     var l = list.filter(function (o) { return any || o.due <= now; }).sort(function (a, b) { return a.due - b.due; })[0];
     if (!l) return null;
-    return { kind: 'on', unit: l.u.key, name: l.u.name, hands: 'both', mode: 'tempo', bpm: plan.bpm, from: l.u.start, to: l.u.start + l.u.bars - 1, repeat: 1, need: 1, got: 0, pass: 0.85, due: l.due <= now };
+    return { kind: 'on', tr: 't', unit: l.u.key, name: l.u.name, hands: 'both', mode: 'tempo', bpm: plan.bpm, from: l.u.start, to: l.u.start + l.u.bars - 1, repeat: 1, need: 1, got: 0, pass: 0.85, due: l.due <= now };
   }
   function applyTask(plan, st0, task, res, now) {
     var st = { u: Object.assign({}, st0 && st0.u), j: Object.assign({}, st0 && st0.j), at: now };
     if (st0 && st0.w) st.w = st0.w;
     if (st0 && st0.cur) st.cur = st0.cur;
+    if (st0 && st0.m) st.m = st0.m;
     var ev = 'none';
     if (task.kind === 'hoc') {
-      var u = unitOf(plan, task.unit), r = applyUnit(plan, u, unitState(st0, u), task, res, now);
-      st.u[u.key] = r.x; ev = r.ev;
+      var u = unitOf(plan, task.unit), r = applyUnit(plan, u, unitState(st0, u, task.tr), task, res, now);
+      st.u[keyOf(u, task.tr || 't')] = r.x; ev = r.ev;
       if (ev === 'done') delete st.cur; else st.cur = u.key;
     } else if (task.kind === 'noi') { ev = res.passed ? 'done' : 'retry'; if (res.passed) st.j[task.join] = now; }
+    else if (task.kind === 'cabai' && task.tr === 'n') { ev = res.passed ? 'done' : 'retry'; if (res.passed) st.j['cabai:n'] = now; }
     else if (task.kind === 'cabai') { ev = res.passed ? 'done' : 'retry'; if (res.passed) st.w = { n: ((st.w && st.w.n) || 0) + 1, at: now }; }
     else if (task.kind === 'on') {
       var uo = unitOf(plan, task.unit), x = Object.assign({}, unitState(st0, uo), { at: now, last: now, revAt: now });
@@ -3356,27 +3385,38 @@
     return { st: st, ev: ev };
   }
   // tự chọn bậc / kiểu
-  function setRung(plan, st0, key, r, now) {
-    var st = Object.assign({}, st0, { u: Object.assign({}, st0 && st0.u), at: now, cur: key }), u = unitOf(plan, key);
-    var x = unitState(st0, u);
-    st.u[key] = Object.assign({}, x, { r: firstRung(u, r), s: 0, ok: 0, bad: 0, slow: 0, at: now });
+  function setMode(st0, m, now, key) { var st = Object.assign({ u: {}, j: {} }, st0, { m: m === 't' ? 't' : 'n', at: now }); if (key) st.cur = key; return st; }
+  function setRung(plan, st0, key, r, now, tr) {
+    tr = tr || 't';
+    var st = Object.assign({}, st0, { u: Object.assign({}, st0 && st0.u), at: now, cur: key, m: tr }), u = unitOf(plan, key);
+    var x = unitState(st0, u, tr);
+    st.u[keyOf(u, tr)] = Object.assign({}, x, { r: firstRung(u, r, tr), s: 0, ok: 0, bad: 0, slow: 0, at: now });
     return st;
   }
 
   // ---- Tiến trình để hiển thị ----
-  function unitPct(plan, u, x) {
+  // chỉnh tốc độ của việc đang tập (chế độ Đúng nhịp): d = +1 chậm hơn, −1 nhanh lại
+  function setSlow(plan, st0, key, d, now) {
+    var st = Object.assign({}, st0, { u: Object.assign({}, st0 && st0.u), at: now, cur: key }), u = unitOf(plan, key), x = unitState(st0, u, 't');
+    st.u[key] = Object.assign({}, x, { slow: Math.max(0, Math.min(12, (x.slow || 0) + d)), ok: 0, bad: 0, at: now });
+    return st;
+  }
+  function unitPct(plan, u, x, tr) {
     if (isDone(x)) return 100;
-    var rs = [1, 2, 3, 4, 5].filter(function (r) { return rungOk(u, r); }), i = rs.indexOf(x.r), n = stepsOf(u, x.r, plan.bpm).length;
+    var rs = ORDER[tr].filter(function (r) { return rungOk(u, r, tr); }), i = rs.indexOf(x.r), n = stepsOf(u, x.r, plan.bpm).length;
     return Math.round((i + Math.min(x.s, n) / n) / rs.length * 100);
   }
   function summary(plan, st) {
     var units = plan.units.map(function (u) {
-      var x = unitState(st, u);
-      return { key: u.key, name: u.name, secs: u.secs, at: u.at, start: u.start, bars: u.bars, rung: Math.min(5, x.r), done: isDone(x), pct: unitPct(plan, u, x), dots: [1, 2, 3, 4, 5].map(function (r) { return x.r > r ? 2 : x.r === r && x.at ? 1 : 0; }), last: x.last || 0 };
+      var x = unitState(st, u, 't'), n = unitState(st, u, 'n'), pn = unitPct(plan, u, n, 'n'), pt = unitPct(plan, u, x, 't');
+      var dots = function (y, tr) { return ORDER[tr].map(function (r) { return y.r > r ? 2 : y.r === r && y.at ? 1 : 0; }); };
+      return { key: u.key, name: u.name, secs: u.secs, at: u.at, start: u.start, bars: u.bars, notes: isDone(n), done: isDone(x) && isDone(n), pctN: pn, pctT: pt, pct: Math.round((pn + pt) / 2),
+        dotsN: dots(n, 'n'), dotsT: dots(x, 't'), last: Math.max(x.last || 0, n.last || 0) };
     });
     var js = joinsOf(plan), jd = js.filter(function (j) { return st && st.j && st.j[j.key]; }).length, w = st && st.w ? Math.min(2, st.w.n || 0) : 0;
     var mean = units.length ? units.reduce(function (a, u) { return a + u.pct; }, 0) / units.length : 0;
-    return { units: units, joins: { done: jd, total: js.length }, whole: w, started: !!(st && st.at), pct: Math.round(mean * 0.8 + (js.length ? jd / js.length * 10 : mean / 10) + w * 5),
+    var avg = function (k) { return units.length ? Math.round(units.reduce(function (a, u) { return a + u[k]; }, 0) / units.length) : 0; };
+    return { mode: modeOf(st), pctN: avg('pctN'), pctT: avg('pctT'), wholeN: !!(st && st.j && st.j['cabai:n']), units: units, joins: { done: jd, total: js.length }, whole: w, started: !!(st && st.at), pct: Math.round(mean * 0.8 + (js.length ? jd / js.length * 10 : mean / 10) + w * 5),
       doneUnits: units.filter(function (u) { return u.done; }).length, last: units.reduce(function (a, u) { return Math.max(a, u.last); }, 0) };
   }
 
@@ -3386,9 +3426,10 @@
     plan.units.forEach(function (u) {
       var id = idOf(u.key); if (!id) return;
       function ok(sfx, mode) { return (sessions || []).some(function (s) { return s.id === id + sfx && s.passed === true && (!mode || s.mode === mode); }); }
-      var r = 1;
-      if (ok(':LH', 'tempo')) r = ok(':RH', 'tempo') ? (ok('', 'tempo') ? 5 : ok('', 'wait') ? 4 : 3) : 2;
-      if (r > 1) { any = true; var l = (sessions || []).filter(function (s) { return String(s.id).indexOf(id) === 0; }).reduce(function (a, s) { return Math.max(a, s.t || 0); }, 0); st.u[u.key] = Object.assign(freshUnit(), { r: r, at: now, last: l || now }); if (!st.cur) st.cur = u.key; }
+      var r = 1, rn = 1;
+      if (ok(':LH', 'tempo')) r = ok(':RH', 'tempo') ? (ok('', 'tempo') ? 5 : 4) : 2;
+      if (ok('', 'wait') || ok('', 'tempo')) rn = 6; else if (ok(':LH')) rn = ok(':RH') ? 3 : 2;
+      if (r > 1 || rn > 1) { any = true; var l = (sessions || []).filter(function (s) { return String(s.id).indexOf(id) === 0; }).reduce(function (a, s) { return Math.max(a, s.t || 0); }, 0); st.u[u.key] = Object.assign(freshUnit(), { r: r, at: now, last: l || now }); st.u[keyOf(u, 'n')] = Object.assign(freshUnit(), { r: rn, at: now, last: l || now }); if (!st.cur) st.cur = u.key; }
     });
     return any ? st : null;
   }
@@ -3438,8 +3479,9 @@
   function cleanPath(raw) {
     if (!isObj(raw)) return null;
     var out = { u: {}, j: {}, at: isNum(raw.at) && raw.at > 0 ? raw.at : 0 };
-    if (isObj(raw.u)) Object.keys(raw.u).slice(0, 80).forEach(function (k) { if (!/^[A-Za-z0-9:_-]{1,60}$/.test(k)) return; var x = cleanUnit(raw.u[k]); if (x) out.u[k] = x; });
+    if (isObj(raw.u)) Object.keys(raw.u).slice(0, 160).forEach(function (k) { if (!/^[A-Za-z0-9:_-]{1,60}$/.test(k)) return; var x = cleanUnit(raw.u[k]); if (x) out.u[k] = x; });
     if (isObj(raw.j)) Object.keys(raw.j).slice(0, 160).forEach(function (k) { if (/^[A-Za-z0-9:_>-]{1,130}$/.test(k) && isNum(raw.j[k]) && raw.j[k] > 0) out.j[k] = raw.j[k]; });
+    if (raw.m === 't' || raw.m === 'n') out.m = raw.m;
     if (isObj(raw.w) && isNum(raw.w.n)) out.w = { n: int(raw.w.n, 0, 2, 0), at: isNum(raw.w.at) ? raw.w.at : 0 };
     if (typeof raw.cur === 'string' && /^[A-Za-z0-9:_-]{1,60}$/.test(raw.cur)) out.cur = raw.cur;
     return out;
@@ -3454,11 +3496,12 @@
     Object.keys(Object.assign({}, a.j, b.j)).sort().forEach(function (k) { out.j[k] = Math.max((a.j || {})[k] || 0, (b.j || {})[k] || 0); });
     var w = pick(a.w, b.w), n = pick(a, b); if (w) out.w = w;
     if (n.cur) out.cur = n.cur;
+    if (n.m) out.m = n.m;
     return out;
   }
 
   var api = { PATH_RUNGS: RUNGS, PATH_PASS: PASS, PATH_SESSION: SESSION, pathPlan: makePlan, pathUnit: unitOf, pathUnitState: unitState, pathUnitTask: unitTask, pathNext: nextTask, pathReview: reviewTask,
-    pathApply: applyTask, pathSetRung: setRung, pathSummary: summary, pathSeed: seed, pathJoins: joinsOf, pathJoinTask: joinTask, pathWhole: wholeTask, pathWeakChange: weakChange, pathSessionPart: sessionPart,
+    pathApply: applyTask, pathSetRung: setRung, pathSetMode: setMode, pathSetSlow: setSlow, pathMode: modeOf, PATH_ORDER: ORDER, PATH_MIN_BPM: MIN_BPM, pathSummary: summary, pathSeed: seed, pathJoins: joinsOf, pathJoinTask: joinTask, pathWhole: wholeTask, pathWeakChange: weakChange, pathSessionPart: sessionPart,
     pathScoreTaps: scoreTaps, cleanPath: cleanPath, mergePath: mergePath, pathBaseBpm: baseBpm, pathRamp: ramp };
   g.PDH = g.PDH || {};
   Object.keys(api).forEach(function (k) { g.PDH[k] = api[k]; });
@@ -8672,6 +8715,8 @@
   function pairMove(q, p0, s, st, gap, L) {
     var a = q.fs.length - 1, b = s.fs.length - 1;
     var m = moveCost(q.fs[0], p0.ps[0], s.fs[0], st.ps[0], gap, L);
+    // Task 46: hai nốt đơn liền nhau, cùng một ngón nhảy sang phím khác — rất khó cho người mới tập
+    if (a === 0 && b === 0 && q.fs[0] === s.fs[0] && p0.ns[0] !== st.ns[0] && gap < 1000) m += 8;
     if (a > 0 || b > 0) m += moveCost(q.fs[a], p0.ps[a], s.fs[b], st.ps[b], gap, L);
     if (a > 0 || b > 0) q.fs.forEach(function (f, x) { var y = s.fs.indexOf(f); if (y >= 0 && p0.ns[x] !== st.ns[y] && !(x === 0 && y === 0) && !(x === a && y === b)) m += gap < 300 ? 4 : 1; });
     return m;
@@ -13685,7 +13730,10 @@
 
   // ---------- Task 43: lộ trình học một bài (path.js) — phần dùng chung cho trang chính và trang bài ----------
   var PHOI_SHORT = { r2t: 'Cách 1 · Rải hai tay', intro: 'Câu Intro', t8p4: 'Cách 2 · Trái 8, phải 4', danbcb: 'Cách 3 · Dằn', bossa: 'Cách 4 · Bossanova' };
-  var RUNG_SHORT = { 1: 'Trái', 2: 'Phải', 3: 'Hai tay chờ', 4: 'Hai tay chậm', 5: 'Đủ tốc độ' };
+  var RUNG_SHORT = { 1: 'Tay trái', 2: 'Tay phải', 3: 'Hai tay', 4: 'Hai tay', 5: 'Lên tốc độ' };
+  // Task 46: hai chế độ luyện của lộ trình
+  var PMODE = { n: 'Đúng nốt, đúng ngón', t: 'Đúng nhịp' };
+  function taskRung(t) { var o = P.PATH_ORDER[t.tr || 't']; return 'bước ' + (o.indexOf(t.rung) + 1) + '/' + o.length; }
   var planCache = {};
   function effSongOf(song) {
     var prog = app.progress;
@@ -13757,30 +13805,36 @@
   }
   function barsText(t) { return t.from === null || t.from === undefined ? '' : 'ô ' + (t.from + 1) + (t.to > t.from ? '–' + (t.to + 1) : ''); }
   function handsText(t) { return t.hands === 'L' ? 'tay trái' : t.hands === 'R' ? 'tay phải' : 'hai tay'; }
-  function taskHow(t) { return t.kind === 'nhip' ? 'gõ theo tay phải' : handsText(t) + (t.mode === 'wait' ? ', app chờ bạn' : ', ' + t.bpm + ' BPM'); }
+  function taskHow(t) { return t.kind === 'nhip' ? 'gõ theo tay phải' : handsText(t) + (t.mode === 'wait' ? ', không cần nhịp' : ', ' + t.bpm + ' BPM'); }
   function taskTitle(t) {
-    return t.kind === 'noi' ? 'Nối đoạn: ' + t.name : t.kind === 'cabai' ? 'Cả bài' : t.kind === 'on' ? 'Ôn: ' + t.name : t.kind === 'doi' ? 'Đổi hợp âm ' + t.pair : t.kind === 'vui' ? 'Đánh cùng nhạc: ' + t.name : t.kind === 'nhip' ? 'Gõ nhịp' : t.name;
+    return t.kind === 'noi' ? 'Nối đoạn: ' + t.name : t.kind === 'cabai' ? 'Cả bài' : t.kind === 'on' ? 'Ôn: ' + t.name : t.kind === 'doi' ? 'Đổi hợp âm ' + t.pair : t.kind === 'vui' ? (t.mode === 'wait' ? 'Đánh lại cho quen: ' : 'Đánh cùng nhạc: ') + t.name : t.kind === 'nhip' ? 'Gõ nhịp' : t.name;
   }
   // chữ trên nút "Bước tiếp"
   function taskShort(t, prev) {
     var same = prev && prev.kind === 'hoc' && t.kind === 'hoc' && prev.unit === t.unit;
     return (same ? '' : taskTitle(t) + ' · ') + taskHow(t) + (t.kind === 'hoc' && !(same && prev.from === t.from && prev.to === t.to) ? ' · ' + barsText(t) : '');
   }
-  function dotsEl(dots, big) {
-    return h('span', { class: 'pdots' + (big ? ' big' : ''), role: 'img', 'aria-label': 'Đã qua ' + dots.filter(function (x) { return x === 2; }).length + '/5 bậc' }, dots.map(function (x) { return h('i', { class: x === 2 ? 'on' : x === 1 ? 'cur' : '' }); }));
+  // chấm tiến độ của một kiểu đánh: 3 chấm "đúng nốt" | 4 chấm "đúng nhịp"
+  function dotsEl(u) {
+    var c = function (d) { return d.filter(function (x) { return x === 2; }).length; }, i = function (x) { return h('i', { class: x === 2 ? 'on' : x === 1 ? 'cur' : '' }); };
+    return h('span', { class: 'pdots', role: 'img', 'aria-label': 'Đúng nốt ' + c(u.dotsN) + '/3, đúng nhịp ' + c(u.dotsT) + '/4' }, u.dotsN.map(i).concat([h('b', {}, '')], u.dotsT.map(i)));
   }
   function pctBar(p) { return h('span', { class: 'pbar', role: 'img', 'aria-label': p + '%' }, [h('i', { style: 'width:' + p + '%' })]); }
 
   // Buổi 10 phút: { id, el (ms đã tập), last, part, on, runs, ok, ups }
   var daily = null;
   function dailyDrill(ctx) {
-    var t = P.pathNext(ctx.plan, ctx.st), u = P.pathUnit(ctx.plan, t && t.unit) || ctx.plan.units[0], x = P.pathUnitState(ctx.st, u);
+    var t = P.pathNext(ctx.plan, ctx.st), u = P.pathUnit(ctx.plan, t && t.unit) || ctx.plan.units[0], nm = P.pathMode(ctx.st) === 'n', x = P.pathUnitState(ctx.st, u, nm ? 'n' : 't');
     var w = P.pathWeakChange(ctx.plan, u, ctx.plan.chords, app.progress.stats().transitions);
     if (!w) return null;
-    return { kind: 'doi', unit: u.key, name: u.name, pair: w.pair.split(' → ').map(prettyChord).join(' → '), hands: x.r <= 1 ? 'L' : x.r === 2 ? 'R' : 'both', mode: x.r >= 5 ? 'tempo' : 'wait', bpm: P.pathBaseBpm(ctx.plan.bpm), from: w.from, to: w.from + 1, repeat: 3, pass: P.PATH_PASS, free: true };
+    return { kind: 'doi', unit: u.key, name: u.name, pair: w.pair.split(' → ').map(prettyChord).join(' → '), hands: x.r <= 1 ? 'L' : x.r === 2 ? 'R' : 'both', mode: !nm && x.r >= 5 ? 'tempo' : 'wait', bpm: P.pathBaseBpm(ctx.plan.bpm), from: w.from, to: w.from + 1, repeat: 3, pass: P.PATH_PASS, free: true };
   }
   function dailyPlay(ctx) {
     var best = null;
+    if (P.pathMode(ctx.st) === 'n') {      // chưa tập nhịp: đánh lại phần thuộc nhất, vẫn không cần nhịp
+      ctx.plan.units.forEach(function (u) { var x = P.pathUnitState(ctx.st, u, 'n'); if (!best || x.r > best.x.r) best = { u: u, x: x }; });
+      return { kind: 'vui', unit: best.u.key, name: best.u.name, hands: best.x.r > 3 ? 'both' : best.x.r === 3 ? 'R' : 'L', mode: 'wait', bpm: P.pathBaseBpm(ctx.plan.bpm), from: best.u.start, to: best.u.start + best.u.bars - 1, repeat: 1, pass: 0.85, free: true };
+    }
     ctx.plan.units.forEach(function (u) { var x = P.pathUnitState(ctx.st, u); if (!best || x.r > best.x.r) best = { u: u, x: x }; });
     return { kind: 'vui', unit: best.u.key, name: best.u.name, hands: best.x.r >= 4 ? 'both' : best.x.r === 3 ? 'R' : 'L', mode: 'tempo', bpm: best.x.r > 5 ? ctx.plan.bpm : P.pathBaseBpm(ctx.plan.bpm), from: best.u.start, to: best.u.start + best.u.bars - 1, repeat: 1, pass: 0.85, free: true };
   }
@@ -13915,14 +13969,14 @@
         h('div', { class: 'eyebrow' }, 'Đang tập · ' + (main.last ? whenText(main.last) : '')),
         h('h1', { class: 'td-title' }, ctx.song0.title),
         h('div', { class: 'lh-pct' }, [pctBar(sum.pct), h('b', { 'data-path-pct': String(sum.pct) }, sum.pct + '%')]),
-        t ? h('p', { class: 'td-next', 'data-today-next': t.kind + ':' + (t.unit || '') + ':' + (t.rung || '') }, [h('b', {}, taskTitle(t)), ' · ' + (t.kind === 'hoc' ? 'bậc ' + t.rung + '/5, ' : '') + taskHow(t) + (barsText(t) ? ' · ' + barsText(t) : '')])
-          : h('p', { class: 'td-next' }, 'Đã xong lộ trình — ôn lại để giữ tay.'),
+        t ? h('p', { class: 'td-next', 'data-today-mode': sum.mode, 'data-today-next': t.kind + ':' + (t.unit || '') + ':' + (t.rung || '') }, [h('span', { class: 'mode-tag ' + sum.mode }, PMODE[sum.mode]), ' ', h('b', {}, taskTitle(t)), ' · ' + taskHow(t) + (barsText(t) ? ' · ' + barsText(t) : '')])
+          : h('p', { class: 'td-next' }, sum.mode === 'n' ? 'Đã thuộc nốt cả bài — chuyển sang chế độ Đúng nhịp nhé.' : 'Đã xong lộ trình — ôn lại để giữ tay.'),
         h('div', { class: 'row' }, [
           btn(t ? 'Tiếp tục' : 'Mở bài', 'primary big', function () { openSong(id, t ? 'tiep' : null); }, { 'data-action': 'today-go' }),
           btn(half ? 'Tiếp tục buổi (còn ' + dailyLeft() + "')" : 'Buổi 10 phút', 'big', function () { openSong(id, 'buoi'); }, { 'data-action': 'today-daily' })
         ]),
         h('button', { type: 'button', class: 'td-units', 'data-action': 'today-open', 'aria-label': 'Mở lộ trình của bài', onclick: function () { openSong(id); } }, sum.units.slice(0, 6).map(function (u) {
-          return h('span', { class: 'tu' + (t && t.unit === u.key ? ' now' : '') + (u.done ? ' done' : ''), 'data-today-unit': u.key }, [h('span', { class: 'tn' }, u.name), dotsEl(u.dots), h('span', { class: 'ts' }, u.done ? 'Xong' : u.last || u.pct ? 'bậc ' + u.rung + '/5' : 'chưa học')]);
+          return h('span', { class: 'tu' + (t && t.unit === u.key ? ' now' : '') + (u.done ? ' done' : ''), 'data-today-unit': u.key }, [h('span', { class: 'tn' }, u.name), dotsEl(u), h('span', { class: 'ts' }, u.done ? 'Xong' : u.pct ? u.pct + '%' : 'chưa học')]);
         }).concat([h('span', { class: 'tu more' }, (sum.units.length > 6 ? 'và ' + (sum.units.length - 6) + ' phần nữa · ' : '') + 'Xem cả lộ trình ›')]))
       ]));
     } else {
@@ -16186,48 +16240,63 @@
           btn('Tiếp tục buổi', 'primary', function () { goDaily(ctx); }, { 'data-action': 'daily-resume' }), btn('Bỏ', 'small ghost', function () { daily = null; renderLearn(id); }, { 'data-action': 'daily-drop' })]));
       }
       if (learnMsg) { root.appendChild(h('div', { class: 'callout hint small', 'data-learn-msg': '' }, learnMsg)); learnMsg = null; }
+      // hai chế độ luyện
+      var mode = sum.mode;
+      root.appendChild(h('div', { class: 'pmodes', role: 'group', 'aria-label': 'Chế độ luyện' }, [['n', '1. Đúng nốt, đúng ngón', 'App chờ bạn bấm đúng, không cần nhịp'], ['t', '2. Đúng nhịp', 'Có tiếng đếm, bắt đầu chậm rồi nhanh dần']].map(function (o) {
+        var pc = o[0] === 'n' ? sum.pctN : sum.pctT;
+        return h('button', { type: 'button', class: 'pmode ' + o[0], 'data-pmode': o[0], 'aria-pressed': mode === o[0] ? 'true' : 'false', onclick: function () { if (mode === o[0]) return; pathSave(ctx, P.pathSetMode(ctx.st, o[0], Date.now(), selUnit)); renderLearn(id, { keepScroll: true }); } },
+          [h('b', {}, o[1]), h('span', {}, o[2]), h('span', { class: 'pm-p' }, [pctBar(pc), h('small', {}, pc + '%')])]);
+      })));
       // việc tiếp theo
       var kids;
       if (t) {
-        var how = t.kind === 'hoc' ? 'Bậc ' + t.rung + '/5 · ' + P.PATH_RUNGS[t.rung] + (t.mode === 'wait' ? '' : ' · ' + t.bpm + ' BPM') : taskHow(t);
-        var part = t.kind === 'hoc' ? barsText(t) + ' · ' + (t.rung === 5 ? 'tốc độ ' : 'phần ') + (t.step + 1) + '/' + t.steps + (t.need > 1 ? ' · cần đạt 90% hai lượt liền (' + t.got + '/2)' : ' · cần đạt 90%') : t.kind === 'noi' ? barsText(t) + ' · chơi liền qua chỗ nối' : 'Đánh từ đầu đến cuối';
-        kids = [h('div', { class: 'nx-txt' }, [h('div', { class: 'eyebrow' }, 'Tập tiếp'), h('div', { class: 'nx-title' }, taskTitle(t)), h('div', { class: 'nx-how' }, how), h('div', { class: 'sub' }, part)]),
+        var how = t.kind === 'hoc' ? P.PATH_RUNGS[t.rung] + ' · ' + taskRung(t) + (t.mode === 'wait' ? '' : ' · ' + t.bpm + ' BPM') : taskHow(t);
+        var part = t.kind === 'hoc' ? barsText(t) + ' · ' + (t.rung === 5 ? 'tốc độ ' : 'phần ') + (t.step + 1) + '/' + t.steps + (t.need > 1 ? ' · cần đạt 90% hai lượt liền (' + t.got + '/2)' : ' · cần đạt 90%') + (t.mode === 'wait' ? ' · đánh chậm bao nhiêu cũng được' : '') : t.kind === 'noi' ? barsText(t) + ' · chơi liền qua chỗ nối' : 'Đánh từ đầu đến cuối';
+        kids = [h('div', { class: 'nx-txt' }, [h('div', { class: 'eyebrow' }, 'Tập tiếp'), h('div', { class: 'nx-title' }, taskTitle(t)), h('div', { class: 'nx-how' }, how), h('div', { class: 'sub' }, part),
+            t.kind === 'hoc' && t.tr === 't' && t.rung < 5 ? h('div', { class: 'row tight nx-bpm' }, [btn('Chậm hơn', 'small', function () { pathSave(ctx, P.pathSetSlow(plan, ctx.st, t.unit, 1, Date.now())); renderLearn(id, { keepScroll: true }); }, { 'data-action': 'path-bpm-down', disabled: t.bpm <= P.PATH_MIN_BPM ? true : null }),
+              h('b', { 'data-path-bpm': '' }, t.bpm + ' BPM'), btn('Nhanh lại', 'small', function () { pathSave(ctx, P.pathSetSlow(plan, ctx.st, t.unit, -1, Date.now())); renderLearn(id, { keepScroll: true }); }, { 'data-action': 'path-bpm-up', disabled: t.bpm >= t.target ? true : null })]) : null]),
           h('div', { class: 'nx-act' }, [
             btn('Tập tiếp', 'primary big', function () { startTask(ctx, t); }, { 'data-action': 'path-go' }),
             h('div', { class: 'row tight' }, [ibtn('play', 'Nghe thử phần này', '', function () { startTask(ctx, t, { demo: true }); }, { 'data-action': 'path-demo' }, 'Nghe thử'),
               btn('Buổi 10 phút', '', function () { startDaily(ctx); }, { 'data-action': 'daily-go' })])])];
+      } else if (mode === 'n') {
+        kids = [h('div', { class: 'nx-txt' }, [h('div', { class: 'eyebrow' }, 'Xong chế độ 1'), h('div', { class: 'nx-title' }, 'Bạn đã thuộc nốt cả bài'), h('div', { class: 'sub' }, 'Giờ đánh theo nhịp, bắt đầu chậm.')]),
+          h('div', { class: 'nx-act' }, [btn('Sang Đúng nhịp', 'primary big', function () { pathSave(ctx, P.pathSetMode(ctx.st, 't', Date.now())); renderLearn(id); }, { 'data-action': 'path-to-tempo' })])];
       } else {
         kids = [h('div', { class: 'nx-txt' }, [h('div', { class: 'eyebrow' }, 'Xong lộ trình'), h('div', { class: 'nx-title' }, 'Bạn đã đánh được cả bài'), h('div', { class: 'sub' }, 'Ôn lại vài ngày một lần để giữ tay.')]),
           h('div', { class: 'nx-act' }, [btn('Đánh cả bài', 'primary big', function () { startTask(ctx, { kind: 'cabai', name: 'Cả bài', hands: 'both', mode: 'tempo', bpm: plan.bpm, from: null, to: null, repeat: 1, pass: 0.85, free: true }); }, { 'data-action': 'path-go' }),
             btn('Buổi 10 phút', '', function () { startDaily(ctx); }, { 'data-action': 'daily-go' })])];
       }
-      root.appendChild(h('div', { class: 'next-card', 'data-path-next': t ? t.kind + ':' + (t.unit || t.join || '') + ':' + (t.rung || '') + ':' + (t.step || 0) + ':' + t.bpm : 'xong' }, kids));
+      root.appendChild(h('div', { class: 'next-card', 'data-path-mode': mode, 'data-path-next': t ? t.kind + ':' + (t.unit || t.join || '') + ':' + (t.rung || '') + ':' + (t.step || 0) + ':' + t.bpm : 'xong' }, kids));
       // các đoạn của bài
       var byU = {}; sum.units.forEach(function (u) { byU[u.key] = u; });
       root.appendChild(h('div', { class: 'pchips', 'data-path-chips': String(plan.order.length) }, plan.order.map(function (o, i) {
         var u = byU[o.unit];
-        return h('button', { type: 'button', class: 'pchip' + (u.done ? ' done' : '') + (t && t.unit === o.unit ? ' now' : ''), 'data-path-chip': o.unit, 'aria-pressed': selUnit === o.unit ? 'true' : 'false',
-          onclick: function () { selUnit = o.unit; renderLearn(id, { keepScroll: true }); } }, [h('span', { class: 'pn' }, (i + 1) + '. ' + o.name), dotsEl(u.dots)]);
+        return h('button', { type: 'button', class: 'pchip' + ((mode === 'n' ? u.notes : u.done) ? ' done' : '') + (t && t.unit === o.unit ? ' now' : ''), 'data-path-chip': o.unit, 'aria-pressed': selUnit === o.unit ? 'true' : 'false',
+          onclick: function () { selUnit = o.unit; renderLearn(id, { keepScroll: true }); } }, [h('span', { class: 'pn' }, (i + 1) + '. ' + o.name), dotsEl(u)]);
       })));
       // kiểu đang chọn: 5 bậc
-      var su = byU[selUnit], pu = P.pathUnit(plan, selUnit), x = P.pathUnitState(ctx.st, pu);
+      var su = byU[selUnit], pu = P.pathUnit(plan, selUnit), x = P.pathUnitState(ctx.st, pu, mode);
       var nth = []; plan.order.forEach(function (o, i) { if (o.unit === selUnit) nth.push(i + 1); });
       root.appendChild(h('div', { class: 'card unit-card', 'data-path-unit': selUnit }, [
         h('div', { class: 'uc-head' }, [h('h3', {}, su.name), h('span', { class: 'sub' }, (nth.length > 1 ? 'Dùng ở đoạn ' + nth.join(', ') + ' — học một lần là được cả ' + nth.length : 'Đoạn ' + nth[0]) + (su.last ? ' · tập ' + whenText(su.last) : ''))]),
-        h('div', { class: 'ladder' }, [1, 2, 3, 4, 5].map(function (r) {
-          var off = r === 1 && !pu.hasL || r === 2 && !pu.hasR || r === 3 && !(pu.hasL && pu.hasR), done = x.r > r;
-          return h('button', { type: 'button', class: 'rung' + (done ? ' done' : x.r === r ? ' cur' : ''), disabled: off ? true : null, 'data-rung': String(r), title: 'Tập từ bậc này',
-            onclick: function () { pathSave(ctx, P.pathSetRung(plan, ctx.st, selUnit, r, Date.now())); renderLearn(id, { keepScroll: true }); } },
-            [h('b', {}, done ? '✓' : String(r)), h('span', {}, RUNG_SHORT[r]), h('small', {}, r === 3 ? 'không tính nhịp' : r === 5 ? P.pathRamp(plan.bpm).join('→') : P.pathBaseBpm(plan.bpm) + ' BPM')]);
+        h('div', { class: 'ladders' }, ['n', 't'].map(function (tr) {
+          var y = P.pathUnitState(ctx.st, pu, tr);
+          return h('div', { class: 'plrow' + (tr === mode ? ' on' : '') }, [h('span', { class: 'plname' }, PMODE[tr])].concat(P.PATH_ORDER[tr].map(function (r) {
+            var off = r === 1 && !pu.hasL || r === 2 && !pu.hasR || r === 3 && !(pu.hasL && pu.hasR), done = y.r > r;
+            return h('button', { type: 'button', class: 'rung' + (done ? ' done' : tr === mode && y.r === r ? ' cur' : ''), disabled: off ? true : null, 'data-rung': tr + r, title: 'Tập từ bước này',
+              onclick: function () { pathSave(ctx, P.pathSetRung(plan, ctx.st, selUnit, r, Date.now(), tr)); renderLearn(id, { keepScroll: true }); } },
+              [h('span', {}, (done ? '✓ ' : '') + RUNG_SHORT[r]), h('small', {}, tr === 'n' ? 'không cần nhịp' : r === 5 ? P.pathRamp(plan.bpm).join('→') : P.pathBaseBpm(plan.bpm) + ' BPM')]);
+          })));
         })),
         h('div', { class: 'row tight wrap' }, [
-          h('span', { class: 'sub' }, 'Chạm một bậc để tập từ bậc đó.'),
-          x.r <= 5 ? btn('Thử luôn cả đoạn', 'small', function () { startTask(ctx, P.pathUnitTask(plan, pu, x, { full: true })); }, { 'data-action': 'path-full', title: 'Đạt 90% là qua luôn bậc này' }) : null,
+          h('span', { class: 'sub' }, 'Chạm một ô để tập từ bước đó.'),
+          x.r <= 5 ? btn('Thử luôn cả đoạn', 'small', function () { startTask(ctx, P.pathUnitTask(plan, pu, x, { full: true, tr: mode })); }, { 'data-action': 'path-full', title: 'Đạt 90% là qua luôn bước này' }) : null,
           ibtn('play', 'Nghe thử đoạn này', 'small', function () { startTask(ctx, { kind: 'hoc', unit: pu.key, name: pu.name, hands: 'both', mode: 'tempo', bpm: plan.bpm, from: pu.start, to: pu.start + pu.bars - 1, repeat: 1, pass: 0.9, free: true }, { demo: true }); }, { 'data-action': 'path-unit-demo' }, 'Nghe đoạn này')
         ])
       ]));
       root.appendChild(h('div', { class: 'learn-foot' }, [
-        h('span', { class: 'sub', 'data-path-rest': '' }, (sum.joins.total ? 'Nối đoạn ' + sum.joins.done + '/' + sum.joins.total + ' · ' : '') + 'Cả bài ' + sum.whole + '/2'),
+        h('span', { class: 'sub', 'data-path-rest': '' }, mode === 'n' ? 'Chấm trái: đúng nốt · chấm phải: đúng nhịp' : (sum.joins.total ? 'Nối đoạn ' + sum.joins.done + '/' + sum.joins.total + ' · ' : '') + 'Cả bài ' + sum.whole + '/2'),
         ibtn('play', 'Nghe cả bài', 'small', function () { startSongDemo(ctx.song, Object.assign(prefsOf(ctx.song), { level: 4, bpm: plan.bpm })); }, { 'data-action': 'path-song-demo' }, 'Nghe cả bài'),
         btn('Gõ nhịp', 'small', function () { renderRhythm(ctx); }, { 'data-action': 'path-rhythm' }),
         btn('Đổi hợp âm', 'small', function () { var dt = dailyDrill(ctx); if (dt) startTask(ctx, dt); }, { 'data-action': 'path-drill' }),
@@ -16265,6 +16334,14 @@
       var lesson = lessonFor(song, shown, pr, range);
       lesson.bpm = t.bpm; lesson.repeat = t.repeat || 1; lesson.pass = t.pass; lesson.handPass = t.pass - 0.1; lesson.wholeSong = false;
       lesson.title = taskTitle(t);
+      // Task 46: số ngón tính trên cả bài ở tốc độ thật rồi mới cắt ra → mẩu 2 ô, cả đoạn, chậm hay nhanh đều cùng một thế tay
+      if (range && lesson.soloBars && P.lessonFingers) {
+        try {
+          var whole = lessonFor(song, shown, pr, null), all = P.lessonFingers(whole, app.keyState ? app.keyState.splitPoint : 60, ctx.plan.bpm), fm = {};
+          Object.keys(all).forEach(function (k) { var p = k.split('|'), b = Number(p[0]) - range.from; if (b >= 0 && b <= range.to - range.from) fm[b + '|' + p[1]] = all[k]; });
+          lesson.fingerMap = fm;
+        } catch (e) { if (g.console) g.console.warn(e); }
+      }
       var len = range ? range.to - range.from + 1 : lesson.bars.length;
       function label(b) {
         var lap = Math.min(lesson.repeat, Math.floor(Math.max(0, b || 0) / len) + 1);
@@ -16284,7 +16361,7 @@
         autoStart: !opts.demo, demo: !!opts.demo, mode: t.mode, showStars: false,
         resumeHands: t.hands === 'both' ? null : t.hands,
         statsId: 'path:' + id + ':' + (t.unit || t.kind),
-        exitLabel: 'Về bài hát', autoStop: t.kind === 'cabai' ? 10 : t.kind === 'vui' ? 8 : 4, playAlong: t.kind === 'vui' && !!mel,
+        forceFingers: t.mode === 'wait', minBpm: P.PATH_MIN_BPM, exitLabel: 'Về bài hát', autoStop: t.kind === 'cabai' ? 10 : t.kind === 'vui' ? 8 : 4, playAlong: t.kind === 'vui' && !!mel,
         melodyToggle: !!mel && !!opts.demo,
         demoMelody: mel ? function (sch) {
           if (prog.settings.melodyOn === false) return null;
@@ -16297,33 +16374,45 @@
     }
     // sau một lượt: cập nhật lộ trình và chỉ ra bước tiếp theo
     function afterTask(ctx, t, r) {
-      var pct = Math.round(r.ratio * 100), as = r.hands === t.hands && r.mode === t.mode && r.bpm >= t.bpm, ev = 'free', passed = r.passed;
+      var pct = Math.round(r.ratio * 100), as = r.hands === t.hands && r.mode === t.mode && (t.mode === 'wait' || r.bpm >= t.bpm), ev = 'free', passed = r.passed, before = ctx.st;
       if (r.idle) ev = 'idle';
       else if (!t.free && as) { var a = P.pathApply(ctx.plan, ctx.st, t, { passed: passed, ratio: r.ratio }, Date.now()); pathSave(ctx, a.st); ev = a.ev; }
       var inDaily = daily && daily.id === ctx.id;
       if (inDaily && ev !== 'idle') { daily.runs++; if (passed) daily.ok++; if (ev === 'rung' || ev === 'done') daily.ups++; }
       var nx = ev === 'idle' ? t : inDaily ? dailyNext(ctx) : P.pathNext(ctx.plan, ctx.st);
-      var u = t.unit && P.pathUnit(ctx.plan, t.unit), st = u && P.pathUnitState(ctx.st, u);
+      var u = t.unit && P.pathUnit(ctx.plan, t.unit), st = u && P.pathUnitState(ctx.st, u, t.tr);
       var need = Math.round(t.pass * 100), weak = null, hs = r.verdict && r.verdict.hands;
       if (t.hands === 'both' && r.hands === 'both' && hs && hs.L && hs.R && Math.abs(hs.L.ratio - hs.R.ratio) > 0.03) weak = hs.L.ratio < hs.R.ratio ? 'L' : 'R';
       var msg = ev === 'idle' ? 'Chưa nghe thấy nốt nào. Kiểm tra đàn đã nối, rồi bắt đầu lại.'
         : (r.stuck ? 'Trượt mấy nốt liền nên app dừng lại cho đỡ mệt. ' : passed ? 'Đạt ' + pct + '%. ' : pct + '%, cần ' + need + '%. ') +
-          (ev === 'step' ? 'Sang phần tiếp theo.' : ev === 'again' ? 'Thêm một lượt như vậy là qua bậc này.' : ev === 'rung' ? 'Lên bậc ' + st.r + ': ' + P.PATH_RUNGS[st.r].toLowerCase() + '.'
-          : ev === 'done' ? (t.kind === 'hoc' ? 'Xong kiểu “' + t.name + '”!' : t.kind === 'on' ? 'Vẫn nhớ tốt.' : t.kind === 'noi' ? 'Hai đoạn đã liền nhau.' : 'Cả bài trôi chảy!')
+          (ev === 'step' ? 'Sang phần tiếp theo.' : ev === 'again' ? 'Thêm một lượt như vậy là qua bước này.' : ev === 'rung' ? 'Sang bước mới: ' + P.PATH_RUNGS[st.r].toLowerCase() + '.'
+          : ev === 'done' ? (t.kind === 'hoc' ? (t.tr === 'n' ? 'Đã thuộc nốt “' + t.name + '”!' : 'Đánh đúng nhịp “' + t.name + '” rồi!') : t.kind === 'cabai' && t.tr === 'n' ? 'Đã đi hết nốt cả bài!' : t.kind === 'on' ? 'Vẫn nhớ tốt.' : t.kind === 'noi' ? 'Hai đoạn đã liền nhau.' : 'Cả bài trôi chảy!')
           : ev === 'faster' ? 'Trả lại tốc độ cũ.' : ev === 'slower' ? 'Hai lượt chưa đạt nên app chậm lại một chút.' : ev === 'smaller' ? 'Quay về phần ngắn hơn cho chắc.'
-          : ev === 'reopen' ? 'Kiểu này hơi quên — tập lại bậc 5 một lúc là được.'
+          : ev === 'reopen' ? 'Kiểu này hơi quên — tập lại bước cuối một lúc là được.'
           : ev === 'retry' && weak ? (weak === 'L' ? 'Tay trái' : 'Tay phải') + ' còn ' + Math.round(hs[weak].ratio * 100) + '%.' : ev === 'free' && !as && !t.free ? 'Lượt này bạn đổi cách tập nên không tính vào lộ trình.' : '');
+      // đàn không cho biết ngón nào bấm → chế độ Đúng nốt, đúng ngón: hỏi lại người tập sau mỗi lượt đạt
+      var fingerAsk = passed && t.tr === 'n' && t.kind === 'hoc' && ['step', 'again', 'rung', 'done', 'faster'].indexOf(ev) >= 0;
+      if (fingerAsk) msg += ' Bạn có bấm đúng số ngón đang hiện không?';
       var bs = [];
       if (ev === 'idle') bs.push({ label: 'Bắt đầu lại', cls: 'primary big', go: function () { startTask(ctx, t); }, action: 'path-next' });
       else if (inDaily && !nx) bs.push({ label: 'Xong buổi', cls: 'primary big', go: function () { renderDailyEnd(ctx); }, action: 'path-next' });
-      else if (nx) bs.push({ label: (t.kind === 'tach' ? 'Ghép lại: ' : 'Bước tiếp: ') + taskShort(nx, t), cls: 'primary big', go: function () { if (inDaily) goDaily(ctx, nx); else startTask(ctx, nx); }, action: 'path-next' });
+      else if (nx) bs.push({ label: (fingerAsk ? 'Đúng ngón rồi, bước tiếp: ' : t.kind === 'tach' ? (t.mode === 'wait' && nx.mode === 'tempo' ? 'Quay lại theo nhịp: ' : 'Ghép lại: ') : 'Bước tiếp: ') + taskShort(nx, t), cls: 'primary big', go: function () { if (inDaily) goDaily(ctx, nx); else startTask(ctx, nx); }, action: 'path-next' });
+      else if (t.tr === 'n') bs.push({ label: 'Sang chế độ Đúng nhịp', cls: 'primary big', go: function () { pathSave(ctx, P.pathSetMode(ctx.st, 't', Date.now())); stopPractice(); renderLearn(ctx.id); }, action: 'path-next' });
       else bs.push({ label: 'Xong lộ trình — về bài hát', cls: 'primary big', go: function () { stopPractice(); renderLearn(ctx.id); }, action: 'path-next' });
-      if (!passed && ev !== 'idle' && t.kind !== 'tach') {
-        if (r.stuck && t.kind === 'hoc' && !t.free && ev !== 'slower' && t.bpm > 40 && t.mode === 'tempo') bs.push({ label: 'Chậm lại, ' + Math.max(40, t.bpm - 6) + ' BPM', go: function () {
+      if (fingerAsk) {
+        bs.push({ label: 'Còn nhầm ngón, tập lại', go: function () {
+          var back = JSON.parse(JSON.stringify(before || { u: {}, j: {} })), k = t.unit + ':n', now2 = Date.now();
+          back.u = back.u || {}; back.u[k] = Object.assign({}, P.pathUnitState(before, u, 'n'), { ok: 0, at: now2, last: now2 }); back.at = now2; back.cur = t.unit;
+          pathSave(ctx, back); startTask(ctx, t);
+        }, action: 'path-finger-again' });
+        if (ev === 'done') bs.push({ label: 'Tập đúng nhịp đoạn này', go: function () { pathSave(ctx, P.pathSetMode(ctx.st, 't', Date.now(), t.unit)); startTask(ctx, P.pathNext(ctx.plan, ctx.st)); }, action: 'path-to-tempo' });
+      } else if (!passed && ev !== 'idle' && t.kind !== 'tach') {
+        if (t.mode === 'tempo' && !t.free) bs.push({ label: 'Tập không cần nhịp', go: function () { startTask(ctx, Object.assign({}, t, { kind: 'tach', mode: 'wait', free: true })); }, action: 'path-nobeat' });
+        if (r.stuck && t.kind === 'hoc' && !t.free && ev !== 'slower' && t.bpm > P.PATH_MIN_BPM && t.mode === 'tempo') bs.push({ label: 'Chậm lại, ' + Math.max(P.PATH_MIN_BPM, t.bpm - 6) + ' BPM', go: function () {
           var s2 = JSON.parse(JSON.stringify(ctx.st)); s2.u[t.unit].slow = (s2.u[t.unit].slow || 0) + 1; s2.u[t.unit].bad = 0; s2.u[t.unit].at = Date.now(); pathSave(ctx, s2);
           startTask(ctx, P.pathNext(ctx.plan, ctx.st));
         }, action: 'path-slower' });
-        if (t.hands === 'both') { var wk = weak || 'L'; bs.push({ label: 'Tách riêng tay ' + (wk === 'L' ? 'trái' : 'phải'), go: function () { startTask(ctx, Object.assign({}, t, { kind: 'tach', hands: wk, mode: 'tempo', free: true })); }, action: 'path-split' }); }
+        if (t.hands === 'both') { var wk = weak || 'L'; bs.push({ label: 'Tách riêng tay ' + (wk === 'L' ? 'trái' : 'phải'), go: function () { startTask(ctx, Object.assign({}, t, { kind: 'tach', hands: wk, free: true })); }, action: 'path-split' }); }
       } else if (passed && (ev === 'rung' || ev === 'done') && nx && nx.kind !== 'nhip') bs.push({ label: 'Nghe phần tới trước', go: function () { startTask(ctx, nx, { demo: true, then: true }); }, action: 'path-hear' });
       else if (passed) bs.push({ label: 'Làm lại', go: function () { startTask(ctx, Object.assign({}, t, { free: true })); }, action: 'retry' });
       return { msg: msg, buttons: bs, stuck: r.stuck, ev: ev };
@@ -18599,6 +18688,9 @@
     if (standalone && !isFlash && (params.mode === 'wait' || params.mode === 'tempo')) mode = params.mode;
     var bpmMax = standalone ? 140 : 120;
     var bpm = clampBpm(l.bpm || 60, bpmMax);
+    if (params.minBpm && l.bpm < 40) bpm = Math.max(params.minBpm, Math.round(l.bpm));      // Task 46: lộ trình cho phép chậm hơn 40
+    var forceFing = params.forceFingers === true;
+    if (forceFing && !fingersOn()) app.progress.settings.showFingering = true;      // chế độ luyện ngón: luôn hiện số ngón khi vào bài
     var autoStart = standalone && params.autoStart === true;
     var clicks = prefs.waitClicks === true;
     // Task 19: tập riêng một tay (bài điệu: có bước của cả hai tay) — theo máy; "App đánh tay kia" mặc định bật
@@ -18956,6 +19048,7 @@
     var fingCache = null;
     function fingOf(bar, i) {
       if (!l.melodyBars && !l.soloBars) return null;
+      if (!fingCache && l.fingerMap) fingCache = l.fingerMap;
       if (!fingCache) { try { fingCache = P.lessonFingers ? P.lessonFingers(l, splitPt(), bpm) : {}; } catch (e) { fingCache = {}; } }
       return fingCache[(bar % l.bars.length) + '|' + i] || null;
     }
@@ -19580,6 +19673,19 @@
       var b = Math.max(0, bar || 0) % l.bars.length;
       return l.phoi.kind === 'intro' || l.phoi.sections.some(function (x) { return x.kind === 'intro' && b >= x.start && b <= x.end; });
     }
+    // Task 46: chế độ Đúng nốt, đúng ngón — chữ lớn là số ngón cần bấm của từng tay, kèm tên nốt
+    function showBigFing(s) {
+      var hs = { L: null, R: null };
+      s.group.forEach(function (gi) { var t = runner.targets[gi]; if (s.judged[gi] !== null) return; stepsOfBar(t.bar).forEach(function (x) { if (x.idx === gi) hs[t.hand] = x; }); });
+      var key = 'fing|' + ['L', 'R'].map(function (k) { return hs[k] ? hs[k].idx : ''; }).join('|');
+      if ((!hs.L && !hs.R) || ui.spellKey === key) return;
+      ui.spellKey = key; ui.now.textContent = ''; ui.spell.textContent = ''; ui.spell.classList.remove('has-fing');
+      ['L', 'R'].forEach(function (k) {
+        var x = hs[k]; if (!x) return;
+        ui.now.appendChild(h('span', { class: 'bigf ' + k + ((x.fingers || []).length > 1 ? ' many' : ''), 'data-big-fing': k }, [h('small', {}, k === 'L' ? 'Trái' : 'Phải'), h('b', {}, (x.fingers || []).length ? x.fingers.join('·') : '–'),
+          h('em', {}, x.notes.slice().sort(function (a, b) { return a - b; }).map(function (m) { return prettyNote(noteName(m)); }).join(' '))]));
+      });
+    }
     function update() {
       if (view !== 'play' || !runner) return;
       var s = runner.state;
@@ -19622,6 +19728,7 @@
           if (ftxt) ui.spell.appendChild(h('span', { class: 'sp-fing', 'data-fingers': ftxt }, '·  ngón ' + ftxt));
         }
       }
+      if (forceFing && fingersOn() && s.mode === 'wait' && isPattern && !s.done) showBigFing(s);
       ui.next.textContent = nextSym ? prettyChord(nextSym) : 'Hết';
       updateEyebrow(s);
       updateCue(s);
