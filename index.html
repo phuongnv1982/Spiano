@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="app-build" content="1f842ab" data-at="1798191047659">
+<meta name="app-build" content="61b6475" data-at="1798193516196">
 <title>Piano Đệm Hát</title>
 <style>
   :root {
@@ -3209,9 +3209,9 @@
     opts = opts || {};
     var units = [], bySig = {}, order = [], total = 0;
     (secs || []).forEach(function (s) {
-      var n = Math.max(1, Math.ceil(s.bars / 8));
+      var n = Math.max(1, Math.ceil((s.bars - 2) / 8));      // đoạn 9–10 ô (có ô lấy đà) vẫn là một phần, không để lẻ 1–2 ô
       for (var i = 0; i < n; i++) {
-        var start = s.start + i * 8, bars = Math.min(8, s.bars - i * 8), sig = typeof s.sig === 'function' ? s.sig(start, bars) : s.sig;
+        var start = s.start + i * 8, bars = i === n - 1 ? s.bars - i * 8 : 8, sig = typeof s.sig === 'function' ? s.sig(start, bars) : s.sig;
         total += bars;
         if (sig === null) continue;            // khối không có nốt nào
         var id = sig + '|' + bars, u = bySig[id];
@@ -8100,7 +8100,7 @@
     if (STYLE_FOR_SIG[arr.timeSig] && songApi.STYLE_TO_PATTERN[song.style] && patternSig(songApi.STYLE_TO_PATTERN[song.style]) === arr.timeSig) out.style = song.style;
     else out.style = STYLE_FOR_SIG[arr.timeSig] || 'ballad';
     out.sections = arr.sections.map(function (s) {
-      return { name: s.name, bars: arr.bars.slice(s.start, s.end + 1).map(function (b) { return b.chords.map(function (c) { return music.transposeChord(c, shift, flats); }).join(' '); }) };
+      return { name: s.name, bars: arr.bars.slice(s.start, s.end + 1).map(function (b) { return b.chords.map(function (c) { return shift % 12 === 0 ? c : music.transposeChord(c, shift, flats); }).join(' '); }) };
     });
     out.fromScore = true;
     return out;
@@ -16153,8 +16153,12 @@
     function familyOf(id) {
       var s = findSong(id), base = s && (s.phoiOf || s.pianoOf) || id;
       var all = prog.allSongs().filter(function (x) { return x.id === base || x.phoiOf === base || x.pianoOf === base; });
-      var w = function (x) { return x.phoiOf ? 0 : x.pianoOf ? 2 : 1; };
-      return all.sort(function (a, b) { return w(a) - w(b); });
+      // bộ "Cấp 1 · 2 · 3" xếp theo cấp, đứng trước bản đệm; cấp đang tập gần nhất lên đầu
+      var saved = prog.paths(), lv = function (x) { var m = / — Cấp (\d)/.exec(x.title); return m ? Number(m[1]) : 0; };
+      var w = function (x) { return x.phoiOf ? 0 : lv(x) ? lv(x) / 10 : x.pianoOf ? 2 : 1; };
+      all.sort(function (a, b) { return w(a) - w(b); });
+      var cur = all.filter(function (x) { return lv(x) && saved[x.id]; }).sort(function (a, b) { return saved[b.id].at - saved[a.id].at; })[0];
+      return cur && !all[0].phoiOf ? [cur].concat(all.filter(function (x) { return x !== cur; })) : all;
     }
     function verName(s) {
       if (s.phoiOf) return 'Phối';
