@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="app-build" content="34c33d8" data-at="1798172102109">
+<meta name="app-build" content="a8f736b" data-at="1798174834078">
 <title>Piano Đệm Hát</title>
 <style>
   :root {
@@ -5226,7 +5226,15 @@
     var anySynced = (lines || []).some(function (l) { return l.pos !== null; });
     if (!anySynced) return { cur: -1, next: -1, frac: 0 };
     var next = cur + 1 < lines.length ? cur + 1 : -1;
-    var frac = 0;
+    var frac = 0, cl = cur >= 0 ? lines[cur] : null;
+    // Task 42: biết giờ từng chữ → word = chữ đang hát (−1: đã hát hết dòng); rest = đang nghỉ giữa hai câu xa nhau
+    if (cl && cl.at) {
+      var t = beats - curPos + 1e-6, w = -1, nx = Infinity;
+      cl.at.forEach(function (x, i) { if (x <= t) w = i; });
+      lines.forEach(function (l) { if (l.pos !== null && l.pos > curPos && l.pos < nx) nx = l.pos; });
+      var over = t >= cl.end;
+      return { cur: cur, next: next, frac: over ? 1 : (w + 1) / cl.at.length, word: over ? -1 : w, rest: t > cl.end + 2 && nx - beats > 1 };
+    }
     if (cur >= 0) {
       var end = endBeats;
       lines.forEach(function (l) { if (l.pos !== null && l.pos > curPos && l.pos < end) end = l.pos; });
@@ -7514,6 +7522,11 @@
   }
 
   // ---------- dòng lời karaoke ----------
+  // giờ hát từng chữ hợp lệ: đủ một số cho mỗi chữ, tăng dần từ 0; end = lúc chữ cuối dứt
+  function okTimes(l) {
+    return Array.isArray(l.at) && l.at.length === l.text.split(' ').length && l.at[0] === 0 && isNum(l.end) && l.end <= 64 &&
+      l.at.every(function (x, i) { return isNum(x) && (i === 0 || x >= l.at[i - 1]) && x <= l.end; });
+  }
   // → [{ bar, q (nốt đen tính từ đầu ô), text, exact }] theo thứ tự
   function lyricLines(texts, sections, opts) {
     opts = opts || {};
@@ -7522,7 +7535,14 @@
     var secOf = function (b) { for (var i = 0; i < sections.length; i++) if (b >= sections[i].start && b <= sections[i].end) return i; return -1; };
     var lines = [];
     var cur = null;
-    function flush() { if (cur && cur.text.trim()) { cur.text = cur.text.replace(/\s+/g, ' ').trim().slice(0, CAP.lineText); lines.push(cur); } cur = null; }
+    function flush() {
+      if (cur && cur.text.trim()) {
+        cur.text = cur.text.replace(/\s+/g, ' ').trim().slice(0, CAP.lineText);
+        if (cur.at && !okTimes(cur)) { delete cur.at; delete cur.end; }
+        lines.push(cur);
+      }
+      cur = null;
+    }
     var src = texts.some(function (t) { return t.src === 'lyric'; }) ? 'lyric' : 'words';
     if (src === 'lyric') {
       var prevEnd = null, prevSec = -2, prevSyl = null;
@@ -7535,9 +7555,12 @@
           var words = cur ? cur.text.trim().split(/\s+/).length : 0;
           if (!cur || sec !== prevSec || (!glue && (gap >= beatQ - EPS || words >= 8))) {
             flush();
-            cur = { bar: b, q: r3(x.pos), text: '', exact: true };
+            cur = { bar: b, q: r3(x.pos), text: '', exact: true, at: [], end: 0 };
             glue = false;
           }
+          var from = cur.bar * bq + cur.q;
+          if (!glue) cur.at.push(r3(at - from));        // Task 42: lúc hát từng chữ (nốt đen, tính từ đầu dòng)
+          cur.end = r3(at + x.dur - from);
           cur.text += (cur.text && !glue ? ' ' : '') + x.text.replace(/^-+|-+$/g, '');
           prevEnd = at + x.dur;
           prevSec = sec;
@@ -7876,7 +7899,11 @@
   // Dòng lời → dạng karaoke của lyrics.js: { mode: 'score', lines: [{ text, pos (phách từ đầu bài) }] }
   function karaokeLines(arr) {
     var bpb = bpbOf(arr.timeSig), qpb = qPerBeat(arr.timeSig);
-    var lines = (arr.lyrics || []).map(function (l) { return { text: l.text, pos: l.bar * bpb + l.q / qpb }; });
+    var lines = (arr.lyrics || []).map(function (l) { 
+      var o = { text: l.text, pos: l.bar * bpb + l.q / qpb };
+      if (l.at) { o.at = l.at.map(function (x) { return x / qpb; }); o.end = l.end / qpb; }
+      return o;
+    });
     return { mode: 'score', lines: lines, matched: lines.length, total: lines.length };
   }
 
@@ -8106,7 +8133,9 @@
     var lines = [];
     (Array.isArray(raw.lyrics) ? raw.lyrics : []).slice(0, CAP.lines).forEach(function (l) {
       if (isObj(l) && Number.isInteger(l.bar) && l.bar >= 0 && l.bar < bars.length && isNum(l.q) && l.q >= 0 && l.q <= 16 && typeof l.text === 'string' && l.text.trim()) {
-        lines.push({ bar: l.bar, q: r3(l.q), text: l.text.replace(/\s+/g, ' ').trim().slice(0, CAP.lineText), exact: !!l.exact });
+        var cl = { bar: l.bar, q: r3(l.q), text: l.text.replace(/\s+/g, ' ').trim().slice(0, CAP.lineText), exact: !!l.exact };
+        if (okTimes({ text: cl.text, at: l.at, end: l.end })) { cl.at = l.at.map(r3); cl.end = r3(l.end); }
+        lines.push(cl);
       }
     });
     var mel = [];
@@ -8179,7 +8208,7 @@
     if (c.solo) c.solo = c.solo.map(function (n) { var a = [n.bar, n.beat, n.dur, n.midi, n.staff]; if (n.vs) a.push(n.vs); return a; });
     if (c.fingers) c.fingers = c.fingers.map(function (x) { return [x.bar, x.beat, x.midi, x.f]; });
     if (c.rests) c.rests = c.rests.map(function (x) { return [x.bar, x.beat, x.dur, x.staff]; });
-    c.lyrics = c.lyrics.map(function (l) { var o = { bar: l.bar, q: l.q, text: l.text }; if (l.exact) o.exact = true; return o; });
+    c.lyrics = c.lyrics.map(function (l) { var o = { bar: l.bar, q: l.q, text: l.text }; if (l.exact) o.exact = true; if (l.at) { o.at = l.at; o.end = l.end; } return o; });
     return c;
   }
   function unpackArrangement(rec) { var c = cleanArrangement(rec); return c && !c.deleted ? c : null; }
@@ -8922,7 +8951,9 @@
     var out = (arr.lyrics || []).map(function (l) {
       var bar = l.bar + (l.q || 0) / (bpb === 6 ? 3 : bpb), b = Math.floor(bar + 0.3), k = -1;
       secs.forEach(function (s, i) { if (b >= s.start && b <= s.end) k = i; });
-      return { text: l.text, bar: bar, blk: k + ':' + (k < 0 ? 0 : Math.floor((b - secs[k].start) / 8)), role: k >= 0 && CHORUS_RE.test(secs[k].name) ? 'chorus' : 'verse' };
+      var o = { text: l.text, bar: bar, blk: k + ':' + (k < 0 ? 0 : Math.floor((b - secs[k].start) / 8)), role: k >= 0 && CHORUS_RE.test(secs[k].name) ? 'chorus' : 'verse' };
+      if (l.at) { var u = bpb === 6 ? 1.5 : 1; o.at = l.at.map(function (x) { return x / u; }); o.end = l.end / u; }
+      return o;
     });
     var has = {};
     out.forEach(function (l, i) { var w = lyricWords(l.text).concat(out[i + 1] ? lyricWords(out[i + 1].text).slice(0, 1) : []); for (var j = 0; j + 1 < w.length; j++) has[w[j] + ' ' + w[j + 1]] = true; });
@@ -8933,19 +8964,56 @@
         return { text: String(t || '').replace(/\s+/g, ' ').trim(), bar: null, w: Math.max(1, (raw.match(/\[[A-G][^\]]*\]/g) || []).length) };
       }).filter(function (l) { return l.text && !/^\W*x\s*\d+\W*$/i.test(l.text) && !/^lặp lại/i.test(l.text); });
     }).filter(function (st) { return st.length && st.filter(function (l) { return covered(l.text); }).length < st.length * 0.75; });
+    // khổ không có trong bản nhạc hát theo giai điệu của khổ cùng vai (lời 2 ↔ lời 1, câu kết ↔ điệp khúc): mượn chỗ vào và nhịp từng chữ
+    var tb = lineBlocks(out), nv = 0;
     extra.forEach(function (st, i) {
       var role = out.length && i === extra.length - 1 && st.length < 4 ? 'outro' : 'verse';
-      st.forEach(function (l) { l.blk = 'x' + i; l.role = role; out.push(l); });
+      var like = tb.filter(function (b) { return b.role === (role === 'outro' ? 'chorus' : 'verse'); }), T = like.length ? like[(role === 'outro' ? 0 : nv++) % like.length] : null, cum = 0;
+      var tl = T ? out.slice(T.from, T.to + 1) : [], tot = st.reduce(function (a, l) { return a + l.w; }, 0), org = tl.length ? Math.round(tl[0].bar) : 0;
+      st.forEach(function (l) {
+        l.blk = 'x' + i; l.role = role;
+        if (tl.length === tot) {
+          var m = tl[cum], n = l.text.split(' ').length;
+          l.bar = 1000 * (i + 1) + (m.bar - org); l.src = org;
+          if (m.at) {      // số chữ khác nhau: nội suy theo nhịp chữ của câu mẫu
+            var ref = m.at.concat([m.end]), T0 = m.at.length;
+            l.at = []; l.end = m.end;
+            for (var j = 0; j < n; j++) { var f = j * T0 / n, k0 = Math.floor(f); l.at.push(R3(ref[k0] + (ref[k0 + 1] - ref[k0]) * (f - k0))); }
+          }
+        }
+        cum += l.w;
+      });
+    });
+    extra.forEach(function (st) { st.forEach(function (l) { out.push(l); }); });
+    return out;
+  }
+  function lineBlocks(lines) {
+    var blocks = [];
+    lines.forEach(function (l, i) { var b = blocks[blocks.length - 1]; if (b && b.blk === l.blk) b.to = i; else blocks.push({ blk: l.blk, role: l.role, from: i, to: i }); });
+    return blocks;
+  }
+  // Giai điệu của bài Phối: ghép từ giai điệu trong bản nhạc theo đúng khối lời đang gắn vào từng đoạn. notes: [{ bar, beat, dur, midi, tie? }] (ô gốc)
+  function phoiMelody(layout, map, lines, notes) {
+    var out = [];
+    layoutSections(layout).forEach(function (s, i) {
+      var m = map[i], n = 0;
+      if (!Array.isArray(m) || s.kind === 'intro') return;
+      lineBlocks(lines).forEach(function (b) {
+        if (b.to < m[0] || b.from > m[1] || n * 8 >= s.bars) return;
+        var l0 = lines[b.from], src = isNum(l0.src) ? l0.src : isNum(l0.bar) ? Math.round(l0.bar) : null, to = s.start + 8 * n++;
+        if (src === null) return;
+        (notes || []).forEach(function (x) { if (x.bar >= src && x.bar < src + 8 && to + x.bar - src < s.start + s.bars) out.push(Object.assign({}, x, { bar: to + x.bar - src })); });
+      });
     });
     return out;
   }
   // khối lời → đoạn, theo vai: đoạn điệp khúc nhận khối điệp khúc kế tiếp, đoạn phiên khúc nhận khối lời kế tiếp (hết thì quay lại đầu), Kết nhận câu kết
   function lyricByForm(layout, lines) {
-    var blocks = [], at = { chorus: 0, verse: 0 };
-    lines.forEach(function (l, i) { var b = blocks[blocks.length - 1]; if (b && b.blk === l.blk) b.to = i; else blocks.push({ blk: l.blk, role: l.role, from: i, to: i }); });
+    var blocks = lineBlocks(lines), at = { chorus: 0, verse: 0 };
     function of(role) { return blocks.filter(function (b) { return b.role === role; }); }
     return layoutSections(layout).map(function (s) {
       if (s.rit || /kết|outro/i.test(s.name)) { var o = of('outro')[0]; return o ? [o.from, o.to] : 0; }
+      if (/mở đầu/i.test(s.name) && s.kind !== 'intro') return blocks.length ? [blocks[0].from, blocks[0].to] : 0;      // mở đầu hát luôn khổ đầu
       if (s.kind === 'intro' || NO_LYR_RE.test(s.name)) return 0;
       var role = CHORUS_RE.test(s.name) && !/tiền/i.test(s.name) ? 'chorus' : 'verse', list = of(role);
       if (!list.length) return 0;
@@ -9006,14 +9074,17 @@
       var from = m[0], to = Math.min(m[1], (lines || []).length - 1), k = to - from + 1;
       if (k < 1) return;
       var orig = true, base = lines[from] && isNum(lines[from].bar) ? Math.round(lines[from].bar) : null, mx = 0;      // tính từ đầu ô: câu vào trễ (hay lấy đà) giữ đúng phách
-      for (var j = from; j <= to; j++) { if (!lines[j] || !isNum(lines[j].bar) || base === null) { orig = false; break; } mx = Math.max(mx, lines[j].bar - base); }
+      for (var j = from; j <= to; j++) { if (!lines[j] || !isNum(lines[j].bar) || base === null) { orig = false; break; } mx = Math.max(mx, Math.abs(lines[j].bar - base)); }
+      if (mx > 500) orig = false;      // trộn câu của khổ khác nhau: không cùng hệ ô → rải đều
       var tw = 0, cw = 0; for (var jw = from; jw <= to; jw++) tw += (lines[jw] && lines[jw].w) || 1;
       var sc = orig && mx >= s.bars ? (s.bars - 1) / mx : 1;
       for (var j2 = from; j2 <= to; j2++) {
         var rel = orig ? Math.max(0, (lines[j2].bar - base) * sc) : Math.floor(cw * s.bars / tw);
         cw += (lines[j2] && lines[j2].w) || 1;
         var pos = R3((s.start + Math.min(rel, s.bars - 0.01)) * 4);
-        occ.push({ text: lines[j2].text, pos: pos, line: j2, sec: i });
+        var oc = { text: lines[j2].text, pos: pos, line: j2, sec: i };
+        if (lines[j2].at && sc === 1) { oc.at = lines[j2].at; oc.end = lines[j2].end; }
+        occ.push(oc);
         where[j2].push({ sec: i, pos: pos });
       }
     });
@@ -9768,7 +9839,7 @@
     PHOI_TECH_KINDS: TECH_KINDS, PHOI_TECH_CHORDS: TECH_CHORDS, phoiTechKey: fingerKey, phoiTechLabel: function (c, shift) { return shift ? music.transposeChord(c, shift, false) : c; }, phoiTechDefault: techDefault, phoiTechRole: techRole, phoiTechRoleName: techRoleName, phoiTechRealiseAll: techRealiseAll, phoiTechRealise: techRealise,
     phoiTechResolve: techResolve, phoiTechBarSteps: techBarSteps, phoiCleanTech: cleanTech, phoiCleanTechNotes: cleanTechNotes,
     phoiEnsureIds: ensureIds, phoiSections: layoutSections, phoiCleanOverNotes: cleanOverNotes, phoiCleanOver: cleanOver, phoiOverFit: overFit, phoiSectionSeed: sectionSeed, phoiBlockSteps: blockSteps,
-    phoiSongLesson: songLesson, phoiSongView: songView, phoiLyricDefault: lyricDefault, phoiLyricSource: lyricSource, phoiLyricResolve: lyricResolve, phoiCleanLyr: cleanLyr, phoiLyricKaraoke: lyricKaraoke, phoiMoveBoundary: moveBoundary, phoiSecStatsId: secStatsId, phoiSecStarKey: secStarKey,
+    phoiSongLesson: songLesson, phoiSongView: songView, phoiLyricDefault: lyricDefault, phoiLyricSource: lyricSource, phoiMelody: phoiMelody, phoiLyricResolve: lyricResolve, phoiCleanLyr: cleanLyr, phoiLyricKaraoke: lyricKaraoke, phoiMoveBoundary: moveBoundary, phoiSecStatsId: secStatsId, phoiSecStarKey: secStarKey,
     phoiQuantize: quantize, phoiParseNotes: parseNotes, phoiNotesToIntro: notesToIntro, phoiTapRhythm: tapRhythm, cleanPhoi: cleanPhoi, phoiSetFinger: setPhoiFinger, phoiCleanFingers: cleanFingers
   };
   g.PDH = g.PDH || {};
@@ -14078,6 +14149,7 @@
         var fi = base + (((b % len) + len) % len);
         var beats = info.countin ? fi * bpbS - 0.01 : fi * bpbS + (info.beat || 0);
         var k = P.karaokeAt(sync.lines, beats, endBeats);
+        if (k.rest) k.cur = -1;      // nghỉ giữa hai câu: ♪, chỉ hiện câu sắp tới
         if (k.cur !== shownCur) { shownCur = k.cur; setWords(k.cur); shownSung = -1; curEl.setAttribute('data-line', String(k.cur)); }
         if (k.next !== shownNext) {
           shownNext = k.next;
@@ -14086,6 +14158,11 @@
           nextEl.setAttribute('data-line', String(k.next));
         }
         // nghe thử: tô dần từng chữ của dòng đang hát theo ô nhịp; khi tập: cả dòng sáng
+        if (k.word !== undefined) {      // Task 42: sáng đúng chữ đang hát theo nốt (nghe thử lẫn khi tập)
+          var ws = k.cur < 0 ? 0 : k.word < 0 ? words.length : k.word;
+          if (ws !== shownSung) { shownSung = ws; words.forEach(function (w, j) { w.classList.toggle('sung', j < ws); w.classList.toggle('now', j === ws); }); }
+          return;
+        }
         var sung = info.demo ? Math.floor(k.frac * words.length + 1e-9) : words.length;
         if (sung !== shownSung) {
           shownSung = sung;
@@ -14119,7 +14196,8 @@
       // Task 16: theo bản nhạc → giai điệu của bản nhạc (ô 1 = ô 1 của bài); ô phần dạo đang tập giai điệu đã có trong phần đệm
       var arrA = song.fromScore && opts.view !== 'tap' ? arrOf(song.id) : null;
       if (arrA) mel = arrA.melody.some(function (n) { return n.midi !== null; }) ? P.arrangementMelody(arrA, findSong(song.id), P.arrShift(arrA, findSong(song.id))) : null;
-      var melBars = lesson.melodyBars || null, melBase = range ? range.from : 0;
+      if (song.phoiOf) mel = phoiMelodyOf(song);      // Task 42: bài Phối phát giai điệu hát lấy từ bản nhạc, theo đúng khổ lời của từng đoạn
+      var melBars = song.phoiOf ? null : lesson.melodyBars || null, melBase = range ? range.from : 0;
       var back = opts.back || function () { exitPractice(song.id); };
       hooks = P.ui.mountLesson(holder, lesson, {
         eyebrow: label(0),
@@ -14252,6 +14330,12 @@
       return melState;
     }
     function melodyPill(song) {
+      if (song.phoiOf) {
+        var pm = phoiMelodyOf(song), bs = findSong(song.phoiOf);
+        return h('div', { class: 'field' }, [h('span', { class: 'label' }, 'Giai điệu'),
+          btn(pm ? 'Theo bản nhạc ›' : 'Chưa có ›', 'mel-pill' + (pm ? ' on' : ''), function () { renderDetail(song.phoiOf); },
+            { 'data-action': 'open-melody', 'data-melody-state': pm ? 'has' : 'none', 'aria-label': 'Giai điệu ' + (pm ? 'lấy từ bản nhạc của bài gốc' : 'chưa có') + ' — mở bài gốc ' + (bs ? bs.title : '') })]);
+      }
       var mel = prog.melody(song.id);
       var n = mel ? P.melodyBars(mel) : 0;
       return h('div', { class: 'field' }, [
@@ -16523,6 +16607,13 @@
     function phoiKaraokeOf(song) {
       var bid = song.phoiOf, lay = phoiLayoutOf(bid), lines = phoiLyricLines(bid);
       return P.phoiLyricKaraoke(lay, phoiLyrMap(bid, lay, lines).map, lines);
+    }
+    function phoiMelodyOf(song) {
+      var bid = song.phoiOf, a = arrLyricsOn(bid) ? arrOf(bid) : null, base = findSong(bid);
+      if (!a || !base || !a.melody.some(function (n) { return n.midi !== null; })) return null;
+      var lay = phoiLayoutOf(bid), lines = phoiLyricLines(bid), m = P.arrangementMelody(a, base, P.arrShift(a, base) + (phoiData(bid).shift === 2 ? 2 : 0));
+      m.songId = song.id; m.notes = P.phoiMelody(lay, phoiLyrMap(bid, lay, lines).map, lines, m.notes);
+      return m.notes.length ? m : null;
     }
     function phoiLessonFor(song, pr, range) {
       var bid = song.phoiOf;
