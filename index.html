@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="app-build" content="5d2ddff" data-at="1798211122772">
+<meta name="app-build" content="395c758" data-at="1798298144781">
 <title>Piano Đệm Hát</title>
 <style>
   :root {
@@ -8695,6 +8695,8 @@
       var ideal = Math.max(1, Math.min(4, Math.round((ps[i + 1] - ps[i]) / 2)));
       c += 0.6 * Math.abs((fs[i + 1] - fs[i]) - ideal);
     }
+    // Task 48: hợp âm 3 nốt trở lên — cả bề rộng từ ngón ngoài cùng tới ngón ngoài cùng cũng phải vừa tay (vd. quãng 7 không bấm 1-2-3 mà 1-2-4)
+    if (fs.length > 2) c += 2 * spanCost(fs[0], ps[0], fs[fs.length - 1], ps[fs.length - 1]);
     for (var j = 0; j < fs.length; j++) {
       if (fs[j] === 1 && isBlack(ns[j])) c += 4;
       if (fs[j] === 5 && isBlack(ns[j]) && fs.length === 1) c += 0.5;
